@@ -2130,6 +2130,16 @@
         "attackFlipX": false,
         "attackFlipY": false
       }
+    },
+    "sarah": {
+      "original": {
+        "idle": 0.98,
+        "attack": 1.22,
+        "idleFlipX": false,
+        "idleFlipY": false,
+        "attackFlipX": false,
+        "attackFlipY": false
+      }
     }
   }
 }
