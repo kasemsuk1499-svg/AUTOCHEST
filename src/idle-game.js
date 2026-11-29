@@ -946,6 +946,9 @@ function skillDescription(t,enemy=false){
  if(t.passive?.magicGuard)lines.push('พาสซีฟ — '+t.passive.name+': รับแทน '+Math.round(t.passive.magicGuard*100)+'% ของดาเมจที่เพื่อนสายเวทได้รับ ไม่ว่าดาเมจมาจากสายใด · ไม่รับแทนตนเอง · โล่ของผู้ปกป้องรับได้ · เลือกผู้ปกป้องที่มีอัตราสูงสุดหนึ่งคน · ไม่ส่งต่อซ้ำ');
  if(t.passive?.bossMultiplier)lines.push('พาสซีฟ — '+t.passive.name+': ดาเมจทุกชนิดต่อบอส ×'+t.passive.bossMultiplier+' ก่อนคริติคอลและการป้องกัน');
  if(t.passive?.enemyDeathHeal)lines.push('พาสซีฟ — '+t.passive.name+': เมื่อศัตรูตาย ไม่ว่าใครสังหาร รวมถึงการตายก่อนคืนชีพ ฟื้น HP ให้สมาชิกที่ยังมีชีวิตทั้งหมด คนละ '+Math.round(t.passive.enemyDeathHeal*100)+'% ของ HP สูงสุด · รับผลโบนัสฮีลและลดฟื้นฟูตามปกติ');
+ if(t.passive?.deathOverhealShield)lines.push('2★: ฮีลจากศัตรูตายส่วนเกิน '+Math.round(t.passive.deathOverhealShield*100)+'% กลายเป็นโล่ · เพิ่มได้จนโล่รวมถึง '+Math.round(t.passive.deathShieldCap*100)+'% HP สูงสุด · ไม่ลดโล่เดิม');
+ if(t.passive?.openingCritBuff)lines.push('3★: เมื่อเริ่มเวฟหรือบอส มอบบัฟคริทั้งทีมทันที');
+ if(t.passive?.deathSkillCharge)lines.push('4★: เมื่อศัตรูตาย สะสมโจมตีก่อนใช้สกิล +1 ให้สมาชิกที่ยังมีชีวิต · ไม่ข้ามคูลดาวน์ · ไม่เร่ง Explosion');
  if(t.passive?.healOnAttack)lines.push('พาสซีฟ — '+t.passive.name+': เมื่อโจมตีปกติ ฟื้น HP ให้สมาชิกที่บาดเจ็บหนักที่สุด (ตามเปอร์เซ็นต์ HP) เท่ากับ '+Math.round(t.passive.healOnAttack*100)+'% ของ ATK พื้นฐานในการต่อสู้ของตนเอง');
  if(t.passive?.approachDash){
   lines.push('พาสซีฟ — ประกายแสงสีเหลือง (ปลดตั้งแต่ 1★): เมื่อเริ่มต่อสู้ พุ่งไปหลังศัตรูสายยิงไกลที่อยู่ไกลที่สุด (หากไม่มี เลือกศัตรูที่ไกลที่สุด) แล้วล็อกโจมตีเหยื่อเดิมจนตายจริง · การพุ่งจากพาสซีฟไม่สร้างดาเมจ ไม่ใช้สแต็กหรือคูลดาวน์ · ไม่เปลี่ยนตามระยะหรือยั่วยุ · รอเหยื่อที่พรางตัวจนปรากฏตัว');
@@ -1478,6 +1481,13 @@ function spawnMonster(boss=false,cell=null,quiet=false,forcedId=null){
   updateResources();
  }
 }
+function applyOpeningCritBuff(units){
+ for(const source of units){
+  const hero=combatHero(source);if(source.hp<=0||source.alive===false||!hero?.passive?.openingCritBuff)continue;
+  const result=TFT.applySupport(units,hero.support,stageClock,0);
+  for(const u of result.units){position(u);visualEffect('buff',source,u.x,u.y,.85);unitFx(u,'พรคริเริ่มเวฟ','buff');}
+ }
+}
 function spawnBossEncounter(){
  if(farming()||!CORE.canChallengeStage(run(),HEROES))return;
   enemies=[];fallenEnemies=[];clearVisualChildren($('monsterLayer'));clearTftShots();
@@ -1485,6 +1495,7 @@ function spawnBossEncounter(){
  const cells=ids.length===1?[[2,1]]:ids.length===2?[[1,1],[4,1]]:[[1,1],[3,0],[4,2]];
  bossTime=night()?55:35;
  ids.forEach((id,i)=>spawnMonster(true,cells[i],true,id));
+ applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
  $('battleMessage').textContent='👑 '+(night()?'NIGHTMARE · บอส '+ids.length+' ตัว':HEROES[ids[0]].name)+' · '+'★'.repeat(CORE.bossStars(stage));
  updateResources();
 }
@@ -1494,6 +1505,7 @@ function spawnWave(){
   syncFarmRecords();farmWave={key:farmRecordKey,stage:battleStage(),kills:0,bonus:CORE.blessingFarmBonus(state)};
   const count=enemyLimit(),shift=waveCount%2;
  for(let i=0;i<count;i++)spawnMonster(false,waveSlots[(i+shift)%waveSlots.length],true);
+ applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
  $('battleMessage').textContent='⚔️ เวฟ '+waveCount+' • ศัตรู '+count+' ตัวพร้อมกัน';
  log('⚔️ เวฟ '+waveCount+' · ศัตรู '+count+' ตัว');
  updateResources();
@@ -1632,8 +1644,22 @@ function healOnEnemyDeath(target){
  const allies=target.side==='enemy'?fighters:enemies;
  for(const source of allies){
   if(source.hp<=0||source.alive===false)continue;
-  const rate=combatHero(source)?.passive?.enemyDeathHeal||0;
-  if(rate>0)showHealing(TFT.healWeakest(allies,allies.length,u=>u.maxHp*rate,stageClock,healingBonus(source,true)),source);
+  const p=combatHero(source)?.passive,rate=p?.enemyDeathHeal||0;
+  if(rate>0){
+   const bonus=healingBonus(source,true),shieldRate=p.deathOverhealShield||0;
+   const eligible=allies.filter(u=>u.hp>0&&u.alive!==false&&!u.finalFlameUntil);
+   const overflow=shieldRate?eligible.map(u=>[u,Math.max(0,Math.round(u.maxHp*rate*(1+Math.max(0,bonus))*(1-TFT.debuffValue(u,'healDown',stageClock)))-(u.maxHp-u.hp))]):[];
+   showHealing(TFT.healWeakest(allies,allies.length,u=>u.maxHp*rate,stageClock,bonus),source);
+   for(const [u,extra] of overflow){
+    const gain=Math.min(Math.max(0,Math.round(u.maxHp*p.deathShieldCap)-(u.shield||0)),Math.round(extra*shieldRate*(1-TFT.debuffValue(u,'shieldDown',stageClock))));
+    if(gain>0){u.shield=(u.shield||0)+gain;u.shieldSource=source.id;position(u);shieldEffect(u,source.id);unitFx(u,'โล่ +'+fmt(gain),'shield');}
+   }
+   if(p.deathSkillCharge)for(const u of eligible){
+    const h=combatHero(u);if(!h||h.effect==='explosion'||u.exhausted)continue;
+    u.attacks=Math.min(CORE.skillAttackCount(h),(u.attacks||0)+p.deathSkillCharge);
+    unitFx(u,'สะสมสกิล +'+p.deathSkillCharge,'buff');
+   }
+  }
  }
 }
 function finishDamage(target){
@@ -2243,7 +2269,7 @@ function resetTrial(){
  $('trialStats').textContent='HP '+fmt(st.hp)+' · '+attackTypeLabel(h)+' '+fmt(st.atk)+' · '+(h.globalRange?'ทั่วสนาม':h.range+' ช่อง');
  $('trialPassive').disabled=!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
  $('trialPassive').textContent=h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
- withTrial(()=>{renderTrial();warmActiveActors();});
+ withTrial(()=>{applyOpeningCritBuff(fighters);renderTrial();warmActiveActors();});
 }
 // Keep the whole delayed skill sequence visible in Hero Trial.
 function trialDotProgress(scene,clock){
@@ -2569,6 +2595,7 @@ function spawnDungeonBoss(){
  }
  dungeon.paid=true;dungeon.spent+=CORE.DUNGEON_ENTRY_COST;save();
  bossTime=45;spawnMonster(true,[2,1],true,dungeon.kind==='gold'?'asuna':'sinon');
+ applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
  $('battleMessage').textContent='✦ '+dungeonName(dungeon.kind)+' · ระดับ '+dungeon.tier+' · รอบ '+(dungeon.wins+1);updateResources();
 }
 function finishDungeon(success,cancel=false){
