@@ -315,6 +315,25 @@ function systemEffect(event,actor){
  if(backgroundSession||!actor)return;
  const spec=VFX?.systemSpec(event);if(spec)renderVfxRegion(spec,actor);
 }
+function blessingVfx(actor,event,at=actor){
+ if(backgroundSession||actor?.side!=='ally'||!VFX?.hasScope('blessing'))return;
+ const b=CORE.blessingFor(actor.progress),spec=b&&VFX.scopeSpec('blessing',b.id+'-'+event);
+ if(spec)renderVfxRegion(spec,at);
+}
+function tagVfx(actor,event,at=actor){
+ if(backgroundSession||actor?.side!=='ally'||!VFX?.hasScope('tag')||trialContext)return;
+ for(const t of actor.vfxTags||[]){
+  if(!t.events.includes(event))continue;
+  if(event==='opening'&&t.shieldOnly&&!(actor.shield>0))continue;
+  if(event==='heal'&&!t.member||event==='revive'&&!t.member)continue;
+  const spec=VFX.scopeSpec('tag',t.key+'-'+event);if(spec)renderVfxRegion(spec,at);
+ }
+}
+function tagVfxFor(id,tags){return tags.filter(t=>t.active&&t.recipients.includes(id)).map(t=>({key:t.id+'-'+t.active.count,events:CORE.tagVfxTriggers(t.active),member:t.members.includes(id),shieldOnly:!!t.active.openingShield}));}
+function openingScopeVfx(){
+ if(backgroundSession||(!VFX?.hasScope('tag')&&!VFX?.hasScope('blessing')))return;
+ for(const u of fighters)if(u.hp>0&&u.alive!==false){tagVfx(u,'opening');blessingVfx(u,'opening');}
+}
 function systemStatusActive(actor,event){
  if(actor.hp<=0||actor.alive===false)return false;
  switch(event){
@@ -1130,7 +1149,7 @@ function refreshUpgradeAvailability(){
 function applyLiveHeroStats(id){
  const actor=fighters.find(f=>f.id===id&&f.alive);
  if(!actor)return;
- const progress={...state.owned[id],blessings:CORE.blessingSlots(actor.progress)},stat=CORE.teamHeroStats(state,HEROES,id,progress),old=actor.maxHp;
+ const progress={...state.owned[id],blessings:CORE.blessingSlots(actor.progress)},tags=CORE.teamSynergies(state,HEROES),stat=CORE.teamHeroStats(state,HEROES,id,progress,tags),old=actor.maxHp;actor.vfxTags=tagVfxFor(id,tags);
  actor.hp=actor.finalFlameUntil?1:Math.max(1,Math.round(actor.hp/old*stat.hp));
  actor.maxHp=stat.hp;actor.atk=stat.atk;actor.supportHeal=stat.supportHeal||0;actor.dotRecoveryDown=stat.dotRecoveryDown||0;actor.phoenixRebirth=!!stat.phoenixRebirth;actor.dotDamage=stat.dotDamage||0;actor.cool=stat.cool;actor.progress=progress;
  actor.crit=stat.crit;actor.critDamage=stat.critDamage;
@@ -1462,7 +1481,7 @@ function buildFighters(preserve=false){
   const revive=allyRevives.get(id);
   const finalFlameUntil=old?.finalFlameUntil||revive?.finalFlameUntil||0,finalFlameSpent=!!(old?.finalFlameSpent||revive?.finalFlameSpent);
    const hp=finalFlameSpent?0:finalFlameUntil?1:old?Math.max(0,Math.min(stat.hp,Math.round(old.hp/Math.max(1,old.maxHp)*stat.hp))):stat.hp;
-  return {id,side:'ally',facing:old?.facing||1,damageType:CORE.damageType(HEROES[id]),x:point.x,y:point.y,startX:point.x,move:HEROES[id].move,
+  return {id,side:'ally',vfxTags:tagVfxFor(id,tags),facing:old?.facing||1,damageType:CORE.damageType(HEROES[id]),x:point.x,y:point.y,startX:point.x,move:HEROES[id].move,
    hp,maxHp:stat.hp,atk:stat.atk,supportHeal:stat.supportHeal||0,dotRecoveryDown:stat.dotRecoveryDown||0,phoenixRebirth:!!stat.phoenixRebirth,dotDamage:stat.dotDamage||0,cool:stat.cool,remaining:old?.remaining??(openingStacks?0:i*.12),
    castUntil:old?.castUntil||0,totsukaCast:old?.totsukaCast?{...old.totsukaCast}:null,exhausted:!!old?.exhausted,explosionCount:old?.explosionCount||0,explosionReadyAt:old?.explosionReadyAt||0,attacks:old?.attacks??(preserve&&combat?0:openingStacks),nextSkillAt:old?.nextSkillAt||0,shield:preserve&&combat?(old?.shield||0):Math.max(old?.shield||0,Math.round(stat.hp*(stat.openingShield||0))),shieldSource:old?.shield>0?old.shieldSource||null:null,tauntUntil:old?.tauntUntil||0,
    attackDown:old?.attackDown||null,vulnerability:old?.vulnerability||null,healDown:old?.healDown||null,shieldDown:old?.shieldDown||null,
@@ -1551,7 +1570,7 @@ function spawnBossEncounter(){
  bossTime=night()?55:35;
  ids.forEach((id,i)=>spawnMonster(true,cells[i],true,id));
  for(const u of fighters)if(u.hp>0&&u.shield>0&&!u.shieldSource)systemEffect('synergy',u);
- applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
+ openingScopeVfx();applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
  $('battleMessage').textContent='👑 '+(night()?'NIGHTMARE · บอส '+ids.length+' ตัว':HEROES[ids[0]].name)+' · '+'★'.repeat(CORE.bossStars(stage));
  updateResources();
 }
@@ -1562,7 +1581,7 @@ function spawnWave(){
   const count=enemyLimit(),shift=waveCount%2;
  for(let i=0;i<count;i++)spawnMonster(false,waveSlots[(i+shift)%waveSlots.length],true);
  for(const u of fighters)if(u.hp>0&&u.shield>0&&!u.shieldSource)systemEffect('synergy',u);
- applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
+ openingScopeVfx();applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
  $('battleMessage').textContent='⚔️ เวฟ '+waveCount+' • ศัตรู '+count+' ตัวพร้อมกัน';
  log('⚔️ เวฟ '+waveCount+' · ศัตรู '+count+' ตัว');
  updateResources();
@@ -1653,7 +1672,7 @@ function healingBonus(actor,includeSupport=false){
  if(TFT.blocksExplosion(hero,combatHero(target))){statusFx(target,'immune','กัน EXPLOSION · 0');return false}
  const dodge=Number(combatHero(target)?.passive?.dodgeChance)||0;
  if(!dot&&dodge>0&&Math.random()<Math.min(.75,dodge)){
-  unitFx(target,'DODGE · หลบหลีก','status');visualEffect('dodge',target);systemEffect('systemDodge',target);ring(target.x,target.y);return false;
+  unitFx(target,'DODGE · หลบหลีก','status');visualEffect('dodge',target);systemEffect('systemDodge',target);if(blessingFx(target).dodge)blessingVfx(target,'dodge');ring(target.x,target.y);return false;
  }
  const sharingan=TFT.sharinganBonus(attacker,hero);
  const chance=Math.min(1,Math.max(0,(attacker.crit||0)+bonusCrit+sharingan.crit+TFT.debuffValue(attacker,'critUp',stageClock)));
@@ -1664,7 +1683,7 @@ function healingBonus(actor,includeSupport=false){
  if(!dot&&!pierceShield&&b.pierce)pierceShield=b.pierce;
  const raw=TFT.incomingDamage(power*TFT.healDownDamageMultiplier(hero,target,stageClock)*TFT.bossDamageMultiplier(hero,target)*TFT.outgoingMultiplier(attacker,stageClock)*TFT.vulnerabilityMultiplier(target,stageClock)*(critical?((attacker.critDamage||hero.critDamage||1.5)+TFT.debuffValue(attacker,'critDamageUp',stageClock)):1),combatHero(target),attacker.damageType||hero.damageType);
  const split=TFT.splitMagicDamage(target,target.side==='ally'?fighters:enemies,combatHero,stageClock,raw);
- if(dot&&teamTagsEnabled(attacker)&&attacker.dotRecoveryDown>0&&raw>0){TFT.applyDebuff(target,{healDown:attacker.dotRecoveryDown,shieldDown:attacker.dotRecoveryDown,duration:1.1},stageClock);}
+ if(dot&&teamTagsEnabled(attacker)&&attacker.dotRecoveryDown>0&&raw>0){TFT.applyDebuff(target,{healDown:attacker.dotRecoveryDown,shieldDown:attacker.dotRecoveryDown,duration:1.1},stageClock);tagVfx(attacker,'dotRecovery',target);}
  const shieldSource=target.shieldSource;
   const hit=TFT.resolveDamage(target,split.target,pierceShield);
  let transferred=null;
@@ -1677,7 +1696,7 @@ function healingBonus(actor,includeSupport=false){
    else visualEffect('shield',split.guard);
  }
  let {damage,absorbed}=hit;
- if(!dot&&b.execute&&!target.boss&&target.hp>0&&(damage||absorbed)&&target.hp/target.maxHp<b.execute){damage+=target.hp;target.hp=0;unitFx(target,'มัจจุราช','status');}
+ if(!dot&&b.execute&&!target.boss&&target.hp>0&&(damage||absorbed)&&target.hp/target.maxHp<b.execute){damage+=target.hp;target.hp=0;unitFx(target,'มัจจุราช','status');blessingVfx(attacker,'execute',target);}
  if(hero.passive?.lifesteal&&attacker.alive!==false&&attacker.hp>0){
   const drain=(damage+(transferred?.damage||0))*hero.passive.lifesteal;
   if(drain>0)showHealing(TFT.healWeakest([attacker],1,()=>drain,stageClock,healingBonus(attacker)),attacker,'lifesteal');
@@ -1686,14 +1705,14 @@ function healingBonus(actor,includeSupport=false){
  if(damage>0){unitFx(target,(dot?'DOT ':critical?'CRIT ':'')+'−'+fmt(damage),'damage',critical);if(visual)visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(absorbed>0){unitFx(target,'โล่ −'+fmt(absorbed),'shield',false);shieldEffect(target,shieldSource);if(!damage&&['rasengan','totsuka'].includes(visual))visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(!damage&&!absorbed)statusFx(target,'zero','0');
- if(critical){ring(target.x,target.y);if(damage||absorbed)systemEffect('critical',target);}
+ if(critical){ring(target.x,target.y);if(damage||absorbed){systemEffect('critical',target);if(dot&&b.dotCrit)blessingVfx(attacker,'dotCrit',target);}}
  if(transferred)finishDamage(split.guard);
  const reflect= !dot&&tb.reflect&&damage>0&&attacker.hp>0&&attacker.alive!==false&&!TFT.isImmortal(attacker,stageClock)?TFT.resolveDamage(attacker,damage*tb.reflect):null;
- if(reflect){position(attacker);if(reflect.damage)unitFx(attacker,'สะท้อน −'+fmt(reflect.damage),'damage');if(reflect.absorbed)unitFx(attacker,'โล่ −'+fmt(reflect.absorbed),'shield');}
+ if(reflect){if(reflect.damage||reflect.absorbed)blessingVfx(target,'reflect',attacker);position(attacker);if(reflect.damage)unitFx(attacker,'สะท้อน −'+fmt(reflect.damage),'damage');if(reflect.absorbed)unitFx(attacker,'โล่ −'+fmt(reflect.absorbed),'shield');}
  if(TFT.markTotsukaSeal(target,hero,visual)){visualEffect('totsukaSeal',attacker,target.x,target.y);unitFx(target,'ผนึกวิญญาณ','status');}
  if(!dot&&(damage||absorbed)&&TFT.applyTsukuyomi(attacker,target,hero,stageClock)){position(target);visualEffect('tsukuyomi',attacker,target.x,target.y);unitFx(target,'อ่านจันทรา','status');}
  finishDamage(target);
- if(target.alive===false&&b.killStack){attacker.blessingKills=Math.min(10,(attacker.blessingKills||0)+1);unitFx(attacker,'พร ATK +'+attacker.blessingKills*10+'%','buff');}
+ if(target.alive===false&&b.killStack){attacker.blessingKills=Math.min(10,(attacker.blessingKills||0)+1);unitFx(attacker,'พร ATK +'+attacker.blessingKills*10+'%','buff');blessingVfx(attacker,'killStack');}
  if(reflect)finishDamage(attacker);
  return true;
 }
@@ -1736,14 +1755,14 @@ function finishDamage(target){
   if(linked||TFT.tryRevive(target,reviveHero,stageClock,target.side==='ally'?(allyRevives.get(target.id)?.count||0):0)){
    if(target.side==='ally'&&!linked)allyRevives.set(target.id,{until:target.immortalUntil,count:target.reviveCount,finalFlameUntil:target.finalFlameUntil||0});
    if(bar)bar.style.width=target.hp/target.maxHp*100+'%';
-   position(target);visualEffect('revive',target);systemEffect('systemRevive',target);unitFx(target,target.finalFlameUntil?(target.id==='sarah'?'❄ ยืนหยัดครั้งสุดท้าย':'🔥 เพลิงสุดท้าย')+' · อมตะ '+reviveHero.passive.finalFlameSeconds+' วิ':'คืนชีพ +'+fmt(target.hp),'heal');if(TFT.isImmortal(target,stageClock))statusFx(target,'revive','อมตะ');
+   position(target);visualEffect('revive',target);systemEffect('systemRevive',target);if(reviveHero!==baseHero)tagVfx(target,'revive');unitFx(target,target.finalFlameUntil?(target.id==='sarah'?'❄ ยืนหยัดครั้งสุดท้าย':'🔥 เพลิงสุดท้าย')+' · อมตะ '+reviveHero.passive.finalFlameSeconds+' วิ':'คืนชีพ +'+fmt(target.hp),'heal');if(TFT.isImmortal(target,stageClock))statusFx(target,'revive','อมตะ');
    if(!trialContext)log('✦ '+HEROES[target.id].name+' คืนชีพ!');return true;
   }
   const b=blessingFx(target);
   if(!target.finalFlameSpent&&!target.blessingSaved&&(!target.sealed&&b.revive||b.immortal)){
    target.blessingSaved=true;target.hp=b.revive?Math.max(1,Math.round(target.maxHp*b.revive)):1;target.alive=true;
    if(b.immortal){target.immortalUntil=stageClock+b.immortal;target.sealed=false;}
-   if(bar)bar.style.width=target.hp/target.maxHp*100+'%';position(target);visualEffect(b.revive?'revive':'buff',target);if(b.revive)systemEffect('systemRevive',target);unitFx(target,b.revive?'พรคืนชีพ':'พรอมตะ 5 วิ','status');return true;
+   if(bar)bar.style.width=target.hp/target.maxHp*100+'%';position(target);visualEffect(b.revive?'revive':'buff',target);if(b.revive){systemEffect('systemRevive',target);blessingVfx(target,'revive');}if(b.immortal)blessingVfx(target,'immortal');unitFx(target,b.revive?'พรคืนชีพ':'พรอมตะ 5 วิ','status');return true;
   }
   target.alive=false;syncSystemStatuses(target);systemEffect('death',target);
   if(trialContext){if(target.node)target.node.style.opacity='.22'}
@@ -1907,7 +1926,7 @@ function showHealing(results,source,systemEvent=null){
   if(healed<=0)continue;
   const bar=u.side==='enemy'?u.bar:u.hpbar;
   if(bar)bar.style.width=u.hp/u.maxHp*100+'%';
-  unitFx(u,'+'+fmt(healed)+' HP','heal');visualEffect('heal',source||u,u.x,u.y);if(systemEvent)systemEffect(systemEvent,u);
+  unitFx(u,'+'+fmt(healed)+' HP','heal');visualEffect('heal',source||u,u.x,u.y);if(systemEvent)systemEffect(systemEvent,u);if(systemEvent==='regeneration')blessingVfx(source,'regen',u);else if(systemEvent==='lifesteal'){if(blessingFx(source).lifesteal)blessingVfx(source,'lifesteal',u);}else if(source){if(blessingFx(source).heal)blessingVfx(source,'heal',u);if(source.supportHeal>0)tagVfx(source,'heal',u);}
   if(!backgroundSession&&u.node){u.node.classList.remove('healing-pulse');const node=u.node;requestAnimationFrame(()=>{if(node.isConnected)node.classList.add('healing-pulse')})}
  }
 }
@@ -1924,7 +1943,7 @@ function advanceExplosion(actor,auto=false){
  if(!actor.alive||actor.hp<=0){actor.castUntil=0;return true}
  const party=()=>teamTagsEnabled(actor)?TFT.explosionParty(actor,actor.side==='ally'?fighters:enemies,combatHero):null;
  if(actor.exhausted){
-  if(auto&&party()&&stageClock>= (actor.explosionReadyAt||0)&&(actor.side==='ally'?enemies:fighters).some(e=>e.hp>0&&e.alive!==false)){actor.exhausted=false;startExplosion(actor);}
+  if(auto&&party()&&stageClock>= (actor.explosionReadyAt||0)&&(actor.side==='ally'?enemies:fighters).some(e=>e.hp>0&&e.alive!==false)){actor.exhausted=false;if(startExplosion(actor))tagVfx(actor,'special');}
   return true;
  }
  if(actor.castUntil&&actor.explosionCount&&!party()){actor.castUntil=0;actor.exhausted=true;pose(actor,false);position(actor);return true}
@@ -2110,6 +2129,7 @@ function tftAttack(attacker,target,forceSkill=false){
  const special=CORE.consumeSkillAttack(attacker,hero,stageClock,forceSkill);
  let mul=ambush?(hero.cloakShotMultiplier||1.7):1;
  if(special){
+  if(blessingFx(attacker).charge)blessingVfx(attacker,'skill');
   if(effect!=='cloakshot')mul*=hero.skillPower||2;
   if(tftSkill(attacker,target)){
    if(attacker.totsukaCast)return;
@@ -2661,7 +2681,7 @@ function spawnDungeonBoss(){
  dungeon.paid=true;dungeon.spent+=CORE.DUNGEON_ENTRY_COST;save();
  bossTime=45;spawnMonster(true,[2,1],true,dungeon.kind==='gold'?'asuna':'sinon');
  for(const u of fighters)if(u.hp>0&&u.shield>0&&!u.shieldSource)systemEffect('synergy',u);
- applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
+ openingScopeVfx();applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
  $('battleMessage').textContent='✦ '+dungeonName(dungeon.kind)+' · ระดับ '+dungeon.tier+' · รอบ '+(dungeon.wins+1);updateResources();
 }
 function finishDungeon(success,cancel=false){
