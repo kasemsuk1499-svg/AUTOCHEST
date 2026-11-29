@@ -1389,7 +1389,12 @@ function visualEffect(event,actor,x=actor.x,y=actor.y,scale=1){
  function beamEffect(actor,target,special=false){
  const spec=VFX?.getSpec(HEROES[actor.id],special?'skillProjectile':'projectile',costumeFxFor(actor),actorCostume(actor)?.id||'');
  if(spec?.mode!=='beam')return false;
- renderVfxRegion(VFX.forSide(spec,special?'skillProjectile':'projectile',actor.side),actor,target);return true;
+ // Sarah's ice ridge must keep its transverse artwork orientation when the enemy
+ // casts the beam in the opposite direction. Only this skill's art is mirrored;
+ // ray endpoints, hit detection, authored offsets and the player's art stay intact.
+ const sided=VFX.forSide(spec,special?'skillProjectile':'projectile',actor.side);
+ const art=special&&actor.id==='sarah'&&actor.side==='enemy'?{...sided,flipY:!sided.flipY}:sided;
+ renderVfxRegion(art,actor,target);return true;
 }
 function imageProjectile(node,actor,special=false){
  if(backgroundSession)return false;
