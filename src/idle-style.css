@@ -903,5 +903,9 @@ body.background-idle #heroLayer,body.background-idle #monsterLayer,body.backgrou
 /* Susanoo follows its actor behind the model; mirror the entire authored offset/art in local space. */
 .fighter>.attached-susanoo{position:absolute;inset:0;z-index:-1;pointer-events:none;transform:scaleX(var(--actor-facing,1));transform-origin:50% 50%;overflow:visible}
 
-/* Remaining shield, scaled against max HP, without obscuring the HP fill. */
-.fighter .mini-hp::after{content:'';position:absolute;left:0;top:0;height:50%;width:var(--shield-width,0%);background:#fff;pointer-events:none;z-index:1}
+/* Combat HP: fixed-size, high-contrast shield track only while a shield remains. */
+.fighter .mini-hp,.trial-arena .fighter .mini-hp{left:8%;width:84%;height:8px;border:1px solid #10151e;background:#23303c;border-radius:3px;z-index:2}
+.fighter .mini-hp.shield-visible,.trial-arena .fighter .mini-hp.shield-visible{height:15px}
+.fighter .mini-hp.shield-visible i{position:absolute;left:0;bottom:0;height:6px}
+.fighter .mini-hp.shield-visible::before{content:'';position:absolute;left:0;right:0;top:0;height:7px;background:#344657;border-bottom:1px solid #10151e;pointer-events:none}
+.fighter .mini-hp.shield-visible::after{content:'';position:absolute;left:0;top:0;height:6px;width:var(--shield-width,0%);background:#fff;pointer-events:none;z-index:1}
