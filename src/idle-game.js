@@ -1956,8 +1956,8 @@ function tftSkill(attacker,target){
    }
    if(hero.support.critUp||hero.support.critDamageUp)for(const u of result.units){position(u);visualEffect('buff',attacker,u.x,u.y,.85);unitFx(u,'CRIT +'+Math.round((hero.support.critUp||0)*100)+'% · CRIT DMG +'+Math.round((hero.support.critDamageUp||0)*100)+'%','buff');}
    if(hero.support.damageAll){
-    const targets=foes();visualEffect('area',attacker,50,50,1.6);
-    for(const e of targets){if(!trialContext&&!combat)break;if(e.hp<=0||e.alive===false)continue;const landed=tftDamage(attacker,e,attacker.atk*hero.skillPower,0,false,false,'skillHit',false,true);if(landed&&e.hp>0&&e.alive!==false&&hero.support.damageDown){TFT.applyDebuff(e,{attackDown:hero.support.damageDown,duration:hero.support.damageDownSeconds},stageClock);position(e);visualEffect('debuff',attacker,e.x,e.y);unitFx(e,'DMG −'+Math.round(hero.support.damageDown*100)+'%','status');}}
+    const targets=foes(),perTargetArea=hero.visual?.layout?.area==='point';if(!perTargetArea)visualEffect('area',attacker,50,50,1.6);
+    for(const e of targets){if(!trialContext&&!combat)break;if(e.hp<=0||e.alive===false)continue;const x=e.x,y=e.y,landed=tftDamage(attacker,e,attacker.atk*hero.skillPower,0,false,false,'skillHit',false,true);if(landed&&perTargetArea)visualEffect('area',attacker,x,y);if(landed&&e.hp>0&&e.alive!==false&&hero.support.damageDown){TFT.applyDebuff(e,{attackDown:hero.support.damageDown,duration:hero.support.damageDownSeconds},stageClock);position(e);visualEffect('debuff',attacker,e.x,e.y);unitFx(e,'DMG −'+Math.round(hero.support.damageDown*100)+'%','status');}}
    }
    if(hero.support.damageTargets){
     const targets=foes().sort((a,b)=>TFT.pxDist(a,target)-TFT.pxDist(b,target)).slice(0,hero.support.damageTargets);
