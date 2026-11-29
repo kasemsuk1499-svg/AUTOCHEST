@@ -320,6 +320,17 @@
   {id:'tank',rows:[4],allAllies:true,name:'ป้องกัน',icon:'🛡️',match:isTankHero,showFuture:true,tiers:[{count:2,openingShield:.20},{count:4,openingShield:.40},{count:7,openingShield:.70}]},
   {id:'support',allAllies:true,name:'สนับสนุน',icon:'✚',match:isSupportHero,showFuture:true,tiers:[{count:2,hp:.10,supportHeal:.15},{count:4,hp:.20,supportHeal:.30},{count:7,hp:.35,supportHeal:.50}]}
  ];
+ // Studio catalogs derive from the same rules used in combat, including future tiers.
+ const tagVfxTriggers=t=>[...new Set([
+  ...(['hp','atk','physicalAtk','magicAtk','dotDamage','speed','crit','openingShield'].some(k=>t[k])?['opening']:[]),
+  ...(t.supportHeal?['heal']:[]),...(t.dotRecoveryDown?['dotRecovery']:[]),...(t.phoenixRebirth?['revive']:[]),
+  ...(t.special?['special']:[])
+ ])];
+ const blessingTriggerFor=Object.freeze({regen:'regen',lifesteal:'lifesteal',revive:'revive',immortal:'immortal',reflect:'reflect',execute:'execute',dodge:'dodge',killStack:'killStack',dotCrit:'dotCrit',charge:'skill',heal:'heal'});
+ const blessingVfxTriggers=b=>[...new Set(Object.keys(b.effects).map(k=>blessingTriggerFor[k]||'opening'))];
+ const vfxTriggerLabels=Object.freeze({opening:'เริ่มเวฟ / บอส',heal:'ฮีลสำเร็จ',dotRecovery:'DOT ลดฮีล / โล่',revive:'คืนชีพ',special:'คอมโบพิเศษ',regen:'ฟื้นฟูจากพร',lifesteal:'ดูดเลือด',immortal:'พรช่วยรอดตาย',reflect:'สะท้อนดาเมจ',execute:'สังหารทันที',dodge:'หลบหลีกสำเร็จ',killStack:'สะสมพลังจากสังหาร',dotCrit:'DOT ติดคริ',skill:'ใช้สกิล'});
+ function tagVfxCatalog(){return Object.fromEntries(synergyDefs.flatMap(d=>d.tiers.flatMap(t=>tagVfxTriggers(t).map(e=>[d.id+'-'+t.count+'-'+e,d.name+' '+t.count+' ตัว · '+vfxTriggerLabels[e]]))));}
+ function blessingVfxCatalog(){return Object.fromEntries(Object.values(BLESSINGS).flatMap(b=>blessingVfxTriggers(b).map(e=>[b.id+'-'+e,b.rarity.toUpperCase()+' · '+b.name+' · '+vfxTriggerLabels[e]])));}
  // PvE monsters never receive team tags; PvP can explicitly permit both player teams later.
  const teamTagsAllowed=(side,mode='pve')=>side==='ally'||(mode==='pvp'&&side==='enemy');
  function teamSynergies(state,roster,side='ally',mode='pve'){
@@ -521,7 +532,7 @@
  function draw(state,roster,count,rng=Math.random){
   return drawDetailed(state,roster,count,rng)?.rewards.map(u=>u.id)||null;
  }
- window.AUTOCHEST_IDLE_CORE=Object.freeze({BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,ENEMY_LEVEL_CAP,MAX_STARS,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
+ window.AUTOCHEST_IDLE_CORE=Object.freeze({tagVfxCatalog,blessingVfxCatalog,tagVfxTriggers,blessingVfxTriggers,BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,ENEMY_LEVEL_CAP,MAX_STARS,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
   initial,maxSquad,defaultCells,fillPlacements,killsNeeded,waveSize,nextEncounter,bossDefeated,waveCleared,stageName,STAGES_PER_FLOOR,floorNumber,bossStars,floorCount,maxStage,floorBossId,nightmareUnlocked,activeRun,nightmareBossCount,nightmareStars,nightmareBossIds,enemySpawnRates,pickEnemyId,canChallengeStage,clearStage,levelCost,shardsNeeded,shardsToMax,ascendCost,
   normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,teamTagsAllowed,teamSynergies,synergyBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
 })();
