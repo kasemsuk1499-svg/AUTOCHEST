@@ -1,7 +1,7 @@
 /* Mamon — SSR VTuber physical mid-range fighter. */
 window.AUTOCHEST_CHARACTERS.registerHero({
  id:'mamon',name:'มาม่อน',subtitle:'Squirrel VTuber • นักไลฟ์สายป่วน',faction:'vtuber',
- team:'นักรบ',damageType:'physical',role:'FIGHTER / AOE / ANTI-HEAL',traits:['ตีหมู่','ลดการฟื้นฟู','วีทูปเบอร์'],cost:3,
+ team:'นักรบ',damageType:'physical',role:'FIGHTER / AOE / ANTI-HEAL',traits:['ตีหมู่','ลดการฟื้นฟู'],cost:3,
  hp:860,dmg:148,range:2.5,melee:true,cool:1.12,move:102,critChance:.12,critDamage:1.6,
  skill:'Nutty Live Smash!',effect:'slam',triggerEvery:4,skillPower:2.6,slamRadius:180,slamTargets:4,
  cleave:{power:.55,radius:88},debuff:{healDown:.45,duration:4},
