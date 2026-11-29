@@ -634,7 +634,8 @@ function renderTeam(){
    '<span class="team-ready" title="'+(canStar(id)?starReadyLabel(id):'อัปเลเวลได้')+'">'+(canStar(id)?'★↑':'⬆')+'</span></button>';
  }).join('');
 }
-const heroPageSize=24;
+// Keep the collection at two rows on the standard four-column desktop grid.
+const heroPageSize=8;
 let heroPage=0, favoritesOnly=false;
 function filterHeroes(ids,prefix){
  const q=($('filterQuery'+prefix)?.value||'').trim().toLocaleLowerCase();
@@ -681,7 +682,7 @@ function renderHeroes(){
  const ids=filterHeroes(IDS,'Collection'),pages=Math.max(1,Math.ceil(ids.length/heroPageSize));
  const favBtn=$('heroFavoritesToggle');if(favBtn){favBtn.setAttribute('aria-pressed',String(favoritesOnly));favBtn.textContent='★ ตัวโปรด ('+state.favorites.length+')';}
  heroPage=Math.min(heroPage,pages-1);
- if($('filterCountCollection'))$('filterCountCollection').textContent='พบ '+ids.length+' / '+IDS.length+' ตัว';
+ if($('filterCountCollection'))$('filterCountCollection').textContent='พบ '+ids.length+' / '+IDS.length+' ตัว'+(ids.length?' · แสดง '+(heroPage*heroPageSize+1)+'–'+Math.min(ids.length,(heroPage+1)*heroPageSize):'');
  const nav=$('heroPageNav');if(nav){nav.hidden=pages<=1;$('heroPageLabel').textContent=(heroPage+1)+' / '+pages;$('heroPrevPage').disabled=heroPage===0;$('heroNextPage').disabled=heroPage>=pages-1;}
  $('heroList').innerHTML=ids.slice(heroPage*heroPageSize,(heroPage+1)*heroPageSize).map(id=>{
   const t=HEROES[id],p=state.owned[id],ready=readyUpgrade(id);
