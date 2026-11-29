@@ -320,7 +320,10 @@
   {id:'tank',rows:[4],allAllies:true,name:'ป้องกัน',icon:'🛡️',match:isTankHero,showFuture:true,tiers:[{count:2,openingShield:.20},{count:4,openingShield:.40},{count:7,openingShield:.70}]},
   {id:'support',allAllies:true,name:'สนับสนุน',icon:'✚',match:isSupportHero,showFuture:true,tiers:[{count:2,hp:.10,supportHeal:.15},{count:4,hp:.20,supportHeal:.30},{count:7,hp:.35,supportHeal:.50}]}
  ];
- function teamSynergies(state,roster){
+ // PvE monsters never receive team tags; PvP can explicitly permit both player teams later.
+ const teamTagsAllowed=(side,mode='pve')=>side==='ally'||(mode==='pvp'&&side==='enemy');
+ function teamSynergies(state,roster,side='ally',mode='pve'){
+  if(!teamTagsAllowed(side,mode))return [];
   const ids=[...new Set(state.squad)].filter(id=>state.owned[id]&&roster[id]);
   return synergyDefs.map(def=>{
    const available=Object.keys(roster).filter(id=>def.match({...roster[id],id}));
@@ -512,5 +515,5 @@
  }
  window.AUTOCHEST_IDLE_CORE=Object.freeze({BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,MAX_STARS,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
   initial,maxSquad,defaultCells,fillPlacements,killsNeeded,waveSize,nextEncounter,bossDefeated,waveCleared,stageName,STAGES_PER_FLOOR,floorNumber,bossStars,floorCount,maxStage,floorBossId,nightmareUnlocked,activeRun,nightmareBossCount,nightmareStars,nightmareBossIds,enemySpawnRates,pickEnemyId,canChallengeStage,clearStage,levelCost,shardsNeeded,shardsToMax,ascendCost,
-  normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,teamSynergies,synergyBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
+  normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,teamTagsAllowed,teamSynergies,synergyBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
 })();
