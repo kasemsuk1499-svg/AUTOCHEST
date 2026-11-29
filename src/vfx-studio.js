@@ -56,7 +56,7 @@ function selectHero(){
 function selectEvent(){
  const event=$('event').value;const notes={sharingan:'เนตรวงแหวนภาพเดียวหมุนด้วยระบบ · แสดงบนอิทาจิเมื่อสะสมสแต็ก · ปรับองศาหมุนและ Airtime ได้ · กดทดลองพาสซีฟ',tsukuyomi:'แสดงบนศัตรูที่ถูกอ่านจันทราเมื่อเนตรเต็ม · ไม่ติดบอส',susanoo:'ติดตามตัวอิทาจิด้านหลังและหันตามอัตโนมัติ · ตั้ง Flip X ให้ภาพหันขวาเป็นมาตรฐาน · Offset X จะกลับตามทิศด้วย',totsuka:'แสดงที่ศัตรูทุกตัวที่โดนฟันจริง 2 ครั้ง · ที่วินาที 1.25 และ 1.75',totsukaSeal:'แสดงบนศัตรูที่ถูกดาบโทสึกะสังหารเมื่ออิทาจิ 5 ดาว',rasengan:'เอฟเฟกต์กระสุนวงจักร ณ จุดที่โจมตีเป้าหมายหลังวาร์ปด้วยสกิล · แยกจากเส้นทางวาร์ป · กดใช้สกิลในสนามทดลอง',dash:'เอฟเฟกต์ยืดจากตำแหน่งก่อนวาร์ปไปยังจุดลงจริง · กดใช้สกิลในสนามทดลอง',dodge:'แสดงบนตัวละครเมื่อสุ่มหลบสำเร็จ · กดทดสอบหลบหลีก ×5 ในสนามทดลอง',groundFire:'ภาพพื้นไฟยืดตามทางนกที่บินผ่าน · ความกว้างและอายุยึดระบบต่อสู้ ไม่ใช้ค่าขนาด/airtime ของภาพ',freeze:'พรีวิวภาพแช่แข็งได้ทันทีด้วยเล่นภาพ · ในสนามทดลองให้กดใช้สกิลแล้วรอคำสาปครบ 5–6 ครั้ง',dot:'แสดงทุกครั้งที่คำสาปสร้างดาเมจจริง',skillHit:'แสดงที่ศัตรูแต่ละตัวที่ได้รับดาเมจจากสกิลโดยตรง รวมถึงสกิลเวทโจมตีพร้อมฮีล',skillProjectile:'ใช้กับกระสุนสกิลที่เดินทางไปยังเป้าหมาย',heal:'แสดงที่พันธมิตรที่ได้รับการฮีลจริง',area:'แสดงเอฟเฟกต์โจมตีหมู่ตามพื้นที่สกิล',revive:'แสดงที่ตัวละครที่คืนชีพหรือได้รับการชุบชีวิตจากเพื่อน',shield:'แสดงเมื่อได้รับหรือถูกตีโล่'};
  const hero=H[$('hero').value],mode=V.slotLayout(hero,event),spec=currentSpec();
- $('eventHint').textContent=isSystem()?(isPersistent()?'ติดตามตัวละครจนสถานะหมด · เวลาแสดงอิงสถานะจริง ไม่ใช้ Delay / Airtime':'แสดงครั้งเดียวตามจังหวะที่เลือก · เฉพาะแท็กที่ทำงาน / พรที่เปิดใช้ · แยกจาก VFX ฮีโร่'):hero.id==='valle'&&event==='area'?'แสดงที่ตำแหน่งศัตรูแต่ละตัวที่โดนสกิลหมู่ 5 ดาว · ขนาดและออฟเซ็ตปรับได้ตามปกติ':event==='dash'?notes.dash:mode==='beam'?'ลำแสงยืดตามแนวโจมตีจริงอัตโนมัติ · ไม่ต้องสร้างภาพยาวเท่าสนาม':mode==='field'?'ภาพยืดตามพื้นที่สนามโดยอัตโนมัติ':notes[event]||'แสดงเมื่อกลไกนี้ทำงานจริงในสนาม';
+ $('eventHint').textContent=hero.id==='sarah'&&event==='skillProjectile'?'ภูเขาน้ำแข็ง 2 แนวรูป V · ระยะ 5.5 ช่อง · หันตามเป้าหมายและกลับภาพเมื่อยิงซ้าย':isSystem()?(isPersistent()?'ติดตามตัวละครจนสถานะหมด · เวลาแสดงอิงสถานะจริง ไม่ใช้ Delay / Airtime':'แสดงครั้งเดียวตามจังหวะที่เลือก · เฉพาะแท็กที่ทำงาน / พรที่เปิดใช้ · แยกจาก VFX ฮีโร่'):hero.id==='valle'&&event==='area'?'แสดงที่ตำแหน่งศัตรูแต่ละตัวที่โดนสกิลหมู่ 5 ดาว · ขนาดและออฟเซ็ตปรับได้ตามปกติ':event==='dash'?notes.dash:mode==='beam'?'ลำแสงยืดตามแนวโจมตีจริงอัตโนมัติ · ไม่ต้องสร้างภาพยาวเท่าสนาม':mode==='field'?'ภาพยืดตามพื้นที่สนามโดยอัตโนมัติ':notes[event]||'แสดงเมื่อกลไกนี้ทำงานจริงในสนาม';
  $('beamSettings').hidden=mode!=='beam';$('pointSettings').hidden=mode==='beam';$('slotMode').textContent=mode==='beam'?'BEAM · ยืดตามแนวยิง':mode==='field'?'FIELD · พื้นที่สนาม':'POINT · จุดแสดงผล';
  $('delayMs').disabled=$('airtimeMs').disabled=isPersistent();
  $('opacity').value=spec?.opacity??100;
@@ -81,7 +81,7 @@ function updateDyeReadout(){for(const [id,suffix] of [['hue','°'],['saturation'
 function play(){
  updateDyeReadout();
  clearTimeout(loopTimer);
- const node=$('previewFx');node.getAnimations?.().forEach(a=>a.cancel());
+ const node=$('previewFx');for(const n of [node,$('previewFxFork')]){n.getAnimations?.({subtree:true}).forEach(a=>a.cancel());}const fork=$('previewFxFork');fork.hidden=true;fork.replaceChildren();
  try{
   const attached=$('event').value==='susanoo';node.parentElement.classList.toggle('susanoo-preview',attached);
   const current=currentSpec();
@@ -90,7 +90,11 @@ function play(){
   const stage=node.parentElement,area={width:stage.clientWidth,height:stage.clientHeight},beam=spec.mode==='beam',from=beam?{x:20,y:76}:{x:50,y:50},target={x:72,y:30};
   const h=H[$('hero').value],to=beam?(h.effect==='pierce'&&$('event').value==='skillProjectile'?V.rayEnd(from,target):target):null;
   $('previewTarget').hidden=!beam;$('previewUnit').classList.toggle('beam-preview',beam);
-  const region=V.geometry(spec,area,from,to),anchor=V.geometry({...spec,offsetX:0,offsetY:0},area,from,to);node.style.opacity='1';V.placeRegion(node,spec,region);
+  const spread=beam&&$('event').value==='skillProjectile'&&h.pierceSpread;
+  const rays=spread?window.AUTOCHEST_TFT_COMBAT.makePierceSpread(from,target,h.pierceSpread):null;
+  const T=window.AUTOCHEST_TFT_COMBAT,end=r=>({x:(r.x+r.dx*r.limit)*100/T.W,y:(r.y+r.dy*r.limit)*100/T.H});
+  const first=rays?end(rays[0]):to,region=V.geometry(spec,area,from,first),anchor=V.geometry({...spec,offsetX:0,offsetY:0},area,from,first);node.style.opacity='1';V.placeRegion(node,spec,region);
+  if(rays){fork.hidden=false;fork.style.opacity='1';V.placeRegion(fork,spec,V.geometry(spec,area,from,end(rays[1])));V.animateLifetime(fork,spec);}
   const marker=$('previewAnchor');marker.style.left=anchor.left+'px';marker.style.top=anchor.top+'px';
   $('offsetSummary').textContent='X '+spec.offsetX+' · Y '+spec.offsetY+' px (อิงสนามกว้าง 540 px)';
   const time=V.animateLifetime(node,spec);
