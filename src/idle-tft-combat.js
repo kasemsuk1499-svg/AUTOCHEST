@@ -195,7 +195,7 @@
   const protectedUnits=[];
   for(const u of new Set([actor,...allies])){
    if(!u||u.hp<=0||u.alive===false)continue;
-   const amount=Math.round(u.maxHp*(u===actor?g.selfShield:g.allyShield));
+   const amount=Math.round(u.maxHp*(u===actor?g.selfShield:g.allyShield)*(1-debuffValue(u,'shieldDown',clock)));
    if(amount>0&&amount>=(u.shield||0))u.shieldSource=actor.id||hero.id||null;
    u.shield=Math.max(u.shield||0,amount);protectedUnits.push(u);
   }
@@ -208,7 +208,7 @@
  // Timed debuffs refresh; overlapping applications retain the strongest active amount.
  function applyDebuff(target,config,clock){
   if(!target||target.hp<=0||target.alive===false||!config)return false;
-  for(const k of ['attackDown','vulnerability','healDown']){
+  for(const k of ['attackDown','vulnerability','healDown','shieldDown']){
    const amount=clamp(config[k]||0,0,.95);if(!amount)continue;
    const prev=target[k],until=clock+config.duration;
    target[k]={amount:Math.max(prev?.until>clock?prev.amount:0,amount),until:Math.max(prev?.until||0,until)};
