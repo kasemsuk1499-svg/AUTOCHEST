@@ -26,8 +26,8 @@ const rarityOrder=()=>[...IDS].sort((a,b)=>HEROES[b].cost-HEROES[a].cost);
 const attackTypeLabel=h=>CORE.damageType(h)==='magic'?'MATK':'PATK';
 const attackTypeName=h=>CORE.damageType(h)==='magic'?'เวทมนตร์':'กายภาพ';
 const attackTypeMark=h=>'<span class="hero-damage-type '+CORE.damageType(h)+'" title="'+attackTypeName(h)+'">'+(CORE.damageType(h)==='magic'?'✦':'⚔')+'</span>';
-const isTankHero=h=>h.team==='ป้องกัน'||!!h.guard;
-const isSupportHero=h=>!!(h.support?.healHp||h.support?.reviveHp||h.support?.attackUp||h.support?.physicalAttackUp||h.support?.magicAttackUp||h.support?.speedUp||/SUPPORT|HEALER|REVIVER/i.test(h.role||''));
+const isTankHero=CORE.isTankHero;
+const isSupportHero=CORE.isSupportHero;
 const roleMark=h=>isTankHero(h)?'<span class="hero-role-type tank" title="ป้องกัน" aria-label="ป้องกัน">⛨</span>':isSupportHero(h)?'<span class="hero-role-type support" title="ซัพพอร์ต" aria-label="ซัพพอร์ต">✚</span>':attackTypeMark(h);
 const heroNameMarks=h=>'<span class="hero-type-marks">'+roleMark(h)+'</span><span class="hero-name-text">'+escapeText(h.name)+'</span>';
 const rarityClass=h=>'rarity-'+h.rarity.toLowerCase();
@@ -596,7 +596,7 @@ const formationRowName=row=>({4:'หน้า',5:'กลาง',6:'หลัง'
 const synergyRowLabel=t=>t.rows?'แถว'+t.rows.map(formationRowName).join(' / '):'ทุกแถว';
 function synergyEffect(t){
  if(t.special)return t.special;
- return [['hp','HP'],['atk','ATK ทุกประเภท'],['physicalAtk','PATK'],['magicAtk','MATK'],['dotDamage','DMG ต่อเนื่อง'],['healPower','ฟื้นฟูทั้งทีม'],['antiHealPower','พลังลดฟื้นฟูทั้งทีม'],['speed','ความเร็วโจมตี'],['crit','CRIT']].filter(([k])=>t[k]).map(([k,label])=>label+' +'+Math.round(t[k]*100)+(k==='crit'?' จุด%':'%')).join(' · ');
+ return [['hp','HP ทั้งทีม'],['openingShield','โล่เริ่มเวฟ (% HP สูงสุด)'],['supportHeal','ฮีลเฉพาะผู้สนับสนุน'],['atk','ATK ทุกประเภท'],['physicalAtk','PATK'],['magicAtk','MATK'],['dotDamage','DMG ต่อเนื่อง'],['healPower','ฟื้นฟูทั้งทีม'],['antiHealPower','พลังลดฟื้นฟูทั้งทีม'],['speed','ความเร็วโจมตี'],['crit','CRIT']].filter(([k])=>t[k]).map(([k,label])=>label+' +'+Math.round(t[k]*100)+(k==='crit'?' จุด%':'%')).join(' · ');
 }
 function renderSynergies(){
  const box=$('teamSynergies');if(!box)return;
@@ -606,7 +606,7 @@ function renderSynergies(){
   const target=t.next?.count||t.active?.count||t.tiers[0].count;
   return '<div class="synergy-row '+(t.active?'synergy-active':'')+'"><div class="synergy-line"><strong>'+t.icon+' '+escapeText(t.name)+'</strong><b>'+t.members.length+'/'+target+(t.active?' ✓':'')+'</b></div>'+
    '<div class="synergy-effect">'+(t.active?escapeText(synergyEffect(t.active)):'ยังไม่ทำงาน')+'</div>'+
-   (t.rows?'<div class="synergy-row-rule">♟ '+synergyRowLabel(t)+' · '+(t.active?'รับโบนัส '+t.recipients.length+'/'+t.members.length+' ตัว':'นับสมาชิกทุกแถว')+'</div>':'')+
+   (t.rows?'<div class="synergy-row-rule">♟ '+synergyRowLabel(t)+' · '+(t.active?'รับโบนัส '+t.recipients.length+'/'+(t.allAllies?state.squad.length:t.members.length)+' ตัว':'นับสมาชิกทุกแถว')+'</div>':'')+
    '<div class="synergy-tier-line">'+t.tiers.map(x=>'<span class="'+(t.active?.count===x.count?'reached':'')+'">'+x.count+' ตัว · '+escapeText(synergyEffect(x))+'</span>').join('')+'</div>'+
    '<div class="synergy-members">'+t.available.map(id=>{const deployed=t.members.includes(id),eligible=t.eligible.includes(id),receives=t.recipients.includes(id);return '<span class="'+(deployed?'deployed ':'')+(receives?'receives ':'')+(deployed&&!eligible?'wrong-row':'')+'" title="'+escapeText(HEROES[id].name+(deployed&&t.rows?' · แถว'+formationRowName(state.placements?.[id]?.row)+' · '+(!eligible?'ผิดแถว ไม่รับโบนัส':receives?'ได้รับโบนัส':'รอเปิดแท็ก'):''))+'"><img loading="lazy" src="'+heroImages(id).art+'" alt="'+escapeText(HEROES[id].name)+'"></span>'}).join('')+'</div>'+
    (t.next?'<small>ขาดอีก '+(t.next.count-t.members.length)+' ตัวสำหรับขั้นถัดไป</small>':'<small>ครบขั้นสูงสุด</small>')+'</div>';
@@ -643,7 +643,7 @@ function filterHeroes(ids,prefix){
   if(prefix==='Collection'&&favoritesOnly&&!state.favorites.includes(id))return false;
   const h=HEROES[id],p=state.owned[id],mt=memberTags(id);
   const hay=[id,h.name,h.subtitle,h.role,h.team,h.rarity,attackTypeLabel(h),attackTypeName(h),faction(id),h.faction==='celestial_beast'?'สัตว์สวรรค์':'',...(h.traits||[]),...mt.map(t=>t.name)].join(' ').toLocaleLowerCase();
-  return (!q||q.split(/\s+/).every(x=>hay.includes(x)))&&(!damageType||CORE.damageType(h)===damageType)&&(!tier||h.rarity===tier)&&(!role||h.team===role)&&(!tag||faction(id)===tag||mt.some(t=>t.id===tag))&&(!status||(status==='owned'&&p)||(status==='locked'&&!p)||(status==='ready'&&readyUpgrade(id))||(status==='starready'&&canStar(id))||(status==='max'&&CORE.isMaxHero(p))||(status==='unfinished'&&p&&!CORE.isMaxHero(p))||(status==='team'&&state.squad.includes(id)));
+  return (!q||q.split(/\s+/).every(x=>hay.includes(x)))&&(!damageType||CORE.damageType(h)===damageType)&&(!tier||h.rarity===tier)&&(!role||(role==='สนับสนุน'?isSupportHero(h):role==='ป้องกัน'?isTankHero(h):h.team===role))&&(!tag||faction(id)===tag||mt.some(t=>t.id===tag))&&(!status||(status==='owned'&&p)||(status==='locked'&&!p)||(status==='ready'&&readyUpgrade(id))||(status==='starready'&&canStar(id))||(status==='max'&&CORE.isMaxHero(p))||(status==='unfinished'&&p&&!CORE.isMaxHero(p))||(status==='team'&&state.squad.includes(id)));
  }).sort((a,b)=>{
   const pa=state.owned[a],pb=state.owned[b];
   if(prefix==='Collection'||prefix==='Upgrade'){const fav=Number(state.favorites.includes(b))-Number(state.favorites.includes(a));if(fav)return fav;}
@@ -665,7 +665,7 @@ function createHeroFilters(prefix,host,mode,refresh){
  root.innerHTML='<div class="hero-search-line"><input type="search" id="filterQuery'+prefix+'" placeholder="🔎 ค้นหาชื่อ / ID / แท็ก" aria-label="ค้นหาฮีโร่"><button type="button" class="filter-clear">ล้าง</button></div><div class="hero-filter-grid">'+
   select('filterTier','ระดับ',[['','ทุกเทียร์'],...['UR','SSR','SR','R'].map(x=>[x,x])])+
   select('filterDamage','ประเภทพลังโจมตี',[['','ทุกประเภท ATK'],['physical','⚔ กายภาพ'],['magic','✦ เวทมนตร์']])+
-  select('filterRole','อาชีพ',[['','ทุกอาชีพ'],...['นักรบ','เวท','ยิงไกล','ป้องกัน'].map(x=>[x,x])])+
+  select('filterRole','อาชีพ',[['','ทุกอาชีพ'],...['นักรบ','เวท','ยิงไกล','ป้องกัน','สนับสนุน'].map(x=>[x,x])])+
   select('filterTag','แท็ก',[['','ทุกแท็ก'],...tagOptions])+
   (mode==='collection'?select('filterStatus','สถานะ',[['','ทุกสถานะ'],['owned','มีแล้ว'],['locked','ยังไม่มี'],['ready','พร้อมอัป'],['starready','⭐ พร้อมอัปดาว'],['unfinished','ยังไม่ MAX'],['max','MAX'],['team','ในทีม']]):'')+
   select('filterSort','เรียงลำดับ',[['rarity','เทียร์สูงก่อน'],['name','ชื่อ A–Z / ก–ฮ'],['level','เลเวลสูงก่อน'],['stars','ดาวสูงก่อน'],['ready','พร้อมอัปก่อน'],['starready','พร้อมอัปดาวก่อน']])+
@@ -1076,7 +1076,7 @@ function applyLiveHeroStats(id){
  if(!actor)return;
  const progress={...state.owned[id],blessings:CORE.blessingSlots(actor.progress)},stat=CORE.teamHeroStats(state,HEROES,id,progress),old=actor.maxHp;
  actor.hp=actor.finalFlameUntil?1:Math.max(1,Math.round(actor.hp/old*stat.hp));
- actor.maxHp=stat.hp;actor.atk=stat.atk;actor.dotDamage=stat.dotDamage||0;actor.cool=stat.cool;actor.progress=progress;
+ actor.maxHp=stat.hp;actor.atk=stat.atk;actor.supportHeal=stat.supportHeal||0;actor.dotDamage=stat.dotDamage||0;actor.cool=stat.cool;actor.progress=progress;
  actor.crit=stat.crit;actor.critDamage=stat.critDamage;
  const stars=actor.node?.querySelector('.mini-stars');
  if(stars)stars.textContent='★'.repeat(state.owned[id].stars)+' · Lv.'+state.owned[id].level;
@@ -1402,8 +1402,8 @@ function buildFighters(preserve=false){
   const finalFlameUntil=old?.finalFlameUntil||revive?.finalFlameUntil||0,finalFlameSpent=!!(old?.finalFlameSpent||revive?.finalFlameSpent);
    const hp=finalFlameSpent?0:finalFlameUntil?1:old?Math.max(0,Math.min(stat.hp,Math.round(old.hp/Math.max(1,old.maxHp)*stat.hp))):stat.hp;
   return {id,side:'ally',facing:old?.facing||1,damageType:CORE.damageType(HEROES[id]),x:point.x,y:point.y,startX:point.x,move:HEROES[id].move,
-   hp,maxHp:stat.hp,atk:stat.atk,dotDamage:stat.dotDamage||0,cool:stat.cool,remaining:old?.remaining??(openingStacks?0:i*.12),
-   castUntil:old?.castUntil||0,totsukaCast:old?.totsukaCast?{...old.totsukaCast}:null,exhausted:!!old?.exhausted,explosionCount:old?.explosionCount||0,explosionReadyAt:old?.explosionReadyAt||0,attacks:old?.attacks??(preserve&&combat?0:openingStacks),nextSkillAt:old?.nextSkillAt||0,shield:old?.shield||0,shieldSource:old?.shield>0?old.shieldSource||null:null,tauntUntil:old?.tauntUntil||0,
+   hp,maxHp:stat.hp,atk:stat.atk,supportHeal:stat.supportHeal||0,dotDamage:stat.dotDamage||0,cool:stat.cool,remaining:old?.remaining??(openingStacks?0:i*.12),
+   castUntil:old?.castUntil||0,totsukaCast:old?.totsukaCast?{...old.totsukaCast}:null,exhausted:!!old?.exhausted,explosionCount:old?.explosionCount||0,explosionReadyAt:old?.explosionReadyAt||0,attacks:old?.attacks??(preserve&&combat?0:openingStacks),nextSkillAt:old?.nextSkillAt||0,shield:preserve&&combat?(old?.shield||0):Math.max(old?.shield||0,Math.round(stat.hp*(stat.openingShield||0))),shieldSource:old?.shield>0?old.shieldSource||null:null,tauntUntil:old?.tauntUntil||0,
    attackDown:old?.attackDown||null,vulnerability:old?.vulnerability||null,healDown:old?.healDown||null,
    dots:old?.dots||[],freezeUntil:old?.freezeUntil||0,attackUp:old?.attackUp||null,physicalAttackUp:old?.physicalAttackUp||null,magicAttackUp:old?.magicAttackUp||null,speedUp:old?.speedUp||null,
    focusTarget:old?.focusTarget||null,focusHits:old?.focusHits||0,sharinganStacks:old?.sharinganStacks||0,sharinganSeen:old?.sharinganSeen||new Set(),sealed:!!old?.sealed,tsukuyomiUntil:old?.tsukuyomiUntil||0,lockedTarget:old?.lockedTarget||null,assassinAcquired:!!(old?.assassinAcquired||old?.lockedTarget),
@@ -1569,9 +1569,9 @@ function selectAssassinTarget(actor,others,hero,skillOpening=false){
 function pickEnemy(f){const h=combatHero(f);return selectAssassinTarget(f,enemies,h,dashCharged(f,h)&&f.remaining<=0)}
 function targetHero(enemy){const h=combatHero(enemy);return selectAssassinTarget(enemy,fighters,h,dashCharged(enemy,h)&&enemy.remaining<=0)}
 // TFT-style shared damage pipeline. No damage is applied to ranged targets until the bullet lands.
-function vtuberTeamBonus(actor){
+function vtuberTeamBonus(actor,includeSupport=false){
   const ids=actor.side==='ally'&&!trialContext?state.squad:(actor.side==='ally'?fighters:[...enemies,...fallenEnemies]).map(u=>u.id);
-  const b=CORE.vtuberBonus(ids,HEROES);return {...b,healPower:(b.healPower||0)+(blessingFx(actor).heal||0)};
+  const b=CORE.vtuberBonus(ids,HEROES);return {...b,healPower:(b.healPower||0)+(blessingFx(actor).heal||0)+(includeSupport&&actor.side==='ally'&&!trialContext?(actor.supportHeal||0):0)};
  }
  function tftDamage(attacker,target,power,bonusCrit=0,forcedCrit=false,pierceShield=false,visual='hit',dot=false,skill=false){
  if(!target||target.hp<=0||target.alive===false)return false;
@@ -1884,7 +1884,7 @@ function tftSkill(attacker,target){
   case 'explosion':return startExplosion(attacker);
   case 'heal':{
    const allies=attacker.side==='ally'?fighters:enemies;
-   const result=TFT.applySupport(allies,hero.support,stageClock,vtuberTeamBonus(attacker).healPower);
+   const result=TFT.applySupport(allies,hero.support,stageClock,vtuberTeamBonus(attacker,true).healPower);
    showHealing(result.healed,attacker);
    if(hero.support.attackUp||hero.support.physicalAttackUp||hero.support.magicAttackUp||hero.support.speedUp)for(const u of result.units){const attack=TFT.attackBuff(u,stageClock),speed=TFT.debuffValue(u,'speedUp',stageClock);if(!attack&&!speed)continue;position(u);visualEffect('buff',attacker,u.x,u.y,.85);unitFx(u,[attack?attackTypeLabel(HEROES[u.id])+' +'+Math.round(attack*100)+'%':'',speed?'SPD +'+Math.round(speed*100)+'%':''].filter(Boolean).join(' · '),'buff')}
    if(hero.support.reviveHp){
@@ -2015,7 +2015,7 @@ function tftAttack(attacker,target,forceSkill=false){
  if(!special&&hero.passive?.sharinganMax){const before=attacker.sharinganStacks||0,n=TFT.addSharingan(attacker,hero);if(n>before){position(attacker);visualEffect('sharingan',attacker);unitFx(attacker,'เนตรวงแหวน '+n+'/'+hero.passive.sharinganMax,'buff');}}
  if(!special&&hero.passive?.healOnAttack){
   const allies=attacker.side==='ally'?fighters:enemies;
-  showHealing(TFT.healWeakest(allies,1,()=>attacker.atk*hero.passive.healOnAttack,stageClock,vtuberTeamBonus(attacker).healPower),attacker);
+  showHealing(TFT.healWeakest(allies,1,()=>attacker.atk*hero.passive.healOnAttack,stageClock,vtuberTeamBonus(attacker,true).healPower),attacker);
  }
  const bonusCrit=(ambush?(hero.cloakCritBonus||0):0)+TFT.focusCritBonus(attacker,target,hero);
  attacker.attackUntil=stageClock+(hero.visual?.attackMs||300)/1000;
