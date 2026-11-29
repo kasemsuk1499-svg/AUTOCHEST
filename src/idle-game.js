@@ -940,6 +940,7 @@ function starUpgradeHtml(hero,stars=1){
 }
 function skillDescription(t,enemy=false){
  const n=CORE.skillAttackCount(t),lines=['โจมตีปกติ 100% ATK เมื่อเป้าหมายอยู่ในระยะ TFT จริง • มีโอกาสคริติคอล'];
+ if(t.normalSpread)lines[0]='โจมตีปกติหมู่รูป V ด้านหน้า ระยะ '+t.normalSpread.rangeCells+' ช่อง · '+Math.round(t.normalSpread.power*100)+'% PATK ต่อศัตรูทุกตัวในพื้นที่ · คริติคอลแยกต่อตัว · ระยะเข้าประชิดเดิม';
  switch(t.effect){
   case 'explosion':
    lines[0]='เริ่มร่ายเวทเมื่อเข้าสู่การต่อสู้โดยอัตโนมัติ';
@@ -2166,6 +2167,14 @@ function tftAttack(attacker,target,forceSkill=false){
   let actual=mul;
   if(ambush&&target.hp/target.maxHp<(hero.executeThreshold||.35))
    actual*=hero.executeMultiplier||1.2;
+  if(!special&&hero.normalSpread){
+   const targets=TFT.normalSpreadTargets(attacker,target,attacker.side==='ally'?enemies:fighters,hero.normalSpread);
+   for(const u of targets){
+    if(!trialContext&&!combat||attacker.hp<=0||attacker.alive===false)break;
+    tftDamage(attacker,u,attacker.atk*actual*hero.normalSpread.power,bonusCrit,false,false,'hit');
+   }
+   return;
+  }
   const extra=!special&&hero.cleave?TFT.cleaveTargets(target,attacker.side==='ally'?enemies:fighters,hero.cleave.radius):[];
   if(!special&&hero.cleave)visualEffect('cleave',attacker,target.x,target.y);
   tftDamage(attacker,target,attacker.atk*actual,bonusCrit,!!(special&&hero.skillGuaranteedCrit),false,special?'skillHit':'hit');
@@ -2346,7 +2355,7 @@ function resetTrial(){
    trial.fighters.push(trialUnit(other,'ally',x,82,Math.round(max*(h.support?ratio:1)),max,HEROES[other].name));
   }
  }
- const cells=h.effect==='totsuka'?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.debuff?.healDown?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.cleave?[[50,42],[50,27],[66,37],[25,25],[80,20]]:(h.effect==='pierce'||h.effect==='firetrail')?[[50,42],[50,25],[50,10],[24,30],[76,30]]:[[50,38],[33,32],[67,32],[18,15],[82,15]];
+ const cells=h.effect==='totsuka'?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.debuff?.healDown?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.normalSpread?[[50,42],[50,35],[55,39],[45,39],[80,20]]:h.cleave?[[50,42],[50,27],[66,37],[25,25],[80,20]]:(h.effect==='pierce'||h.effect==='firetrail')?[[50,42],[50,25],[50,10],[24,30],[76,30]]:[[50,38],[33,32],[67,32],[18,15],[82,15]];
  for(let i=0;i<count;i++){const [x,y]=cells[i];const dummy=trialUnit('__dummy','enemy',x,y,bossTrial?12000:3000,bossTrial?12000:3000,bossTrial?'👑 หุ่นบอส':'หุ่น '+(i+1));dummy.boss=bossTrial;trial.enemies.push(dummy)}
  $('trialSkillName').innerHTML=rarityBadge(h)+' '+escapeText(h.skill)+(trial.costume?' <span class="costume-rarity '+(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.rarity==='LEGENDARY'?'legendary':'epic')+'">'+escapeText(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.name||trial.costume)+'</span>':'');
  $('trialStats').textContent='HP '+fmt(st.hp)+' · '+attackTypeLabel(h)+' '+fmt(st.atk)+' · '+(h.globalRange?'ทั่วสนาม':h.range+' ช่อง');
