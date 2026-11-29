@@ -611,7 +611,8 @@ function renderSynergies(){
    (t.rows?'<div class="synergy-row-rule">♟ '+synergyRowLabel(t)+' · '+(t.active?'รับโบนัส '+t.recipients.length+'/'+(t.allAllies?state.squad.length:t.members.length)+' ตัว':'นับสมาชิกทุกแถว')+'</div>':'')+
    '<div class="synergy-tier-line">'+t.tiers.map(x=>'<span class="'+(t.active?.count===x.count?'reached':'')+'">'+x.count+' ตัว · '+escapeText(synergyEffect(x))+'</span>').join('')+'</div>'+
    '<div class="synergy-members">'+t.available.map(id=>{const deployed=t.members.includes(id),eligible=t.eligible.includes(id),receives=t.recipients.includes(id);return '<span class="'+(deployed?'deployed ':'')+(receives?'receives ':'')+(deployed&&!eligible?'wrong-row':'')+'" title="'+escapeText(HEROES[id].name+(deployed&&t.rows?' · แถว'+formationRowName(state.placements?.[id]?.row)+' · '+(!eligible?'ผิดแถว ไม่รับโบนัส':receives?'ได้รับโบนัส':'รอเปิดแท็ก'):''))+'"><img loading="lazy" src="'+heroImages(id).art+'" alt="'+escapeText(HEROES[id].name)+'"></span>'}).join('')+'</div>'+
-   (t.next?'<small>ขาดอีก '+(t.next.count-t.members.length)+' ตัวสำหรับขั้นถัดไป</small>':'<small>ครบขั้นสูงสุด</small>')+'</div>';
+   (t.id==='celestial_beast'?'<small>ลดฮีลและการสร้างโล่จาก DOT ใช้ค่าที่แรงที่สุดของแต่ละสถานะ ไม่บวกกับแหล่งอื่น · รีเฟรชเวลา · เพดาน 95%</small>':'')+
+    (t.next?'<small>ขาดอีก '+(t.next.count-t.members.length)+' ตัวสำหรับขั้นถัดไป</small>':'<small>ครบขั้นสูงสุด</small>')+'</div>';
  }).join('');
 }
 function renderTeam(){
@@ -928,7 +929,7 @@ function skillDescription(t,enemy=false){
    break;
   case 'slam':
    lines.push('ทุก '+n+' การโจมตี: โจมตีหมู่รัศมี '+(t.slamRadius||140)+' พิกเซลของสนาม'+(t.slamTargets?' สูงสุด '+t.slamTargets+' ตัว':'')+' แรง '+Math.round((t.skillPower||1.8)*100)+'% ATK ต่อเป้าหมาย');
-   if(t.debuff)lines.push('ศัตรูที่รอดจากการโจมตี: '+[['attackDown','พลังโจมตีลด'],['vulnerability','ได้รับดาเมจเพิ่ม'],['healDown','ลดฟื้นฟู HP']].filter(([k])=>t.debuff[k]).map(([k,label])=>label+' '+Math.round(t.debuff[k]*100)+'%').join(' · ')+' นาน '+t.debuff.duration+' วินาที · รีเฟรชเวลา ไม่สะสมความแรง'+(t.debuff.healDown?' · มีผลต่อฮีลและดูดเลือด ไม่ลด HP ตอนคืนชีพ':''));
+   if(t.debuff)lines.push('ศัตรูที่รอดจากการโจมตี: '+[['attackDown','พลังโจมตีลด'],['vulnerability','ได้รับดาเมจเพิ่ม'],['healDown','ลดฟื้นฟู HP']].filter(([k])=>t.debuff[k]).map(([k,label])=>label+' '+Math.round(t.debuff[k]*100)+'%').join(' · ')+' นาน '+t.debuff.duration+' วินาที · รีเฟรชเวลา ไม่สะสมความแรง'+(t.debuff.healDown?' · มีผลต่อฮีลและดูดเลือด ไม่ลด HP ตอนคืนชีพ · เมื่อไม่มีโบนัสฮีล เป้าหมายได้รับฮีลเหลือ '+Math.round((1-t.debuff.healDown)*100)+'% ของปกติ · หากซ้อนกับลดฮีลจากแหล่งอื่น ใช้ค่าที่สูงที่สุด ไม่บวกกัน (เพดาน 95%)':''));
    break;
   case 'shield':
    if(t.guard)lines.push('ทุก '+n+' การโจมตี: สร้างโล่ตนเอง '+Math.round(t.guard.selfShield*100)+'% ของ HP สูงสุด และให้พันธมิตรที่ยังมีชีวิตทุกคนโล่ '+Math.round(t.guard.allyShield*100)+'% ของ HP สูงสุดของแต่ละคน · ยั่วยุศัตรูทั่วสนาม '+t.guard.tauntSeconds+' วินาที · ไม่สร้างดาเมจ · โล่รีเฟรช ไม่สะสมทับ');
@@ -943,7 +944,7 @@ function skillDescription(t,enemy=false){
  }
  if(t.effect!=='explosion')lines.push('สกิลมีช่วงเว้นอย่างน้อย '+CORE.SKILL_MIN_INTERVAL+' วินาทีหลังใช้ครั้งก่อน · หากโจมตีครบแล้วจะเก็บความพร้อมไว้จนใช้ได้');
  if(t.cleave)lines.push('โจมตีปกติ: ฟันศัตรูอื่นรอบเป้าหมายในรัศมี '+t.cleave.radius+' px คนละ '+Math.round(t.cleave.power*100)+'% ATK');
- if(t.passive?.bonusVsHealDown)lines.push('พาสซีฟ — '+t.passive.name+': ดาเมจต่อศัตรูที่ติดลดฟื้นฟู +'+Math.round(t.passive.bonusVsHealDown*100)+'%');
+ if(t.passive?.bonusVsHealDown)lines.push('พาสซีฟ — '+t.passive.name+': ดาเมจต่อศัตรูที่ติดลดฟื้นฟู +'+Math.round(t.passive.bonusVsHealDown*100)+'% · คิดจากสถานะที่มีอยู่ก่อนฮิตนั้น');
  if(t.passive?.skillSpeedUp)lines.push('หลังใช้สกิล: ความเร็วโจมตี +'+Math.round(t.passive.skillSpeedUp*100)+'% นาน '+t.passive.skillSpeedSeconds+' วินาที');
  if(t.passive?.lifesteal)lines.push('ดูดเลือด '+Math.round(t.passive.lifesteal*100)+'% จาก HP ที่ทำให้ศัตรูเสียจริง รวม DOT ไม่รวมโล่');
  if(t.passive?.magicGuard)lines.push('พาสซีฟ — '+t.passive.name+': รับแทน '+Math.round(t.passive.magicGuard*100)+'% ของดาเมจที่เพื่อนสายเวทได้รับ ไม่ว่าดาเมจมาจากสายใด · ไม่รับแทนตนเอง · โล่ของผู้ปกป้องรับได้ · เลือกผู้ปกป้องที่มีอัตราสูงสุดหนึ่งคน · ไม่ส่งต่อซ้ำ');
