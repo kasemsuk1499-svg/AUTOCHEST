@@ -204,7 +204,7 @@
  }
  const bossDamageMultiplier=(hero,target)=>target?.boss===true?Math.max(1,hero?.passive?.bossMultiplier||1):1;
  const cleaveTargets=(target,others,radius)=>others.filter(u=>u!==target&&u.hp>0&&u.alive!==false&&pxDist(u,target)<=radius);
- const incomingDamage=(raw,hero)=>Math.max(0,raw*(1-clamp(hero?.passive?.damageReduction||0,0,.95)));
+ const incomingDamage=(raw,hero,damageType)=>Math.max(0,raw*(1-clamp(hero?.passive?.damageReduction||0,0,.95))*(damageType==='magic'?1-clamp(hero?.passive?.magicResistance||0,0,1):1));
  // Timed debuffs refresh; overlapping applications retain the strongest active amount.
  function applyDebuff(target,config,clock){
   if(!target||target.hp<=0||target.alive===false||!config)return false;
