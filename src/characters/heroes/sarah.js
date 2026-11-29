@@ -11,7 +11,7 @@ window.AUTOCHEST_CHARACTERS.registerHero({
  {star:2,label:'ขวานน้ำแข็ง 340% PATK',patch:{skillPower:3.4}},
  {star:3,label:'Berserk เริ่มที่ HP 50% · PATK +50% · ความเร็วโจมตี +40% · ความเร็วเคลื่อนที่ +50%',patch:{passive:{berserkThreshold:.50,berserkAtk:.50,berserkSpeed:.40,berserkMove:.50}}},
  {star:4,label:'แช่แข็ง 2.5 วิ (บอสครึ่งเวลา)',patch:{pierceFreezeSeconds:2.5}},
- {star:5,label:'อมตะก่อนตาย 18 วิ · ขวานน้ำแข็ง 400% PATK',patch:{passive:{finalFlameSeconds:18},skillPower:4}}
+ {star:5,label:'อมตะก่อนตาย 18 วิ · ขวานน้ำแข็ง 400% PATK · โจมตีปกติหมู่รูป V ด้านหน้า 2.5 ช่อง (100% PATK ต่อตัว)',patch:{passive:{finalFlameSeconds:18},skillPower:4,normalSpread:{rangeCells:2.5,angleDeg:20,power:1}}}
  ],
  col:'#b9eaff',e:'🐻‍❄️',portrait:'./assets/heroes/sarah/art.png',
  images:{art:'./assets/heroes/sarah/art.png',idle:'./assets/heroes/sarah/idle.png',attack:'./assets/heroes/sarah/attack.png'},
