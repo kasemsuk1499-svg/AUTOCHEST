@@ -959,6 +959,7 @@ function skillDescription(t,enemy=false){
  }
  else if(t.passive?.lockTarget)lines.push('พาสซีฟ — ล็อกเป้าหมายเมื่อโจมตีครั้งแรก: โจมตีและวาร์ปใส่เป้าหมายเดิมจนกว่าจะตายจริงหรือออกจากสนาม · ไม่เปลี่ยนตามระยะหรือยั่วยุ · หากเหยื่อพรางตัวจะรอจนปรากฏตัว');
  if(t.passive?.dodgeChance)lines.push('พาสซีฟ — '+t.passive.name+': มีโอกาส '+Math.round(t.passive.dodgeChance*100)+'% หลบการโจมตีโดยตรงทั้งหมด (รวมสกิล) ไม่เสีย HP หรือโล่ · สุ่มแยกแต่ละฮิต · ไม่หลบ DOT หรือดาเมจรับแทน');
+ if(t.passive?.magicResistance)lines.push('พาสซีฟ — Sacred Frost: ลดความเสียหายเวทที่ได้รับ '+Math.round(t.passive.magicResistance*100)+'% ตลอดเวลา (รวมเวท DOT) ก่อนคำนวณโล่ · ไม่ลดดาเมจกายภาพ');
  if(t.passive?.damageReduction)lines.push('พาสซีฟ — '+t.passive.name+': ลดความเสียหายที่ได้รับ '+Math.round(t.passive.damageReduction*100)+'% ตลอดการต่อสู้ ก่อนคำนวณโล่');
  if(t.passive?.sharinganMax)lines.push('พาสซีฟ — เนตรวงแหวน: โจมตีปกติสะสม 1 ชั้น (สูงสุด '+t.passive.sharinganMax+') แต่ละชั้น PATK +'+Math.round(t.passive.sharinganAtk*100)+'% และ CRIT +'+Math.round(t.passive.sharinganCrit*100)+' จุด% · สะสมจนจบเวฟ/บอส ไม่รีเซ็ตเมื่อเปลี่ยนเหยื่อ','อ่านจันทรา: เมื่อครบสแต็ก การโจมตีที่โดนศัตรูแต่ละตัวครั้งแรกจะหยุดการเดิน โจมตี และพักเวลาร่าย '+t.passive.tsukuyomiSeconds+' วิ · หนึ่งครั้งต่อเป้าหมาย · ไม่ใช้กับบอสหรืออมตะ');
  if(t.passive?.focusCritStep)lines.push('พาสซีฟ — '+t.passive.name+': โจมตีเป้าหมายเดิมต่อเนื่องเพิ่มโอกาสคริติคอล '+Math.round(t.passive.focusCritStep*100)+' จุดเปอร์เซ็นต์ต่อครั้ง (สูงสุด +'+Math.round(t.passive.focusCritMax*100)+' จุดเปอร์เซ็นต์) · รีเซ็ตเมื่อเปลี่ยนเป้าหมาย');
@@ -1610,7 +1611,7 @@ function healingBonus(actor,includeSupport=false){
  const critical=(!dot||b.dotCrit)&&(forcedCrit||(chance>0&&Math.random()<chance));
  power*= (1+(target.boss?b.boss||0:b.mob||0))*(1+(dot?b.dot||0:0))*(1+(!dot&&(skill||visual==='skillHit')?b.skill||0:0))*(1+(target.hp/target.maxHp<.3?b.lowTarget||0:0))*(1+(attacker.hp/attacker.maxHp<.5?b.lowSelf||0:0))*(1+Math.min(1,(attacker.blessingKills||0)*(b.killStack||0)));
  if(!dot&&!pierceShield&&b.pierce)pierceShield=b.pierce;
- const raw=TFT.incomingDamage(power*TFT.healDownDamageMultiplier(hero,target,stageClock)*TFT.bossDamageMultiplier(hero,target)*TFT.outgoingMultiplier(attacker,stageClock)*TFT.vulnerabilityMultiplier(target,stageClock)*(critical?((attacker.critDamage||hero.critDamage||1.5)+TFT.debuffValue(attacker,'critDamageUp',stageClock)):1),combatHero(target));
+ const raw=TFT.incomingDamage(power*TFT.healDownDamageMultiplier(hero,target,stageClock)*TFT.bossDamageMultiplier(hero,target)*TFT.outgoingMultiplier(attacker,stageClock)*TFT.vulnerabilityMultiplier(target,stageClock)*(critical?((attacker.critDamage||hero.critDamage||1.5)+TFT.debuffValue(attacker,'critDamageUp',stageClock)):1),combatHero(target),attacker.damageType||hero.damageType);
  const split=TFT.splitMagicDamage(target,target.side==='ally'?fighters:enemies,combatHero,stageClock,raw);
  if(dot&&teamTagsEnabled(attacker)&&attacker.dotRecoveryDown>0&&raw>0){TFT.applyDebuff(target,{healDown:attacker.dotRecoveryDown,shieldDown:attacker.dotRecoveryDown,duration:1.1},stageClock);}
  const shieldSource=target.shieldSource;
@@ -2276,7 +2277,7 @@ function resetTrial(){
  $('trialSkillName').innerHTML=rarityBadge(h)+' '+escapeText(h.skill)+(trial.costume?' <span class="costume-rarity '+(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.rarity==='LEGENDARY'?'legendary':'epic')+'">'+escapeText(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.name||trial.costume)+'</span>':'');
  $('trialStats').textContent='HP '+fmt(st.hp)+' · '+attackTypeLabel(h)+' '+fmt(st.atk)+' · '+(h.globalRange?'ทั่วสนาม':h.range+' ช่อง');
  $('trialPassive').disabled=!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
- $('trialPassive').textContent=h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบ Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
+ $('trialPassive').textContent=h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบต้านเวท / Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
  withTrial(()=>{applyOpeningCritBuff(fighters);renderTrial();warmActiveActors();});
 }
 // Keep the whole delayed skill sequence visible in Hero Trial.
@@ -2330,7 +2331,7 @@ function queueTrial(mode){
   else if(h.debuff?.healDown)trial.queue=['skill','healTest'];
   else if(h.passive?.magicGuard)trial.queue=['protect'];
   else if(h.passive?.aquaReviveHp)trial.queue=['lethal'];
-  else if(h.passive?.berserkThreshold)trial.queue=['lethal','skill'];
+  else if(h.passive?.berserkThreshold)trial.queue=h.passive.magicResistance?['hit','magicHit','lethal','skill']:['lethal','skill'];
  else if(h.passive?.reviveHp)trial.queue=['lethal','hit'];
   else if(h.passive?.focusCritStep)trial.queue=Array(5).fill('normal');
   else if(h.guard)trial.queue=['skill','taunt'];
@@ -2364,14 +2365,17 @@ function tickTrial(dt){
      if(target){const blocked=TFT.debuffValue(target,'healDown',stageClock);const result=TFT.healWeakest([target],1,()=>Math.min(400,target.maxHp-target.hp),stageClock);
       showHealing(result,target);scene.note='ทดลองฟื้นฟู · ลดฮีล '+Math.round(blocked*100)+'%';}
      scene.active=null;scene.nextAt=stageClock+.3;
-    }else if(['hit','lethal','taunt','protect'].includes(cmd)){
+    }else if(['hit','magicHit','lethal','taunt','protect'].includes(cmd)){
     const dummy=target||enemies[0],victim=cmd==='protect'?fighters.find(u=>u!==actor&&u.damageType==='magic'&&u.hp>0):cmd==='taunt'?TFT.findTarget(dummy,fighters,stageClock):actor;
     if(victim&&victim.alive){
      if(cmd==='taunt')scene.note='AI เลือกเป้าหมาย: '+HEROES[victim.id].name;
      const power=cmd==='lethal'?Math.ceil((victim.hp+victim.shield+1)/(1-(combatHero(victim)?.passive?.damageReduction||0))):100;
-     const landed=tftDamage(dummy,victim,power);
+     const before=victim.hp+(victim.shield||0);
+      const source=cmd==='magicHit'?{...dummy,damageType:'magic',crit:0}:cmd==='hit'&&h.passive?.magicResistance?{...dummy,damageType:'physical',crit:0}:dummy;
+      const landed=tftDamage(source,victim,power);
+      if(cmd==='magicHit')unitFx(victim,'เวท 100 → '+fmt(before-victim.hp-(victim.shield||0)),'status');
      if(cmd==='protect')scene.note='ทดลองให้เพื่อนเวทรับดาเมจ 100 หน่วย';
-     else if(cmd!=='taunt')scene.note=!landed&&h.passive?.dodgeChance?'หลบหลีกสำเร็จ · ไม่เสีย HP หรือโล่':cmd==='lethal'?'ทดลองรับดาเมจจน HP เหลือ 0':'รับการโจมตีพื้นฐาน 100 หน่วย';
+     else if(cmd!=='taunt')scene.note=!landed&&h.passive?.dodgeChance?'หลบหลีกสำเร็จ · ไม่เสีย HP หรือโล่':cmd==='lethal'?'ทดลองรับดาเมจจน HP เหลือ 0':cmd==='magicHit'?'ทดลองเวท 100 หน่วย · รับจริง '+fmt(before-victim.hp-(victim.shield||0)):'รับการโจมตีกายภาพพื้นฐาน 100 หน่วย';
     }
     scene.active=null;scene.nextAt=stageClock+.55;
    }else if(!target||!actor.alive){
