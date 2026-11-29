@@ -15,5 +15,5 @@ window.AUTOCHEST_CHARACTERS.registerHero({
  ],
  col:'#b9eaff',e:'🐋',portrait:'./assets/heroes/valle/art.png',
  images:{art:'./assets/heroes/valle/art.png',idle:'./assets/heroes/valle/idle.png',attack:'./assets/heroes/valle/attack.png'},
- visual:{scale:1,walkBob:5,skillGlow:1,attackMs:460,layout:{area:'field'}}
+ visual:{scale:1,walkBob:5,skillGlow:1,attackMs:460,layout:{area:'point'}}
 });
