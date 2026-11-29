@@ -234,7 +234,7 @@
  function applySupport(allies,config,clock,healPower=0){
   const units=[...new Set(allies)].filter(u=>u&&u.hp>0&&u.alive!==false);
   const healed=healWeakest(units,config.healTargets,u=>u.maxHp*config.healHp,clock,healPower);
-  for(const u of units)for(const k of ['attackUp','physicalAttackUp','magicAttackUp','speedUp']){
+  for(const u of units)for(const k of ['attackUp','physicalAttackUp','magicAttackUp','speedUp','critUp','critDamageUp']){
    if(k==='physicalAttackUp'&&u.damageType==='magic'||k==='magicAttackUp'&&u.damageType!=='magic')continue;
    const amount=clamp(config[k]||0,0,1);if(!amount)continue;
    const prev=u[k];u[k]={amount:Math.max(prev?.until>clock?prev.amount:0,amount),until:Math.max(prev?.until||0,clock+config.duration)};
