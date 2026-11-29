@@ -1378,7 +1378,7 @@ function visualEffect(event,actor,x=actor.x,y=actor.y,scale=1){
  if(backgroundSession)return;
  const spec=VFX?.getSpec(HEROES[actor.id],event,costumeFxFor(actor),actorCostume(actor)?.id||'');if(!spec)return;
  if(event==='susanoo'&&actor.node){renderAttachedSusanoo(actor,spec,scale);return;}
- renderVfxRegion(spec,spec.mode==='beam'?actor:{x,y},spec.mode==='beam'?{x,y}:null,scale);
+ renderVfxRegion(VFX.forSide(spec,event,actor.side),spec.mode==='beam'?actor:{x,y},spec.mode==='beam'?{x,y}:null,scale);
 }
 // Use the shield creator's artwork at the protected unit, even if the creator has left combat.
  function shieldEffect(target,source=target.shieldSource){
@@ -1387,12 +1387,12 @@ function visualEffect(event,actor,x=actor.x,y=actor.y,scale=1){
  function beamEffect(actor,target,special=false){
  const spec=VFX?.getSpec(HEROES[actor.id],special?'skillProjectile':'projectile',costumeFxFor(actor),actorCostume(actor)?.id||'');
  if(spec?.mode!=='beam')return false;
- renderVfxRegion(spec,actor,target);return true;
+ renderVfxRegion(VFX.forSide(spec,special?'skillProjectile':'projectile',actor.side),actor,target);return true;
 }
 function imageProjectile(node,actor,special=false){
  if(backgroundSession)return false;
  stopVisualAnimations(node);
- const spec=VFX?.getSpec(HEROES[actor.id],special?'skillProjectile':'projectile',costumeFxFor(actor),actorCostume(actor)?.id||'');if(!spec)return false;
+ const event=special?'skillProjectile':'projectile',spec=VFX?.forSide(VFX.getSpec(HEROES[actor.id],event,costumeFxFor(actor),actorCostume(actor)?.id||''),event,actor.side,true);if(!spec)return false;
  node.classList.add('image-projectile');
  const size=(spec.src.endsWith('/combat-atlas.svg')?(special?58:36):spec.size)*Math.min(1,arenaSize.width/540);
  node.style.width=size*spec.scaleX+'px';node.style.height=size*spec.scaleY+'px';node.dataset.fxRotation=String(spec.rotation);node.dataset.fxFlipX=String(!!spec.flipX);node.dataset.fxFlipY=String(!!spec.flipY);node.dataset.fxOffsetX=String(spec.offsetX);node.dataset.fxOffsetY=String(spec.offsetY);VFX.paint(node,spec,spec.frames>1&&!spec.src.endsWith('/combat-atlas.svg'));VFX.animateLifetime(node,spec,true);return true;
@@ -1573,7 +1573,7 @@ function warpToVictim(actor,victim){
  actor.y=Math.max(8,Math.min(92,victim.y+back*7));
  actor.walking=false;
  const dashFx=VFX?.getSpec(HEROES[actor.id],'dash',costumeFxFor(actor),actorCostume(actor)?.id||'');
- if(dashFx)renderVfxRegion(dashFx,from,actor);else projectile(from.x,from.y,actor.x,actor.y,'#ffe05d');
+ if(dashFx)renderVfxRegion(VFX.forSide(dashFx,'dash',actor.side),from,actor);else projectile(from.x,from.y,actor.x,actor.y,'#ffe05d');
  ring(from.x,from.y);position(actor);ring(actor.x,actor.y);
 }
 function selectAssassinTarget(actor,others,hero,skillOpening=false){
