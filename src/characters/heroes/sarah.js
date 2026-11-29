@@ -2,10 +2,10 @@
 window.AUTOCHEST_CHARACTERS.registerHero({
  id:'sarah',name:'ซาร่า',subtitle:'Sacred Polar Bear',faction:'celestial_beast',
  team:'นักรบ',damageType:'physical',role:'FIGHTER / BERSERKER / CONTROL',
- traits:['ขวานภูเขาน้ำแข็งแนวยาว','แช่แข็ง','Berserk เมื่อ HP ต่ำ','อมตะก่อนตาย','ต้านเวท 50%'],cost:4,
+ traits:['ขวานภูเขาน้ำแข็งรูป V','แช่แข็ง','Berserk เมื่อ HP ต่ำ','อมตะก่อนตาย','ต้านเวท 50%'],cost:4,
  hp:1280,dmg:175,range:1.35,melee:true,cool:1.10,move:104,critChance:.12,critDamage:1.6,
  skill:'Glacier Ruin — ขวานทลายธารน้ำแข็ง',effect:'pierce',triggerEvery:3,skillPower:2.8,
- projectileSpeed:850,pierceRadius:62,pierceShield:false,pierceFreezeSeconds:1.5,
+ projectileSpeed:850,pierceRadius:62,pierceSpread:{rangeCells:5.5,angleDeg:20},pierceShield:false,pierceFreezeSeconds:1.5,
  passive:{name:'Sacred Berserk / Last Stand',magicResistance:.50,berserkThreshold:.35,berserkAtk:.35,berserkSpeed:.25,berserkMove:.30,reviveHp:.01,reviveLimit:1,finalFlameSeconds:15},
  starUpgrades:[
  {star:2,label:'ขวานน้ำแข็ง 340% PATK',patch:{skillPower:3.4}},
