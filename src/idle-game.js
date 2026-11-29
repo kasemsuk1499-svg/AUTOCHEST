@@ -596,7 +596,7 @@ const formationRowName=row=>({4:'หน้า',5:'กลาง',6:'หลัง'
 const synergyRowLabel=t=>t.rows?'แถว'+t.rows.map(formationRowName).join(' / '):'ทุกแถว';
 function synergyEffect(t){
  if(t.special)return t.special;
- return [['hp','HP ทั้งทีม'],['openingShield','โล่เริ่มเวฟ (% HP สูงสุด)'],['supportHeal','ฮีลเฉพาะผู้สนับสนุน'],['atk','ATK ทุกประเภท'],['physicalAtk','PATK'],['magicAtk','MATK'],['dotDamage','DMG ต่อเนื่อง'],['healPower','ฟื้นฟูทั้งทีม'],['antiHealPower','พลังลดฟื้นฟูทั้งทีม'],['speed','ความเร็วโจมตี'],['crit','CRIT']].filter(([k])=>t[k]).map(([k,label])=>label+' +'+Math.round(t[k]*100)+(k==='crit'?' จุด%':'%')).join(' · ');
+ return [['hp','HP ทั้งทีม'],['openingShield','โล่เริ่มเวฟ (% HP สูงสุด)'],['supportHeal','ฮีลเฉพาะผู้สนับสนุน'],['atk','ATK ทุกประเภท'],['physicalAtk','PATK'],['magicAtk','MATK'],['dotDamage','DMG ต่อเนื่อง'],['dotRecoveryDown','DOT ลดฮีลและการสร้างโล่'],['speed','ความเร็วโจมตี'],['crit','CRIT']].filter(([k])=>t[k]).map(([k,label])=>label+(k==='dotRecoveryDown'?' ':' +')+Math.round(t[k]*100)+(k==='crit'?' จุด%':'%')).concat(t.phoenixRebirth?['สัตว์สวรรค์ทุกตัวคืนชีพ 60% HP แล้วอมตะ 10 วิในชีวิตสุดท้าย']:[]).join(' · ');
 }
 function renderSynergies(){
  const box=$('teamSynergies');if(!box)return;
@@ -656,7 +656,7 @@ function filterHeroes(ids,prefix){
  });
 }
 function createHeroFilters(prefix,host,mode,refresh){
- const tags=CORE.teamSynergies(state,HEROES),tagOptions=new Map([['celestial_beast','🦊 สัตว์สวรรค์'],['vtuber','🎤 วีทูปเบอร์']]);
+ const tags=CORE.teamSynergies(state,HEROES),tagOptions=new Map([['celestial_beast','🦊 สัตว์สวรรค์']]);
  for(const t of tags)if(!tagOptions.has(t.id))tagOptions.set(t.id,t.name);
 
  const opt=(items)=>items.map(([v,n])=>'<option value="'+escapeText(v)+'">'+escapeText(n)+'</option>').join('');
@@ -1076,7 +1076,7 @@ function applyLiveHeroStats(id){
  if(!actor)return;
  const progress={...state.owned[id],blessings:CORE.blessingSlots(actor.progress)},stat=CORE.teamHeroStats(state,HEROES,id,progress),old=actor.maxHp;
  actor.hp=actor.finalFlameUntil?1:Math.max(1,Math.round(actor.hp/old*stat.hp));
- actor.maxHp=stat.hp;actor.atk=stat.atk;actor.supportHeal=stat.supportHeal||0;actor.dotDamage=stat.dotDamage||0;actor.cool=stat.cool;actor.progress=progress;
+ actor.maxHp=stat.hp;actor.atk=stat.atk;actor.supportHeal=stat.supportHeal||0;actor.dotRecoveryDown=stat.dotRecoveryDown||0;actor.phoenixRebirth=!!stat.phoenixRebirth;actor.dotDamage=stat.dotDamage||0;actor.cool=stat.cool;actor.progress=progress;
  actor.crit=stat.crit;actor.critDamage=stat.critDamage;
  const stars=actor.node?.querySelector('.mini-stars');
  if(stars)stars.textContent='★'.repeat(state.owned[id].stars)+' · Lv.'+state.owned[id].level;
@@ -1402,9 +1402,9 @@ function buildFighters(preserve=false){
   const finalFlameUntil=old?.finalFlameUntil||revive?.finalFlameUntil||0,finalFlameSpent=!!(old?.finalFlameSpent||revive?.finalFlameSpent);
    const hp=finalFlameSpent?0:finalFlameUntil?1:old?Math.max(0,Math.min(stat.hp,Math.round(old.hp/Math.max(1,old.maxHp)*stat.hp))):stat.hp;
   return {id,side:'ally',facing:old?.facing||1,damageType:CORE.damageType(HEROES[id]),x:point.x,y:point.y,startX:point.x,move:HEROES[id].move,
-   hp,maxHp:stat.hp,atk:stat.atk,supportHeal:stat.supportHeal||0,dotDamage:stat.dotDamage||0,cool:stat.cool,remaining:old?.remaining??(openingStacks?0:i*.12),
+   hp,maxHp:stat.hp,atk:stat.atk,supportHeal:stat.supportHeal||0,dotRecoveryDown:stat.dotRecoveryDown||0,phoenixRebirth:!!stat.phoenixRebirth,dotDamage:stat.dotDamage||0,cool:stat.cool,remaining:old?.remaining??(openingStacks?0:i*.12),
    castUntil:old?.castUntil||0,totsukaCast:old?.totsukaCast?{...old.totsukaCast}:null,exhausted:!!old?.exhausted,explosionCount:old?.explosionCount||0,explosionReadyAt:old?.explosionReadyAt||0,attacks:old?.attacks??(preserve&&combat?0:openingStacks),nextSkillAt:old?.nextSkillAt||0,shield:preserve&&combat?(old?.shield||0):Math.max(old?.shield||0,Math.round(stat.hp*(stat.openingShield||0))),shieldSource:old?.shield>0?old.shieldSource||null:null,tauntUntil:old?.tauntUntil||0,
-   attackDown:old?.attackDown||null,vulnerability:old?.vulnerability||null,healDown:old?.healDown||null,
+   attackDown:old?.attackDown||null,vulnerability:old?.vulnerability||null,healDown:old?.healDown||null,shieldDown:old?.shieldDown||null,
    dots:old?.dots||[],freezeUntil:old?.freezeUntil||0,attackUp:old?.attackUp||null,physicalAttackUp:old?.physicalAttackUp||null,magicAttackUp:old?.magicAttackUp||null,speedUp:old?.speedUp||null,
    focusTarget:old?.focusTarget||null,focusHits:old?.focusHits||0,sharinganStacks:old?.sharinganStacks||0,sharinganSeen:old?.sharinganSeen||new Set(),sealed:!!old?.sealed,tsukuyomiUntil:old?.tsukuyomiUntil||0,lockedTarget:old?.lockedTarget||null,assassinAcquired:!!(old?.assassinAcquired||old?.lockedTarget),
    crit:stat.crit,critDamage:stat.critDamage,
@@ -1569,10 +1569,9 @@ function selectAssassinTarget(actor,others,hero,skillOpening=false){
 function pickEnemy(f){const h=combatHero(f);return selectAssassinTarget(f,enemies,h,dashCharged(f,h)&&f.remaining<=0)}
 function targetHero(enemy){const h=combatHero(enemy);return selectAssassinTarget(enemy,fighters,h,dashCharged(enemy,h)&&enemy.remaining<=0)}
 // TFT-style shared damage pipeline. No damage is applied to ranged targets until the bullet lands.
-function vtuberTeamBonus(actor,includeSupport=false){
-  const ids=actor.side==='ally'&&!trialContext?state.squad:(actor.side==='ally'?fighters:[...enemies,...fallenEnemies]).map(u=>u.id);
-  const b=CORE.vtuberBonus(ids,HEROES);return {...b,healPower:(b.healPower||0)+(blessingFx(actor).heal||0)+(includeSupport&&actor.side==='ally'&&!trialContext?(actor.supportHeal||0):0)};
- }
+function healingBonus(actor,includeSupport=false){
+ return (blessingFx(actor).heal||0)+(includeSupport&&actor.side==='ally'&&!trialContext?(actor.supportHeal||0):0);
+}
  function tftDamage(attacker,target,power,bonusCrit=0,forcedCrit=false,pierceShield=false,visual='hit',dot=false,skill=false){
  if(!target||target.hp<=0||target.alive===false)return false;
  if(TFT.isImmortal(target,stageClock)){statusFx(target,'immune','อมตะ · 0');return false}
@@ -1591,6 +1590,7 @@ function vtuberTeamBonus(actor,includeSupport=false){
  if(!dot&&!pierceShield&&b.pierce)pierceShield=b.pierce;
  const raw=TFT.incomingDamage(power*TFT.healDownDamageMultiplier(hero,target,stageClock)*TFT.bossDamageMultiplier(hero,target)*TFT.outgoingMultiplier(attacker,stageClock)*TFT.vulnerabilityMultiplier(target,stageClock)*(critical?(attacker.critDamage||hero.critDamage||1.5):1),combatHero(target));
  const split=TFT.splitMagicDamage(target,target.side==='ally'?fighters:enemies,combatHero,stageClock,raw);
+ if(dot&&attacker.dotRecoveryDown>0&&raw>0){TFT.applyDebuff(target,{healDown:attacker.dotRecoveryDown,shieldDown:attacker.dotRecoveryDown,duration:1.1},stageClock);}
  const shieldSource=target.shieldSource;
   const hit=TFT.resolveDamage(target,split.target,pierceShield);
  let transferred=null;
@@ -1606,7 +1606,7 @@ function vtuberTeamBonus(actor,includeSupport=false){
  if(!dot&&b.execute&&!target.boss&&target.hp>0&&(damage||absorbed)&&target.hp/target.maxHp<b.execute){damage+=target.hp;target.hp=0;unitFx(target,'มัจจุราช','status');}
  if(hero.passive?.lifesteal&&attacker.alive!==false&&attacker.hp>0){
   const drain=(damage+(transferred?.damage||0))*hero.passive.lifesteal;
-  if(drain>0)showHealing(TFT.healWeakest([attacker],1,()=>drain,stageClock,vtuberTeamBonus(attacker).healPower),attacker);
+  if(drain>0)showHealing(TFT.healWeakest([attacker],1,()=>drain,stageClock,healingBonus(attacker)),attacker);
  }
  position(target);
  if(damage>0){unitFx(target,(dot?'DOT ':critical?'CRIT ':'')+'−'+fmt(damage),'damage',critical);if(visual)visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
@@ -1629,9 +1629,11 @@ function finishDamage(target){
  if(target.hp===0){
   disposeVisual(target.node?.querySelector('.attached-susanoo'));
   if(target.totsukaCast){target.totsukaCast=null;target.castUntil=0;target.attackUntil=0;}
-  target.dots=[];target.freezeUntil=0;target.tsukuyomiUntil=0;target.healDown=null;
-  const linked=TFT.linkedRevive(target,combatHero(target),target.side==='ally'?fighters:enemies,stageClock);
-  if(linked||TFT.tryRevive(target,combatHero(target),stageClock,target.side==='ally'?(allyRevives.get(target.id)?.count||0):0)){
+  target.dots=[];target.freezeUntil=0;target.tsukuyomiUntil=0;target.healDown=null;target.shieldDown=null;
+  const baseHero=combatHero(target);
+  const reviveHero=target.phoenixRebirth?{...baseHero,passive:{...baseHero.passive,reviveHp:.60,reviveLimit:2,immortalSeconds:0,finalFlameSeconds:10}}:baseHero;
+  const linked=!target.phoenixRebirth&&TFT.linkedRevive(target,baseHero,target.side==='ally'?fighters:enemies,stageClock);
+  if(linked||TFT.tryRevive(target,reviveHero,stageClock,target.side==='ally'?(allyRevives.get(target.id)?.count||0):0)){
    if(target.side==='ally'&&!linked)allyRevives.set(target.id,{until:target.immortalUntil,count:target.reviveCount,finalFlameUntil:target.finalFlameUntil||0});
    if(bar)bar.style.width=target.hp/target.maxHp*100+'%';
    position(target);visualEffect('revive',target);unitFx(target,target.finalFlameUntil?'🔥 เพลิงสุดท้าย · อมตะ 10 วิ':'คืนชีพ +'+fmt(target.hp),'heal');if(TFT.isImmortal(target,stageClock))statusFx(target,'revive','อมตะ');
@@ -1884,7 +1886,7 @@ function tftSkill(attacker,target){
   case 'explosion':return startExplosion(attacker);
   case 'heal':{
    const allies=attacker.side==='ally'?fighters:enemies;
-   const result=TFT.applySupport(allies,hero.support,stageClock,vtuberTeamBonus(attacker,true).healPower);
+   const result=TFT.applySupport(allies,hero.support,stageClock,healingBonus(attacker,true));
    showHealing(result.healed,attacker);
    if(hero.support.attackUp||hero.support.physicalAttackUp||hero.support.magicAttackUp||hero.support.speedUp)for(const u of result.units){const attack=TFT.attackBuff(u,stageClock),speed=TFT.debuffValue(u,'speedUp',stageClock);if(!attack&&!speed)continue;position(u);visualEffect('buff',attacker,u.x,u.y,.85);unitFx(u,[attack?attackTypeLabel(HEROES[u.id])+' +'+Math.round(attack*100)+'%':'',speed?'SPD +'+Math.round(speed*100)+'%':''].filter(Boolean).join(' · '),'buff')}
    if(hero.support.reviveHp){
@@ -1914,7 +1916,7 @@ function tftSkill(attacker,target){
    visualEffect('area',attacker,target.x,target.y,1.3);
    for(const e of nearby){
     const landed=tftDamage(attacker,e,attacker.atk*(hero.skillPower||1.8),0,false,false,null,false,true);
-    if(landed&&hero.debuff&&TFT.applyDebuff(e,TFT.boostedDebuff(hero.debuff,vtuberTeamBonus(attacker).antiHealPower),stageClock)){
+    if(landed&&hero.debuff&&TFT.applyDebuff(e,hero.debuff,stageClock)){
      const labels=[['attackDown','ATK −'],['vulnerability','DMG +'],['healDown','ฮีล −']].filter(([k])=>hero.debuff[k]).map(([k,label])=>label+Math.round(TFT.debuffValue(e,k,stageClock)*100)+'%');
      position(e);visualEffect('debuff',attacker,e.x,e.y,.75);unitFx(e,labels.join(' · '),'debuff');
     }
@@ -1948,7 +1950,7 @@ function tftSkill(attacker,target){
     statusFx(attacker,'taunt','ยั่วยุ');
     return true;
    }
-   const gain=Math.round(attacker.maxHp*.30*(1+(blessingFx(attacker).shield||0)));
+   const gain=Math.round(attacker.maxHp*.30*(1+(blessingFx(attacker).shield||0))*(1-TFT.debuffValue(attacker,'shieldDown',stageClock)));
    attacker.shield=(attacker.shield||0)+gain;attacker.shieldSource=attacker.id;
     shieldEffect(attacker);unitFx(attacker,'โล่ +'+fmt(gain),'shield');
    break;
@@ -2015,7 +2017,7 @@ function tftAttack(attacker,target,forceSkill=false){
  if(!special&&hero.passive?.sharinganMax){const before=attacker.sharinganStacks||0,n=TFT.addSharingan(attacker,hero);if(n>before){position(attacker);visualEffect('sharingan',attacker);unitFx(attacker,'เนตรวงแหวน '+n+'/'+hero.passive.sharinganMax,'buff');}}
  if(!special&&hero.passive?.healOnAttack){
   const allies=attacker.side==='ally'?fighters:enemies;
-  showHealing(TFT.healWeakest(allies,1,()=>attacker.atk*hero.passive.healOnAttack,stageClock,vtuberTeamBonus(attacker,true).healPower),attacker);
+  showHealing(TFT.healWeakest(allies,1,()=>attacker.atk*hero.passive.healOnAttack,stageClock,healingBonus(attacker,true)),attacker);
  }
  const bonusCrit=(ambush?(hero.cloakCritBonus||0):0)+TFT.focusCritBonus(attacker,target,hero);
  attacker.attackUntil=stageClock+(hero.visual?.attackMs||300)/1000;
