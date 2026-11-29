@@ -154,13 +154,23 @@
   const limit=Math.min(dx>0?(W-x)/dx:dx<0?-x/dx:Infinity,dy>0?(H-y)/dy:dy<0?-y/dy:Infinity);
   return {x,y,dx,dy,distance:0,limit:Math.max(0,limit),hitSet:new Set()};
  }
+ // Forked piercing casts share their hit set, but each arm has independent travel.
+ function makePierceSpread(actor,target,config){
+  const base=makePierce(actor,target),angle=Math.atan2(base.dy,base.dx),spread=config.angleDeg*Math.PI/180;
+  const hitSet=new Set(),range=config.rangeCells*W/6;
+  return [-spread,spread].map(offset=>{
+   const dx=Math.cos(angle+offset),dy=Math.sin(angle+offset),{x,y}=base;
+   const edge=Math.min(dx>1e-9?(W-x)/dx:dx< -1e-9?-x/dx:Infinity,dy>1e-9?(H-y)/dy:dy< -1e-9?-y/dy:Infinity);
+   return {x,y,dx,dy,distance:0,limit:Math.max(0,Math.min(range,edge)),hitSet,limited:true};
+  });
+ }
  function advancePierce(shot,dt,targets){
   const p=shot.pierce,start=p.distance,end=Math.min(p.limit,start+Math.max(0,shot.speed*dt));
   const hits=[];
   for(const u of targets){
    if(!u||u.hp<=0||u.alive===false||p.hitSet.has(u))continue;
    const dx=u.x*W/100-p.x,dy=u.y*H/100-p.y,along=dx*p.dx+dy*p.dy,across=Math.abs(dx*p.dy-dy*p.dx);
-   if(along<0||across>shot.radius)continue;
+   if(along<0||across>shot.radius||(p.limited&&along>p.limit))continue;
    const offset=Math.sqrt(Math.max(0,shot.radius**2-across**2));
    if(along+offset<start||along-offset>end)continue;
    hits.push({u,along});p.hitSet.add(u);
@@ -285,5 +295,5 @@
   if(!target.shield)target.shieldSource=null;
   return {damage,absorbed,total};
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,resolveDamage});
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,resolveDamage});
 })();
