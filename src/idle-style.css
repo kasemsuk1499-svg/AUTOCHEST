@@ -709,7 +709,6 @@ body.studio-trial-mode .trial-dialog{max-height:98dvh;box-shadow:none}
 .synergy-tier-line{display:flex;flex-wrap:wrap;gap:3px;margin:5px 0}
 .synergy-tier-line span{font-size:9px;border:1px solid #536079;border-radius:4px;padding:3px}
 .synergy-tier-line .reached{border-color:#79c89c;color:#bbf7ce;background:#244e3c}
-.synergy-tier-line .unavailable{border-style:dashed;opacity:.65}
 .synergy-members{display:flex;gap:4px;flex-wrap:wrap}
 .synergy-members span{display:block;width:27px;height:32px;border:1px solid #63718a;border-radius:4px;overflow:hidden;opacity:.38;filter:grayscale(1)}
 .synergy-members span.deployed{opacity:1;filter:none;border-color:#75d0a2}
