@@ -329,8 +329,8 @@
  const blessingTriggerFor=Object.freeze({regen:'regen',lifesteal:'lifesteal',revive:'revive',immortal:'immortal',reflect:'reflect',execute:'execute',dodge:'dodge',killStack:'killStack',dotCrit:'dotCrit',charge:'skill',heal:'heal'});
  const blessingVfxTriggers=b=>[...new Set(Object.keys(b.effects).map(k=>blessingTriggerFor[k]||'opening'))];
  const vfxTriggerLabels=Object.freeze({opening:'เริ่มเวฟ / บอส',heal:'ฮีลสำเร็จ',dotRecovery:'DOT ลดฮีล / โล่',revive:'คืนชีพ',special:'คอมโบพิเศษ',regen:'ฟื้นฟูจากพร',lifesteal:'ดูดเลือด',immortal:'พรช่วยรอดตาย',reflect:'สะท้อนดาเมจ',execute:'สังหารทันที',dodge:'หลบหลีกสำเร็จ',killStack:'สะสมพลังจากสังหาร',dotCrit:'DOT ติดคริ',skill:'ใช้สกิล'});
- function tagVfxCatalog(){return Object.fromEntries(synergyDefs.flatMap(d=>d.tiers.flatMap(t=>tagVfxTriggers(t).map(e=>[d.id+'-'+t.count+'-'+e,d.name+' '+t.count+' ตัว · '+vfxTriggerLabels[e]]))));}
- function blessingVfxCatalog(){return Object.fromEntries(Object.values(BLESSINGS).flatMap(b=>blessingVfxTriggers(b).map(e=>[b.id+'-'+e,b.rarity.toUpperCase()+' · '+b.name+' · '+vfxTriggerLabels[e]])));}
+ function tagVfxCatalog(){return Object.fromEntries([...new Set(synergyDefs.flatMap(d=>d.tiers.flatMap(tagVfxTriggers)))].map(e=>[e,vfxTriggerLabels[e]]));}
+ function blessingVfxCatalog(){return Object.fromEntries([...new Set(Object.values(BLESSINGS).flatMap(blessingVfxTriggers))].map(e=>[e,vfxTriggerLabels[e]]));}
  // PvE monsters never receive team tags; PvP can explicitly permit both player teams later.
  const teamTagsAllowed=(side,mode='pve')=>side==='ally'||(mode==='pvp'&&side==='enemy');
  function teamSynergies(state,roster,side='ally',mode='pve'){
