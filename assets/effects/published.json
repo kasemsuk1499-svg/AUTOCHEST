@@ -1843,7 +1843,7 @@
         "spin": 0,
         "offsetX": 0,
         "offsetY": -80,
-        "thickness": 150,
+        "thickness": 200,
         "orientation": "horizontal",
         "hue": 0,
         "saturation": 100,
