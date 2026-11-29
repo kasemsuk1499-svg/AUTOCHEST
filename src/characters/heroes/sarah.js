@@ -6,10 +6,10 @@ window.AUTOCHEST_CHARACTERS.registerHero({
  hp:1280,dmg:175,range:1.35,melee:true,cool:1.10,move:104,critChance:.12,critDamage:1.6,
  skill:'Glacier Ruin — ขวานทลายธารน้ำแข็ง',effect:'pierce',triggerEvery:3,skillPower:2.8,
  projectileSpeed:850,pierceRadius:62,pierceShield:false,pierceFreezeSeconds:1.5,
- passive:{name:'Sacred Berserk / Last Stand',magicResistance:.50,berserkThreshold:.35,berserkAtk:.35,berserkSpeed:.25,reviveHp:.01,reviveLimit:1,finalFlameSeconds:15},
+ passive:{name:'Sacred Berserk / Last Stand',magicResistance:.50,berserkThreshold:.35,berserkAtk:.35,berserkSpeed:.25,berserkMove:.30,reviveHp:.01,reviveLimit:1,finalFlameSeconds:15},
  starUpgrades:[
  {star:2,label:'ขวานน้ำแข็ง 340% PATK',patch:{skillPower:3.4}},
- {star:3,label:'Berserk เริ่มที่ HP 50% · PATK +50% · SPD +40%',patch:{passive:{berserkThreshold:.50,berserkAtk:.50,berserkSpeed:.40}}},
+ {star:3,label:'Berserk เริ่มที่ HP 50% · PATK +50% · ความเร็วโจมตี +40% · ความเร็วเคลื่อนที่ +50%',patch:{passive:{berserkThreshold:.50,berserkAtk:.50,berserkSpeed:.40,berserkMove:.50}}},
  {star:4,label:'แช่แข็ง 2.5 วิ (บอสครึ่งเวลา)',patch:{pierceFreezeSeconds:2.5}},
  {star:5,label:'อมตะก่อนตาย 18 วิ · ขวานน้ำแข็ง 400% PATK',patch:{passive:{finalFlameSeconds:18},skillPower:4}}
  ],
