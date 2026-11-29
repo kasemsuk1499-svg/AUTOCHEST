@@ -10,7 +10,8 @@ function eventsFor(h){
  if(h.effect==='totsuka')return ['hit','sharingan','tsukuyomi','susanoo','totsuka','totsukaSeal'];
  if(h.effect==='explosion')return ['hit','projectile','cast','area','aftermath'];
  const direct=!['heal','shield','slam','chain'].includes(h.effect);
- if(direct||h.support?.damageTargets)events.push(h.effect==='dash'?'rasengan':'skillHit');
+ const damageAll=h.support?.damageAll||h.starUpgrades?.some(step=>step.patch?.support?.damageAll);
+ if(direct||h.support?.damageTargets||damageAll)events.push(h.effect==='dash'?'rasengan':'skillHit');
  if(ranged)events.push('projectile');
  if((ranged&&direct)||h.effect==='pierce')events.push('skillProjectile');
  if(h.cleave)events.push('cleave');
@@ -24,12 +25,13 @@ function eventsFor(h){
  if(h.passive?.lifesteal&&!events.includes('heal'))events.push('heal');
  if(h.passive?.magicGuard&&!events.includes('shield'))events.push('shield');
  if(h.effect==='heal'||h.support||h.passive?.healOnAttack)events.push('heal');
- if(h.support?.attackUp||h.support?.speedUp)events.push('buff');
+ if(h.support?.attackUp||h.support?.speedUp||h.support?.critUp||h.support?.critDamageUp)events.push('buff');
+ if(damageAll)events.push('area','debuff');
  if(h.effect==='shield'||h.guard)events.push('shield');
  if(h.passive?.reviveHp||h.passive?.aquaReviveHp||h.support?.reviveHp)events.push('revive');
  if((h.passive?.skillImmortalSeconds||h.passive?.skillSpeedUp)&&!events.includes('buff'))events.push('buff');
  if(h.effect==='cloakshot')events.push('cloak');
- return events;
+ return [...new Set(events)];
 }
 const selectedCostume=()=>$('costume').value;
 function costumeDef(){return H[$('hero').value].costumes?.find(c=>c.id===selectedCostume())}
@@ -48,7 +50,7 @@ function selectHero(){
  selectCostume();
 }
 function selectEvent(){
- const event=$('event').value;const notes={sharingan:'เนตรวงแหวนภาพเดียวหมุนด้วยระบบ · แสดงบนอิทาจิเมื่อสะสมสแต็ก · ปรับองศาหมุนและ Airtime ได้ · กดทดลองพาสซีฟ',tsukuyomi:'แสดงบนศัตรูที่ถูกอ่านจันทราเมื่อเนตรเต็ม · ไม่ติดบอส',susanoo:'ติดตามตัวอิทาจิด้านหลังและหันตามอัตโนมัติ · ตั้ง Flip X ให้ภาพหันขวาเป็นมาตรฐาน · Offset X จะกลับตามทิศด้วย',totsuka:'แสดงที่ศัตรูทุกตัวที่โดนฟันจริง 2 ครั้ง · ที่วินาที 1.25 และ 1.75',totsukaSeal:'แสดงบนศัตรูที่ถูกดาบโทสึกะสังหารเมื่ออิทาจิ 5 ดาว',rasengan:'เอฟเฟกต์กระสุนวงจักร ณ จุดที่โจมตีเป้าหมายหลังวาร์ปด้วยสกิล · แยกจากเส้นทางวาร์ป · กดใช้สกิลในสนามทดลอง',dash:'เอฟเฟกต์ยืดจากตำแหน่งก่อนวาร์ปไปยังจุดลงจริง · กดใช้สกิลในสนามทดลอง',dodge:'แสดงบนตัวละครเมื่อสุ่มหลบสำเร็จ · กดทดสอบหลบหลีก ×5 ในสนามทดลอง',groundFire:'ภาพพื้นไฟยืดตามทางนกที่บินผ่าน · ความกว้างและอายุยึดระบบต่อสู้ ไม่ใช้ค่าขนาด/airtime ของภาพ',freeze:'พรีวิวภาพแช่แข็งได้ทันทีด้วยเล่นภาพ · ในสนามทดลองให้กดใช้สกิลแล้วรอคำสาปครบ 5–6 ครั้ง',dot:'แสดงทุกครั้งที่คำสาปสร้างดาเมจจริง',skillHit:'แสดงที่ศัตรูแต่ละตัวที่ได้รับดาเมจจากสกิลโดยตรง รวมถึงสกิลเวทโจมตีพร้อมฮีล',skillProjectile:'ใช้กับกระสุนสกิลที่เดินทางไปยังเป้าหมาย',heal:'แสดงที่พันธมิตรที่ได้รับการฮีลจริง',area:'แสดงตรงเป้าหมายของค้อน',revive:'แสดงที่ตัวละครที่คืนชีพหรือได้รับการชุบชีวิตจากเพื่อน',shield:'แสดงเมื่อได้รับหรือถูกตีโล่'};
+ const event=$('event').value;const notes={sharingan:'เนตรวงแหวนภาพเดียวหมุนด้วยระบบ · แสดงบนอิทาจิเมื่อสะสมสแต็ก · ปรับองศาหมุนและ Airtime ได้ · กดทดลองพาสซีฟ',tsukuyomi:'แสดงบนศัตรูที่ถูกอ่านจันทราเมื่อเนตรเต็ม · ไม่ติดบอส',susanoo:'ติดตามตัวอิทาจิด้านหลังและหันตามอัตโนมัติ · ตั้ง Flip X ให้ภาพหันขวาเป็นมาตรฐาน · Offset X จะกลับตามทิศด้วย',totsuka:'แสดงที่ศัตรูทุกตัวที่โดนฟันจริง 2 ครั้ง · ที่วินาที 1.25 และ 1.75',totsukaSeal:'แสดงบนศัตรูที่ถูกดาบโทสึกะสังหารเมื่ออิทาจิ 5 ดาว',rasengan:'เอฟเฟกต์กระสุนวงจักร ณ จุดที่โจมตีเป้าหมายหลังวาร์ปด้วยสกิล · แยกจากเส้นทางวาร์ป · กดใช้สกิลในสนามทดลอง',dash:'เอฟเฟกต์ยืดจากตำแหน่งก่อนวาร์ปไปยังจุดลงจริง · กดใช้สกิลในสนามทดลอง',dodge:'แสดงบนตัวละครเมื่อสุ่มหลบสำเร็จ · กดทดสอบหลบหลีก ×5 ในสนามทดลอง',groundFire:'ภาพพื้นไฟยืดตามทางนกที่บินผ่าน · ความกว้างและอายุยึดระบบต่อสู้ ไม่ใช้ค่าขนาด/airtime ของภาพ',freeze:'พรีวิวภาพแช่แข็งได้ทันทีด้วยเล่นภาพ · ในสนามทดลองให้กดใช้สกิลแล้วรอคำสาปครบ 5–6 ครั้ง',dot:'แสดงทุกครั้งที่คำสาปสร้างดาเมจจริง',skillHit:'แสดงที่ศัตรูแต่ละตัวที่ได้รับดาเมจจากสกิลโดยตรง รวมถึงสกิลเวทโจมตีพร้อมฮีล',skillProjectile:'ใช้กับกระสุนสกิลที่เดินทางไปยังเป้าหมาย',heal:'แสดงที่พันธมิตรที่ได้รับการฮีลจริง',area:'แสดงเอฟเฟกต์โจมตีหมู่ตามพื้นที่สกิล',revive:'แสดงที่ตัวละครที่คืนชีพหรือได้รับการชุบชีวิตจากเพื่อน',shield:'แสดงเมื่อได้รับหรือถูกตีโล่'};
  const hero=H[$('hero').value],mode=V.slotLayout(hero,event),spec=currentSpec();
  $('eventHint').textContent=event==='dash'?notes.dash:mode==='beam'?'ลำแสงยืดตามแนวโจมตีจริงอัตโนมัติ · ไม่ต้องสร้างภาพยาวเท่าสนาม':mode==='field'?'ภาพยืดตามพื้นที่สนามโดยอัตโนมัติ':notes[event]||'แสดงเมื่อกลไกนี้ทำงานจริงในสนาม';
  $('beamSettings').hidden=mode!=='beam';$('pointSettings').hidden=mode==='beam';$('slotMode').textContent=mode==='beam'?'BEAM · ยืดตามแนวยิง':mode==='field'?'FIELD · พื้นที่สนาม':'POINT · จุดแสดงผล';
@@ -172,7 +174,7 @@ function renderModelScales(remember=true){
  $('previewUnit').style.scale=(m.idleFlipX?-m.idle:m.idle)+' '+(m.idleFlipY?-m.idle:m.idle);
 }
 function draft(){if(!validDraft())throw Error('เลือกภาพก่อน');return {hero:$('hero').value,costume:selectedCostume(),event:$('event').value,spec:settings(currentSource()),model:modelValues()}}
-function openTrial(modelOnly=false){try{const d=modelOnly?{hero:$('hero').value,costume:selectedCostume(),model:modelValues()}:draft();sessionStorage.setItem(draftKey,JSON.stringify(d));$('trialPanel').hidden=false;$('trialFrame').src='./index.html?studioTrial='+encodeURIComponent(d.hero)+'&studioCostume='+encodeURIComponent(d.costume)+'&v=0.20.95';$('trialPanel').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){status('previewStatus',e.message,true)}}
+function openTrial(modelOnly=false){try{const d=modelOnly?{hero:$('hero').value,costume:selectedCostume(),model:modelValues()}:draft();sessionStorage.setItem(draftKey,JSON.stringify(d));$('trialPanel').hidden=false;$('trialFrame').src='./index.html?studioTrial='+encodeURIComponent(d.hero)+'&studioCostume='+encodeURIComponent(d.costume)+'&v=0.20.105';$('trialPanel').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){status('previewStatus',e.message,true)}}
 function closeTrial(){$('trialFrame').src='about:blank';$('trialPanel').hidden=true;try{sessionStorage.removeItem(draftKey)}catch(_){}}
 function exportDraft(){try{const d=draft(),url=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='vfx-'+d.hero+'-'+(d.costume?d.costume+'-':'')+d.event+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){status('publishStatus',e.message,true)}}
 async function api(token,path,method='GET',body){
