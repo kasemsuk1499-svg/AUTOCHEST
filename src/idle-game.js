@@ -656,9 +656,9 @@ function filterHeroes(ids,prefix){
  });
 }
 function createHeroFilters(prefix,host,mode,refresh){
- const tags=CORE.teamSynergies(state,HEROES),tagOptions=new Map([['sao','Sword Art Online'],['konosuba','KonoSuba'],['fate','Fate'],['celestial_beast','🦊 สัตว์สวรรค์']]);
+ const tags=CORE.teamSynergies(state,HEROES),tagOptions=new Map([['celestial_beast','🦊 สัตว์สวรรค์'],['vtuber','🎤 วีทูปเบอร์']]);
  for(const t of tags)if(!tagOptions.has(t.id))tagOptions.set(t.id,t.name);
- for(const h of Object.values(HEROES))if(h.faction&&!tagOptions.has(h.faction))tagOptions.set(h.faction,h.faction);
+
  const opt=(items)=>items.map(([v,n])=>'<option value="'+escapeText(v)+'">'+escapeText(n)+'</option>').join('');
  const select=(id,label,items)=>'<select id="'+id+prefix+'" aria-label="'+label+'">'+opt(items)+'</select>';
  const root=el('div',{class:'hero-filter-bar'});
