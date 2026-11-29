@@ -311,15 +311,9 @@
  const damageType=h=>h?.damageType||(h?.team==='เวท'?'magic':'physical');
  const isTankHero=h=>h.team==='ป้องกัน'||!!h.guard;
  const isSupportHero=h=>!!(h.support?.healHp||h.support?.reviveHp||h.support?.attackUp||h.support?.physicalAttackUp||h.support?.magicAttackUp||h.support?.speedUp||h.passive?.healOnAttack||/SUPPORT|HEALER|REVIVER/i.test(h.role||''));
- const VTUBER_TIERS=[{count:2,healPower:.20,antiHealPower:.20},{count:3,healPower:.35,antiHealPower:.35},{count:5,healPower:.55,antiHealPower:.55}];
- function vtuberBonus(ids,roster){
-  const count=[...new Set(ids)].filter(id=>roster[id]&&factionOf({...roster[id],id})==='vtuber').length;
-  return VTUBER_TIERS.filter(t=>t.count<=count).at(-1)||{healPower:0,antiHealPower:0};
- }
  const synergyDefs=[
   {id:'konosuba_trio',name:'ปาร์ตี้มหาวิบัติ',icon:'🍀',match:h=>['kazuma','aqua','megumin'].includes(h.id),tiers:[{count:3,special:'อควา + คาซึมะ + เมกุมินมีชีวิตครบ: EXPLOSION ซ้ำได้'}]},
-  {id:'vtuber',name:'วีทูปเบอร์',icon:'🎤',match:h=>factionOf(h)==='vtuber',tiers:VTUBER_TIERS,showFuture:true},
-  {id:'celestial_beast',name:'สัตว์สวรรค์',icon:'🦊',match:h=>factionOf(h)==='celestial_beast',showFuture:true,tiers:[{count:2,dotDamage:.15},{count:3,dotDamage:.25},{count:5,dotDamage:.40},{count:7,dotDamage:.55}]},
+  {id:'celestial_beast',name:'สัตว์สวรรค์',icon:'🦊',match:h=>factionOf(h)==='celestial_beast',allAllies:true,showFuture:true,tiers:[{count:2,atk:.35},{count:4,atk:.35,dotRecoveryDown:.40},{count:7,atk:.35,dotRecoveryDown:.40,phoenixRebirth:1}]},
   {id:'duo',name:'คู่ดาบแห่ง Aincrad',icon:'💞',match:h=>h.id==='asuna'||h.id==='kirito',tiers:[{count:2,speed:.08}]},
   {id:'physical',name:'กายภาพ',icon:'⚔️',match:h=>damageType(h)==='physical',showFuture:true,tiers:[{count:2,physicalAtk:.10},{count:3,physicalAtk:.18},{count:5,physicalAtk:.25},{count:7,physicalAtk:.35}]},
   {id:'mage',name:'เวท',icon:'🔮',match:h=>damageType(h)==='magic',showFuture:true,tiers:[{count:2,magicAtk:.10},{count:3,magicAtk:.18},{count:5,magicAtk:.25},{count:7,magicAtk:.35}]},
@@ -340,15 +334,15 @@
   }).filter(tag=>tag.tiers.length);
  }
  function synergyBonus(id,tags){
-  const bonus={hp:0,atk:0,physicalAtk:0,magicAtk:0,dotDamage:0,speed:0,crit:0,openingShield:0,supportHeal:0};
+  const bonus={hp:0,atk:0,physicalAtk:0,magicAtk:0,dotDamage:0,speed:0,crit:0,openingShield:0,supportHeal:0,dotRecoveryDown:0,phoenixRebirth:0};
   for(const tag of tags)if(tag.active&&(tag.recipients||tag.members).includes(id))
-   for(const key of Object.keys(bonus))if(key!=='supportHeal'||tag.members.includes(id))bonus[key]+=tag.active[key]||0;
+   for(const key of Object.keys(bonus))if(!['supportHeal','phoenixRebirth'].includes(key)||tag.members.includes(id))bonus[key]+=tag.active[key]||0;
   return bonus;
  }
  function teamHeroStats(state,roster,id,progress=state.owned[id],tags=teamSynergies(state,roster)){
   const s=stats(roster[id],progress);if(!s)return null;
   const b=synergyBonus(id,tags);
-  return {...s,dotDamage:b.dotDamage,openingShield:b.openingShield,supportHeal:b.supportHeal,hp:Math.round(s.hp*(1+b.hp)),atk:Math.round(s.atk*(1+b.atk+(damageType(roster[id])==='magic'?b.magicAtk:b.physicalAtk))),cool:Math.max(.28,s.cool/(1+b.speed)),crit:Math.min(1,s.crit+b.crit)};
+  return {...s,dotDamage:b.dotDamage,openingShield:b.openingShield,supportHeal:b.supportHeal,dotRecoveryDown:b.dotRecoveryDown,phoenixRebirth:!!b.phoenixRebirth,hp:Math.round(s.hp*(1+b.hp)),atk:Math.round(s.atk*(1+b.atk+(damageType(roster[id])==='magic'?b.magicAtk:b.physicalAtk))),cool:Math.max(.28,s.cool/(1+b.speed)),crit:Math.min(1,s.crit+b.crit)};
  }
  function power(state,roster){
   const tags=teamSynergies(state,roster);
@@ -518,5 +512,5 @@
  }
  window.AUTOCHEST_IDLE_CORE=Object.freeze({BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,MAX_STARS,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
   initial,maxSquad,defaultCells,fillPlacements,killsNeeded,waveSize,nextEncounter,bossDefeated,waveCleared,stageName,STAGES_PER_FLOOR,floorNumber,bossStars,floorCount,maxStage,floorBossId,nightmareUnlocked,activeRun,nightmareBossCount,nightmareStars,nightmareBossIds,enemySpawnRates,pickEnemyId,canChallengeStage,clearStage,levelCost,shardsNeeded,shardsToMax,ascendCost,
-  normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,teamSynergies,synergyBonus,vtuberBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
+  normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,teamSynergies,synergyBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
 })();
