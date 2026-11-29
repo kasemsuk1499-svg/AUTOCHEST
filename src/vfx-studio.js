@@ -21,7 +21,7 @@ function eventsFor(h){
  if(h.effect==='firetrail')events.push('groundFire');
  if(h.effect==='dash')events.push('dash');
  if(h.passive?.dodgeChance)events.push('dodge');
- if(h.passive?.dotFreezeSeconds)events.push('freeze');
+ if(h.passive?.dotFreezeSeconds||h.pierceFreezeSeconds)events.push('freeze');
  if(h.passive?.lifesteal&&!events.includes('heal'))events.push('heal');
  if(h.passive?.magicGuard&&!events.includes('shield'))events.push('shield');
  if(h.effect==='heal'||h.support||h.passive?.healOnAttack)events.push('heal');
@@ -29,7 +29,7 @@ function eventsFor(h){
  if(damageAll)events.push('area','debuff');
  if(h.effect==='shield'||h.guard||h.starUpgrades?.some(step=>step.patch?.passive?.deathOverhealShield))events.push('shield');
  if(h.passive?.reviveHp||h.passive?.aquaReviveHp||h.support?.reviveHp)events.push('revive');
- if((h.passive?.skillImmortalSeconds||h.passive?.skillSpeedUp)&&!events.includes('buff'))events.push('buff');
+ if((h.passive?.skillImmortalSeconds||h.passive?.skillSpeedUp||h.passive?.berserkThreshold)&&!events.includes('buff'))events.push('buff');
  if(h.effect==='cloakshot')events.push('cloak');
  return [...new Set(events)];
 }
