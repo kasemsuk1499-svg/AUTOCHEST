@@ -332,14 +332,14 @@
   const ids=[...new Set(state.squad)].filter(id=>state.owned[id]&&roster[id]);
   return synergyDefs.map(def=>{
    const available=Object.keys(roster).filter(id=>def.match({...roster[id],id}));
-   const tiers=def.showFuture&&available.length?def.tiers:def.tiers.filter(t=>t.count<=available.length);
+   const tiers=def.tiers; // Show every designed threshold, even before enough heroes exist.
    const members=ids.filter(id=>available.includes(id));
    const active=tiers.filter(t=>t.count<=members.length).at(-1)||null;
    const next=tiers.find(t=>t.count>members.length)||null;
    const eligible=members.filter(id=>!def.rows||def.rows.includes((state.placements?.[id]||defaultCells[state.squad.indexOf(id)])?.row));
    const recipients=active?eligible:[];
    return {...def,available,members,eligible,recipients,tiers,active,next};
-  }).filter(tag=>tag.tiers.length);
+  });
  }
  function synergyBonus(id,tags){
   const bonus={hp:0,atk:0,physicalAtk:0,magicAtk:0,dotDamage:0,speed:0,crit:0};
