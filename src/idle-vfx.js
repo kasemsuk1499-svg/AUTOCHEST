@@ -34,6 +34,20 @@
   return {flipX:read('X'),flipY:read('Y')};
  }
  function flipTransform(raw){return raw.flipX||raw.flipY?' scale('+(raw.flipX?-1:1)+','+(raw.flipY?-1:1)+')':'';}
+ // Offensive artwork is authored for the lower (ally) side. Mirror only its
+ // presentation for enemy casts; moving rays already aim at their actual targets.
+ const offensivePointEvents=new Set(['hit','skillHit','cleave','area','aftermath','rasengan','totsuka']);
+ function forSide(spec,event,side,moving=false){
+  if(!spec||side!=='enemy')return spec;
+  const directed=moving||spec.mode==='beam'||event==='groundFire';
+  if(directed){
+   // Never reverse the longitudinal axis of a live ray. Its angle already
+   // follows the target. Mirror its screen-space authored offset only.
+   return {...spec,offsetY:-(spec.offsetY||0)};
+  }
+  if(!offensivePointEvents.has(event))return spec;
+  return {...spec,flipY:!spec.flipY,rotation:-(spec.rotation||0),spin:-(spec.spin||0),offsetY:-(spec.offsetY||0)};
+ }
  // The game owns slot geometry. Uploaded art can tune appearance, never hit detection.
  function slotLayout(hero,event){
   const mode=hero?.visual?.layout?.[event];
@@ -177,5 +191,5 @@
   warmAssets(urls);
  }
  function preload(heroes){for(const hero of Object.values(heroes))preloadActor(hero);}
- window.AUTOCHEST_VFX=Object.freeze({modelScale,modelFlip,flipTransform,getSpec,paint,preload,preloadActor,warmAssets,cancelPreload,loadPublished,slotLayout,appearance,colorFilter,rayEnd,visualOffset,geometry,placeRegion,timing,lifetime,animateLifetime});
+ window.AUTOCHEST_VFX=Object.freeze({modelScale,modelFlip,flipTransform,forSide,getSpec,paint,preload,preloadActor,warmAssets,cancelPreload,loadPublished,slotLayout,appearance,colorFilter,rayEnd,visualOffset,geometry,placeRegion,timing,lifetime,animateLifetime});
 })();
