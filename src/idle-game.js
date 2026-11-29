@@ -310,6 +310,47 @@ function setShotVisualPosition(node,x,y,angle){
  setArenaPosition(node,x+offset.x*100/Math.max(1,arenaSize.width),y+offset.y*100/Math.max(1,arenaSize.height),angle+(Number(node.dataset.fxRotation)||0)*Math.PI/180,VFX?.flipTransform?.({flipX:node.dataset.fxFlipX==='true',flipY:node.dataset.fxFlipY==='true'})||'');
 }
 function positionShot(shot){const angle=shot.pierce?Math.atan2(shot.pierce.dy*arenaSize.height/TFT.H,shot.pierce.dx*arenaSize.width/TFT.W):shot.target?Math.atan2((shot.target.y-shot.y)*arenaSize.height,(shot.target.x-shot.x)*arenaSize.width):null;setShotVisualPosition(shot.node,shot.x,shot.y,angle||0)}
+// Optional system effects never change combat state.
+function systemEffect(event,actor){
+ if(backgroundSession||!actor)return;
+ const spec=VFX?.systemSpec(event);if(spec)renderVfxRegion(spec,actor);
+}
+function systemStatusActive(actor,event){
+ if(actor.hp<=0||actor.alive===false)return false;
+ switch(event){
+ case 'antiHeal':return TFT.debuffValue(actor,'healDown',stageClock)>0;
+ case 'shieldDown':return TFT.debuffValue(actor,'shieldDown',stageClock)>0;
+ case 'damageDown':return TFT.debuffValue(actor,'attackDown',stageClock)>0;
+ case 'vulnerability':return TFT.debuffValue(actor,'vulnerability',stageClock)>0;
+ case 'frozen':return TFT.isFrozen(actor,stageClock);
+ case 'taunt':return (actor.tauntUntil||0)>stageClock;
+ case 'immune':return TFT.isImmortal(actor,stageClock);
+ case 'systemShield':return (actor.shield||0)>0;
+ default:return false;
+ }
+}
+function syncSystemStatuses(actor){
+ if(backgroundSession||!actor?.node)return;
+ const specs=VFX?.activeSystemStatuses();if(!specs?.length&&!actor.systemVfx)return;
+ const nodes=actor.systemVfx||(actor.systemVfx=new Map());
+ for(const [event,node] of nodes)if(!systemStatusActive(actor,event)||!VFX.systemSpec(event)||node.parentElement!==actor.node){disposeVisual(node);nodes.delete(event);}
+ for(const [event,spec] of specs){
+  if(!systemStatusActive(actor,event))continue;
+  let node=nodes.get(event);
+  if(!node){
+   node=el('span',{class:'image-vfx system-status-vfx'});node.style.animation='none';
+   const artSpec={...spec,delayMs:0,airtimeMs:0};
+   const region=VFX.geometry(artSpec,arenaSize,{x:0,y:0},null);
+   VFX.placeRegion(node,artSpec,region);node.style.left='calc(50% + '+region.left+'px)';node.style.top='calc(50% + '+region.top+'px)';
+   actor.node.appendChild(node);nodes.set(event,node);node.dataset.arenaWidth=String(arenaSize.width);
+  }else if(node.dataset.arenaWidth!==String(arenaSize.width)){
+   const region=VFX.geometry(spec,arenaSize,{x:0,y:0},null);
+   node.style.left='calc(50% + '+region.left+'px)';node.style.top='calc(50% + '+region.top+'px)';node.style.width=region.width+'px';node.style.height=region.height+'px';
+   const art=node.firstElementChild;if(art){art.style.width=region.width+'px';art.style.height=region.height+'px';}
+   node.dataset.arenaWidth=String(arenaSize.width);
+  }
+ }
+}
 function position(actor){
  if(backgroundSession||!actor?.node)return;
  setArenaPosition(actor.node,actor.x,actor.y);
@@ -328,6 +369,7 @@ function position(actor){
  actor.node.classList.toggle('weakened',actor.hp>0&&TFT.debuffValue(actor,'attackDown',stageClock)>0);
  actor.node.classList.toggle('vulnerable',actor.hp>0&&TFT.debuffValue(actor,'vulnerability',stageClock)>0);
  actor.node.classList.toggle('support-buffed',actor.hp>0&&(TFT.attackBuff(actor,stageClock)>0||TFT.debuffValue(actor,'speedUp',stageClock)>0||bearRage(actor)));
+ syncSystemStatuses(actor);
 }
 // The original AUTOCHEST board is fixed. Movement happens within its 6x7 cells.
 function travelScene(){
@@ -1487,7 +1529,7 @@ function spawnMonster(boss=false,cell=null,quiet=false,forcedId=null){
  foe.node=node;foe.img=node.querySelector('img');foe.bar=node.querySelector('.enemy-hp i');
  foe.sprite=backgroundSession?'':hero.images.idle;pose(foe,false);
  enemies.push(foe);combat=enemies[0];
- position(foe);warmActor(foe);travelScene();
+ position(foe);warmActor(foe);systemEffect(boss?'bossArrival':'spawn',foe);travelScene();
  if(!quiet){
   $('battleMessage').textContent=boss?'👑 บอส '+hero.name+' '+ '★'.repeat(stat.stars)+' ปรากฏตัว!':
    '⚔️ เวฟ '+waveCount+' · ศัตรู '+enemies.length+' ตัว';
@@ -1508,6 +1550,7 @@ function spawnBossEncounter(){
  const cells=ids.length===1?[[2,1]]:ids.length===2?[[1,1],[4,1]]:[[1,1],[3,0],[4,2]];
  bossTime=night()?55:35;
  ids.forEach((id,i)=>spawnMonster(true,cells[i],true,id));
+ for(const u of fighters)if(u.hp>0&&u.shield>0&&!u.shieldSource)systemEffect('synergy',u);
  applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
  $('battleMessage').textContent='👑 '+(night()?'NIGHTMARE · บอส '+ids.length+' ตัว':HEROES[ids[0]].name)+' · '+'★'.repeat(CORE.bossStars(stage));
  updateResources();
@@ -1518,6 +1561,7 @@ function spawnWave(){
   syncFarmRecords();farmWave={key:farmRecordKey,stage:battleStage(),kills:0,bonus:CORE.blessingFarmBonus(state)};
   const count=enemyLimit(),shift=waveCount%2;
  for(let i=0;i<count;i++)spawnMonster(false,waveSlots[(i+shift)%waveSlots.length],true);
+ for(const u of fighters)if(u.hp>0&&u.shield>0&&!u.shieldSource)systemEffect('synergy',u);
  applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
  $('battleMessage').textContent='⚔️ เวฟ '+waveCount+' • ศัตรู '+count+' ตัวพร้อมกัน';
  log('⚔️ เวฟ '+waveCount+' · ศัตรู '+count+' ตัว');
@@ -1609,7 +1653,7 @@ function healingBonus(actor,includeSupport=false){
  if(TFT.blocksExplosion(hero,combatHero(target))){statusFx(target,'immune','กัน EXPLOSION · 0');return false}
  const dodge=Number(combatHero(target)?.passive?.dodgeChance)||0;
  if(!dot&&dodge>0&&Math.random()<Math.min(.75,dodge)){
-  unitFx(target,'DODGE · หลบหลีก','status');visualEffect('dodge',target);ring(target.x,target.y);return false;
+  unitFx(target,'DODGE · หลบหลีก','status');visualEffect('dodge',target);systemEffect('systemDodge',target);ring(target.x,target.y);return false;
  }
  const sharingan=TFT.sharinganBonus(attacker,hero);
  const chance=Math.min(1,Math.max(0,(attacker.crit||0)+bonusCrit+sharingan.crit+TFT.debuffValue(attacker,'critUp',stageClock)));
@@ -1636,13 +1680,13 @@ function healingBonus(actor,includeSupport=false){
  if(!dot&&b.execute&&!target.boss&&target.hp>0&&(damage||absorbed)&&target.hp/target.maxHp<b.execute){damage+=target.hp;target.hp=0;unitFx(target,'มัจจุราช','status');}
  if(hero.passive?.lifesteal&&attacker.alive!==false&&attacker.hp>0){
   const drain=(damage+(transferred?.damage||0))*hero.passive.lifesteal;
-  if(drain>0)showHealing(TFT.healWeakest([attacker],1,()=>drain,stageClock,healingBonus(attacker)),attacker);
+  if(drain>0)showHealing(TFT.healWeakest([attacker],1,()=>drain,stageClock,healingBonus(attacker)),attacker,'lifesteal');
  }
  position(target);
  if(damage>0){unitFx(target,(dot?'DOT ':critical?'CRIT ':'')+'−'+fmt(damage),'damage',critical);if(visual)visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(absorbed>0){unitFx(target,'โล่ −'+fmt(absorbed),'shield',false);shieldEffect(target,shieldSource);if(!damage&&['rasengan','totsuka'].includes(visual))visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(!damage&&!absorbed)statusFx(target,'zero','0');
- if(critical)ring(target.x,target.y);
+ if(critical){ring(target.x,target.y);if(damage||absorbed)systemEffect('critical',target);}
  if(transferred)finishDamage(split.guard);
  const reflect= !dot&&tb.reflect&&damage>0&&attacker.hp>0&&attacker.alive!==false&&!TFT.isImmortal(attacker,stageClock)?TFT.resolveDamage(attacker,damage*tb.reflect):null;
  if(reflect){position(attacker);if(reflect.damage)unitFx(attacker,'สะท้อน −'+fmt(reflect.damage),'damage');if(reflect.absorbed)unitFx(attacker,'โล่ −'+fmt(reflect.absorbed),'shield');}
@@ -1692,16 +1736,16 @@ function finishDamage(target){
   if(linked||TFT.tryRevive(target,reviveHero,stageClock,target.side==='ally'?(allyRevives.get(target.id)?.count||0):0)){
    if(target.side==='ally'&&!linked)allyRevives.set(target.id,{until:target.immortalUntil,count:target.reviveCount,finalFlameUntil:target.finalFlameUntil||0});
    if(bar)bar.style.width=target.hp/target.maxHp*100+'%';
-   position(target);visualEffect('revive',target);unitFx(target,target.finalFlameUntil?(target.id==='sarah'?'❄ ยืนหยัดครั้งสุดท้าย':'🔥 เพลิงสุดท้าย')+' · อมตะ '+reviveHero.passive.finalFlameSeconds+' วิ':'คืนชีพ +'+fmt(target.hp),'heal');if(TFT.isImmortal(target,stageClock))statusFx(target,'revive','อมตะ');
+   position(target);visualEffect('revive',target);systemEffect('systemRevive',target);unitFx(target,target.finalFlameUntil?(target.id==='sarah'?'❄ ยืนหยัดครั้งสุดท้าย':'🔥 เพลิงสุดท้าย')+' · อมตะ '+reviveHero.passive.finalFlameSeconds+' วิ':'คืนชีพ +'+fmt(target.hp),'heal');if(TFT.isImmortal(target,stageClock))statusFx(target,'revive','อมตะ');
    if(!trialContext)log('✦ '+HEROES[target.id].name+' คืนชีพ!');return true;
   }
   const b=blessingFx(target);
   if(!target.finalFlameSpent&&!target.blessingSaved&&(!target.sealed&&b.revive||b.immortal)){
    target.blessingSaved=true;target.hp=b.revive?Math.max(1,Math.round(target.maxHp*b.revive)):1;target.alive=true;
    if(b.immortal){target.immortalUntil=stageClock+b.immortal;target.sealed=false;}
-   if(bar)bar.style.width=target.hp/target.maxHp*100+'%';position(target);visualEffect(b.revive?'revive':'buff',target);unitFx(target,b.revive?'พรคืนชีพ':'พรอมตะ 5 วิ','status');return true;
+   if(bar)bar.style.width=target.hp/target.maxHp*100+'%';position(target);visualEffect(b.revive?'revive':'buff',target);if(b.revive)systemEffect('systemRevive',target);unitFx(target,b.revive?'พรคืนชีพ':'พรอมตะ 5 วิ','status');return true;
   }
-  target.alive=false;
+  target.alive=false;syncSystemStatuses(target);systemEffect('death',target);
   if(trialContext){if(target.node)target.node.style.opacity='.22'}
   else if(target.side==='enemy')defeatMonster(target);
   else if(target.node)target.node.style.opacity='.2';
@@ -1716,7 +1760,7 @@ function advanceFinalFlames(){
   if(!trialContext&&!combat)return;
  }
 }
-function advanceBlessingRegen(){for(const u of fighters){const b=blessingFx(u);if(!b.regen||u.hp<=0||u.alive===false)continue;if(stageClock>=(u.nextBlessingRegen??0)){u.nextBlessingRegen=stageClock+1;showHealing(TFT.healWeakest([u],1,()=>u.maxHp*b.regen,stageClock),u)}}}
+function advanceBlessingRegen(){for(const u of fighters){const b=blessingFx(u);if(!b.regen||u.hp<=0||u.alive===false)continue;if(stageClock>=(u.nextBlessingRegen??0)){u.nextBlessingRegen=stageClock+1;showHealing(TFT.healWeakest([u],1,()=>u.maxHp*b.regen,stageClock),u,'regeneration')}}}
 function advanceDots(){
  const units=[...fighters,...enemies];
  for(const target of units){
@@ -1858,12 +1902,12 @@ function advanceTftShots(t){
  }
  shots=shots.filter(x=>!finished.has(x));
 }
-function showHealing(results,source){
+function showHealing(results,source,systemEvent=null){
  for(const {unit:u,healed} of results){
   if(healed<=0)continue;
   const bar=u.side==='enemy'?u.bar:u.hpbar;
   if(bar)bar.style.width=u.hp/u.maxHp*100+'%';
-  unitFx(u,'+'+fmt(healed)+' HP','heal');visualEffect('heal',source||u,u.x,u.y);
+  unitFx(u,'+'+fmt(healed)+' HP','heal');visualEffect('heal',source||u,u.x,u.y);if(systemEvent)systemEffect(systemEvent,u);
   if(!backgroundSession&&u.node){u.node.classList.remove('healing-pulse');const node=u.node;requestAnimationFrame(()=>{if(node.isConnected)node.classList.add('healing-pulse')})}
  }
 }
@@ -2204,7 +2248,8 @@ function startBackground(){
  VFX?.cancelPreload?.();
  // Keep projectile/trail nodes alive for their real combat state; discard only transient decoration.
  for(const n of $('fxLayer').querySelectorAll('.image-vfx,.fx-number,.fx-ring,.fx-cloak,.fx-bolt'))disposeVisual(n);
- for(const n of document.querySelectorAll('.attached-susanoo'))disposeVisual(n);
+ for(const n of document.querySelectorAll('.attached-susanoo,.system-status-vfx'))disposeVisual(n);
+ for(const u of [...fighters,...enemies,...fallenEnemies])u.systemVfx?.clear();
  for(const b of shots)stopVisualAnimations(b.node);
  for(const f of fireTrails)stopVisualAnimations(f.node);
  for(const u of [...fighters,...enemies,...fallenEnemies])if(u.img){u.img.removeAttribute('src');u.sprite='';}
@@ -2615,6 +2660,7 @@ function spawnDungeonBoss(){
  }
  dungeon.paid=true;dungeon.spent+=CORE.DUNGEON_ENTRY_COST;save();
  bossTime=45;spawnMonster(true,[2,1],true,dungeon.kind==='gold'?'asuna':'sinon');
+ for(const u of fighters)if(u.hp>0&&u.shield>0&&!u.shieldSource)systemEffect('synergy',u);
  applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
  $('battleMessage').textContent='✦ '+dungeonName(dungeon.kind)+' · ระดับ '+dungeon.tier+' · รอบ '+(dungeon.wins+1);updateResources();
 }
@@ -2772,7 +2818,7 @@ if(pending.minutes>0)openOffline();
 refreshArenaSize();
 if(typeof ResizeObserver==='function')new ResizeObserver(refreshArenaSize).observe($('stageViewport'));
 else window.addEventListener('resize',refreshArenaSize);
-if(VFX){VFX.loadPublished().then(()=>{assetWarmReady=true;for(const actor of [...fighters,...enemies])pose(actor,actor.attackUntil>stageClock);if(trial)withTrial(warmActiveActors);else if(!studioMode)warmActiveActors();})}
+if(VFX){VFX.loadPublished().then(()=>{assetWarmReady=true;VFX.warmAssets([...Object.keys(VFX.systemEvents),...Object.keys(VFX.systemStatuses)].map(k=>VFX.systemSpec(k)?.src).filter(Boolean));for(const actor of [...fighters,...enemies])pose(actor,actor.attackUntil>stageClock);if(trial)withTrial(warmActiveActors);else if(!studioMode)warmActiveActors();})}
 if(studioMode)document.body.classList.add('studio-trial-mode');
 // Active actors warm their own sprites and effects; the collection stays lazy-loaded.
 loadCostumeAssets().catch(error=>console.warn('Costume asset check:',error)).then(()=>{if(studioMode)openTrial(studioTrialId,new URLSearchParams(location.search).get('studioCostume')||'')});
