@@ -17,6 +17,12 @@
  const generic={sharingan:'buff',tsukuyomi:'debuff',susanoo:'buff',totsuka:'slashGold',totsukaSeal:'cloak',rasengan:'impact',dash:'slashGold',dodge:'cloak',freeze:'shield',dot:'debuff',hit:'impact',skillHit:'impact',projectile:'bullet',skillProjectile:'bullet',area:'hammer',heal:'heal',shield:'shield',revive:'revive',buff:'buff',debuff:'debuff',cloak:'cloak',cast:'buff',aftermath:'impact',cleave:'slashGold',groundFire:false};
  const systemHero=Object.freeze({id:'system',name:'SYSTEM VFX',rarity:'ระบบ',skill:'เอฟเฟกต์ส่วนกลาง'});
  const systemStatuses=Object.freeze({"antiHeal":"ลดฮีล","shieldDown":"ลดการสร้างโล่","damageDown":"ลดความเสียหาย","vulnerability":"ได้รับความเสียหายเพิ่ม","frozen":"แช่แข็ง","taunt":"ยั่วยุ","immune":"อมตะ","systemShield":"มีโล่"}),systemEvents=Object.freeze({"spawn":"ศัตรูเข้าสนาม","bossArrival":"บอสเข้าสนาม","death":"ตายถาวร","critical":"คริติคอล","systemDodge":"หลบหลีก","regeneration":"ฟื้นฟูจากพร","lifesteal":"ดูดเลือด","synergy":"โล่จากแท็กเริ่มเวฟ","systemRevive":"คืนชีพ"});
+ const scopeHeroes=Object.freeze({tag:Object.freeze({id:'tag',name:'TAG VFX',rarity:'แท็กทีม',skill:'เอฟเฟกต์ตามระดับแท็ก'}),blessing:Object.freeze({id:'blessing',name:'BLESSING VFX',rarity:'พร',skill:'เอฟเฟกต์ตามพรที่เปิดใช้งาน'})});
+ function scopeCatalog(scope){const c=window.AUTOCHEST_IDLE_CORE;return scope==='tag'?c?.tagVfxCatalog()||{}:scope==='blessing'?c?.blessingVfxCatalog()||{}:{};}
+ let scopeSpecs={tag:{},blessing:{}};
+ function scopeSpec(scope,event){return scopeSpecs[scope]?.[event]||null;}
+ function hasScope(scope){return !!Object.keys(scopeSpecs[scope]||{}).length;}
+ function rebuildScopeSpecs(){for(const scope of Object.keys(scopeHeroes))scopeSpecs[scope]=Object.freeze(Object.fromEntries(Object.keys(scopeCatalog(scope)).map(k=>[k,getSpec(scopeHeroes[scope],k)]).filter(([,s])=>s)));}
  let systemSpecs=Object.freeze({}),statusSpecs=[],published={},publishedCostumes={},publishedModels={},draft=null;
  function systemSpec(event){return systemSpecs[event]||null;}
  function activeSystemStatuses(){return statusSpecs;}
@@ -24,7 +30,7 @@
 
  const studioMode=new URLSearchParams(window.location?.search||'').has('studioTrial');
  if(studioMode){try{draft=JSON.parse(sessionStorage.getItem('AUTOCHEST_VFX_DRAFT')||'null')}catch(_){}}
- async function loadPublished(){try{const response=await fetch('./assets/effects/published.json',{cache:'no-cache'});if(response.ok){const data=await response.json();if(data.version===1&&data.heroes&&typeof data.heroes==='object'){published=data.heroes;publishedModels=data.models&&typeof data.models==='object'?data.models:{};publishedCostumes=data.costumes&&typeof data.costumes==='object'?data.costumes:{}}}}catch(_){}rebuildSystemSpecs();}
+ async function loadPublished(){try{const response=await fetch('./assets/effects/published.json',{cache:'no-cache'});if(response.ok){const data=await response.json();if(data.version===1&&data.heroes&&typeof data.heroes==='object'){published=data.heroes;publishedModels=data.models&&typeof data.models==='object'?data.models:{};publishedCostumes=data.costumes&&typeof data.costumes==='object'?data.costumes:{}}}}catch(_){}rebuildSystemSpecs();rebuildScopeSpecs();}
  // Model scale settings are independent from visual effects and combat geometry.
  function modelScale(hero,pose,costumeId=''){
   const key=pose==='attack'?'attack':'idle',id=hero?.id;
@@ -119,7 +125,7 @@
   const override=studioMode&&draft?.hero===hero?.id&&draft?.event===event&&(draft.costume||'')===costumeId?draft.spec:null;
   // Rasengan is a named impact slot; preserve any previously published skill-hit artwork until it is replaced.
   const legacy=event==='rasengan'&&hero?.effect==='dash'?'skillHit':event;
-  const key=published[hero?.id]?.[event]??published[hero?.id]?.[legacy]??hero?.visual?.fx?.[event]??hero?.visual?.fx?.[legacy]??defaults[hero?.id]?.[event]??(hero?.id==='system'?undefined:generic[event]);
+  const key=published[hero?.id]?.[event]??published[hero?.id]?.[legacy]??hero?.visual?.fx?.[event]??hero?.visual?.fx?.[legacy]??defaults[hero?.id]?.[event]??(hero?.id==='system'||Object.hasOwn(scopeHeroes,hero?.id)?undefined:generic[event]);
   const base=typeof key==='string'?specs[key]:key;
   const costume=(costumeId?(publishedCostumes[hero?.id]?.[costumeId]?.[event]??publishedCostumes[hero?.id]?.[costumeId]?.[legacy]):undefined)??costumeFx?.[event]??costumeFx?.[legacy];
   if(override===false||(!override&&(costume===false||(!costume&&key===false))))return null;
@@ -189,5 +195,5 @@
   warmAssets(urls);
  }
  function preload(heroes){for(const hero of Object.values(heroes))preloadActor(hero);}
- window.AUTOCHEST_VFX=Object.freeze({systemHero,systemStatuses,systemEvents,systemSpec,activeSystemStatuses,modelScale,modelFlip,flipTransform,forSide,getSpec,paint,preload,preloadActor,warmAssets,cancelPreload,loadPublished,slotLayout,appearance,colorFilter,rayEnd,visualOffset,geometry,placeRegion,timing,lifetime,animateLifetime});
+ window.AUTOCHEST_VFX=Object.freeze({scopeHeroes,scopeCatalog,scopeSpec,hasScope,systemHero,systemStatuses,systemEvents,systemSpec,activeSystemStatuses,modelScale,modelFlip,flipTransform,forSide,getSpec,paint,preload,preloadActor,warmAssets,cancelPreload,loadPublished,slotLayout,appearance,colorFilter,rayEnd,visualOffset,geometry,placeRegion,timing,lifetime,animateLifetime});
 })();
