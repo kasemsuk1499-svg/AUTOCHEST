@@ -33,7 +33,7 @@
 <div class="sheet-board" id="sheetBoard"><img id="sheetImage" alt="ภาพต้นฉบับ"><div id="sheetGrid"></div></div>
 <p class="muted" id="frameHint">เลือกช่วงเฟรมจากตารางได้</p><div class="actions"><button id="pickStart" type="button">เลือกเฟรมแรก</button><button id="pickEnd" type="button">เลือกเฟรมสุดท้าย</button><button id="allFrames" type="button">ใช้ทุกช่อง</button></div></div>
 <p class="muted">GIF / WebP ใช้ไฟล์เดียวอัตโนมัติ · ภาพ PNG จะแนะนำตารางถ้าแยกช่องได้</p></section>
-<section class="panel"><h2>2. พรีวิวเอฟเฟกต์</h2><div class="stage"><span id="previewHint">พรีวิว · กากบาท = จุดอ้างอิงเดิม</span><img class="preview-unit" id="previewUnit" alt=""><span id="previewTarget" hidden>◎</span><span id="previewAnchor" aria-hidden="true"></span><div id="previewFx"></div></div><div class="actions"><button id="playBtn" type="button">▶ เล่นภาพ</button><button id="loopBtn" type="button" aria-pressed="false">↻ เล่นวน</button><button id="trialBtn" class="primary" type="button">⚔ ทดลองสกิลจริง</button></div><div id="previewStatus" class="status" role="status"></div><p class="muted">การทดลองนี้แยกจากเซฟเกมจริง ไม่หักทรัพยากร ไม่เปลี่ยนฮีโร่ในเกมหลัก</p>
+<section class="panel"><h2>2. พรีวิวเอฟเฟกต์</h2><div class="stage"><span id="previewHint">พรีวิว · กากบาท = จุดอ้างอิงเดิม</span><img class="preview-unit" id="previewUnit" alt=""><span id="previewTarget" hidden>◎</span><span id="previewAnchor" aria-hidden="true"></span><div id="previewFx"></div><div id="previewFxFork" hidden style="position:absolute;z-index:1;pointer-events:none;transform:translate(-50%,-50%) rotate(var(--vfx-angle,0deg))"></div></div><div class="actions"><button id="playBtn" type="button">▶ เล่นภาพ</button><button id="loopBtn" type="button" aria-pressed="false">↻ เล่นวน</button><button id="trialBtn" class="primary" type="button">⚔ ทดลองสกิลจริง</button></div><div id="previewStatus" class="status" role="status"></div><p class="muted">การทดลองนี้แยกจากเซฟเกมจริง ไม่หักทรัพยากร ไม่เปลี่ยนฮีโร่ในเกมหลัก</p>
 <div class="model-panel" id="modelPanel"><h2>3. Model Scale & Flip · ปรับภาพตัวละคร</h2><p class="muted">เทียบภาพในกรอบขนาดเดียวกัน · เส้นประคือฐานเท้า · ปรับเฉพาะภาพ ไม่ยืดผิดสัดส่วน ไม่เปลี่ยนระยะโจมตี</p><label class="model-reference">ตัวละครอ้างอิง<select id="modelReference"></select></label><label>ชุดอ้างอิง<select id="modelRefCostume"><option value="">ชุดดั้งเดิม</option></select></label>
 <div class="model-stage"><strong id="modelCurrentName">ตัวที่ปรับ</strong><strong id="modelRefName">ตัวอ้างอิง</strong><div class="model-cell"><small>IDLE</small><img id="modelIdle" alt="Idle ที่ปรับ"></div><div class="model-cell"><small>IDLE</small><img id="modelRefIdle" alt="Idle อ้างอิง"></div><div class="model-cell"><small>ATTACK</small><img id="modelAttack" alt="Attack ที่ปรับ"></div><div class="model-cell"><small>ATTACK</small><img id="modelRefAttack" alt="Attack อ้างอิง"></div></div>
 <div class="model-controls"><label>Idle <span id="modelIdleValue" class="model-scale-value">100%</span><input id="modelIdleScale" type="range" min="50" max="200" step="1" value="100"></label><label>Attack <span id="modelAttackValue" class="model-scale-value">100%</span><input id="modelAttackScale" type="range" min="50" max="200" step="1" value="100"></label></div>
@@ -64,9 +64,10 @@
 <script defer src="./src/characters/heroes/minato.js?v=0.20.79"></script>
 <script defer src="./src/characters/heroes/itachi.js?v=0.20.89"></script>
 <script defer src="./src/characters/heroes/valle.js?v=0.20.116"></script>
-<script defer src="./src/characters/heroes/sarah.js?v=0.20.115"></script>
+<script defer src="./src/characters/heroes/sarah.js?v=0.20.122"></script>
 <script defer src="./src/idle-core.js?v=0.20.121"></script>
+<script defer src="./src/idle-tft-combat.js?v=0.20.122"></script>
 <script defer src="./src/idle-vfx.js?v=0.20.120"></script>
 <script defer src="./src/vfx-sheet.js?v=0.20.6"></script>
-<script defer src="./src/vfx-studio.js?v=0.20.120"></script>
+<script defer src="./src/vfx-studio.js?v=0.20.122"></script>
 </body></html>
