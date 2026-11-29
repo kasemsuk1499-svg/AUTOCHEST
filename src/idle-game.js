@@ -14,6 +14,8 @@ function combatHero(actor){
  combatHeroCache.set(actor,{id:actor.id,ally,stars,boss,blessing,hero});return hero;
 }
 const TFT=window.AUTOCHEST_TFT_COMBAT;
+const bearRage=(actor,hero=combatHero(actor))=>actor?.hp>0&&actor.maxHp>0&&hero?.passive?.berserkThreshold>0&&actor.hp/actor.maxHp<=hero.passive.berserkThreshold;
+const bearSpeed=actor=>bearRage(actor)?1+(combatHero(actor).passive.berserkSpeed||0):1;
 const blessingFx=actor=>actor?.side==='ally'?CORE.blessingFor(actor.progress)?.effects||{}:{};
 const VFX=window.AUTOCHEST_VFX;
 let assetWarmReady=false;
@@ -325,7 +327,7 @@ function position(actor){
  actor.node.classList.toggle('heal-down',actor.hp>0&&TFT.debuffValue(actor,'healDown',stageClock)>0);
  actor.node.classList.toggle('weakened',actor.hp>0&&TFT.debuffValue(actor,'attackDown',stageClock)>0);
  actor.node.classList.toggle('vulnerable',actor.hp>0&&TFT.debuffValue(actor,'vulnerability',stageClock)>0);
- actor.node.classList.toggle('support-buffed',actor.hp>0&&(TFT.attackBuff(actor,stageClock)>0||TFT.debuffValue(actor,'speedUp',stageClock)>0));
+ actor.node.classList.toggle('support-buffed',actor.hp>0&&(TFT.attackBuff(actor,stageClock)>0||TFT.debuffValue(actor,'speedUp',stageClock)>0||bearRage(actor)));
 }
 // The original AUTOCHEST board is fixed. Movement happens within its 6x7 cells.
 function travelScene(){
@@ -907,6 +909,7 @@ function skillDescription(t,enemy=false){
     lines.push('ไฟแต่ละช่วงอยู่ '+t.fireTrail.duration+' วินาทีหลังนกบินผ่าน แล้วค่อยจางจากต้นทางไปปลายทาง · ทางไฟต่างครั้งซ้อนดาเมจได้ · นกและทางไฟอยู่ต่อแม้ผู้ร่ายตายจนจบอายุหรือจบเวฟ');
     break;
    case 'pierce':
+ if(t.pierceFreezeSeconds){lines.push('ทุก '+n+' การโจมตี: ทุบขวานสร้างแนวภูเขาน้ำแข็งจนถึงขอบสนาม · '+Math.round(t.skillPower*100)+'% PATK ต่อศัตรูในแนว ครั้งเดียวต่อตัว · โล่ป้องกันดาเมจได้ · แช่แข็ง '+t.pierceFreezeSeconds+' วิ (บอสครึ่งเวลา) · ไม่ทะลุอมตะ');break;}
     lines.push('ทุก '+n+' การโจมตี: '+(t.range<1.8?'ฟันปล่อยลำแสงศักดิ์สิทธิ์':'ยิงทะลวง')+'เป็นเส้นตรงจนถึงขอบสนาม ทำดาเมจ '+Math.round((t.skillPower||2.4)*100)+'% ATK ต่อศัตรูทุกตัวในแนว (โดนครั้งเดียวต่อตัว) · '+(t.pierceShield===false?'โล่ป้องกันได้':'ไม่สนโล่ป้องกัน')+' · ไม่ทะลุอมตะ');
    break;
   case 'triple':
@@ -963,7 +966,9 @@ function skillDescription(t,enemy=false){
  if(t.passive?.skillImmortalSeconds)lines.push('เมื่อใช้สกิล: เป็นอมตะ '+t.passive.skillImmortalSeconds+' วินาที');
  if(!enemy&&t.passive?.aquaReviveHp)lines.push('เมื่อ HP เหลือ 0 และอควาฝั่งเดียวกันยังมีชีวิต: คืนชีพ HP '+Math.round(t.passive.aquaReviveHp*100)+'% พร้อมอมตะ '+t.passive.aquaImmortalSeconds+' วินาที · ไม่จำกัดครั้ง · ไม่ใช้โควตาชุบชีวิตของอควา');
  if(!enemy&&t.passive?.explosionRestSeconds)lines.push('แท็กพิเศษ: เมื่อคาซึมะ อควา และเมกุมินยังมีชีวิตครบ เมกุมินพัก '+CORE.explosionRestSeconds(t.passive.explosionRestSeconds)+' วินาทีแล้วร่าย EXPLOSION ซ้ำได้ไม่จำกัดครั้ง');
- if(t.passive?.finalFlameSeconds)lines.push('พาสซีฟ — '+t.passive.name+': ตายครั้งแรก คืนชีพ HP '+Math.round(t.passive.reviveHp*100)+'% · ตายครั้งที่สอง คืนชีพ HP 1 และอมตะ '+t.passive.finalFlameSeconds+' วินาที (โจมตี/ใช้สกิลได้ตามปกติ แต่ไม่รับฮีล) จากนั้นตายถาวรในเวฟ/บอสนี้ ไม่สามารถชุบซ้ำได้');
+ if(t.passive?.berserkThreshold)lines.push('Berserk: เมื่อ HP เหลือไม่เกิน '+Math.round(t.passive.berserkThreshold*100)+'% · PATK +'+Math.round(t.passive.berserkAtk*100)+'% · SPD +'+Math.round(t.passive.berserkSpeed*100)+'% จนกว่า HP จะสูงกว่าเกณฑ์');
+ if(t.passive?.finalFlameSeconds&&t.passive.reviveLimit===1)lines.push('Last Stand: เมื่อได้รับดาเมจถึงตายครั้งแรก HP คงที่ 1 และอมตะ '+t.passive.finalFlameSeconds+' วินาที · โจมตีและใช้สกิลได้ · ไม่รับฮีล · ครบเวลาแล้วตายถาวรในเวฟ/บอส');
+ else if(t.passive?.finalFlameSeconds)lines.push('พาสซีฟ — '+t.passive.name+': ตายครั้งแรก คืนชีพ HP '+Math.round(t.passive.reviveHp*100)+'% · ตายครั้งที่สอง คืนชีพ HP 1 และอมตะ '+t.passive.finalFlameSeconds+' วินาที (โจมตี/ใช้สกิลได้ตามปกติ แต่ไม่รับฮีล) จากนั้นตายถาวรในเวฟ/บอสนี้ ไม่สามารถชุบซ้ำได้');
  else if(t.passive?.reviveHp)lines.push('พาสซีฟ — '+t.passive.name+': เมื่อ HP เหลือ 0 คืนชีพด้วย HP '+Math.round(t.passive.reviveHp*100)+'% และเป็นอมตะ '+t.passive.immortalSeconds+' วินาที (ไม่รับดาเมจ) · '+(t.passive.reviveLimit||1)+' ครั้งต่อเวฟหรือบอส');
  if(t.globalRange)lines.push('🎯 ระยะยิงทั่วสนาม: ยิงได้จากทุกมุมโดยไม่ต้องเดินเข้าหาเป้าหมาย · ถอยเมื่อศัตรูประชิด');
  else if(Number(t.range)>=1.8)lines.push('🎯 ยิงไกล: กระสุนเดินทางตามเป้าหมายและคำนวณดาเมจเมื่อกระสุนถึง; พยายามรักษาระยะเมื่อศัตรูประชิด');
@@ -1600,7 +1605,7 @@ function healingBonus(actor,includeSupport=false){
  }
  const sharingan=TFT.sharinganBonus(attacker,hero);
  const chance=Math.min(1,Math.max(0,(attacker.crit||0)+bonusCrit+sharingan.crit+TFT.debuffValue(attacker,'critUp',stageClock)));
- power*=1+sharingan.atk;
+ power*=(1+sharingan.atk)*(bearRage(attacker,hero)?1+(hero.passive.berserkAtk||0):1);
  const b=blessingFx(attacker),tb=blessingFx(target);
  const critical=(!dot||b.dotCrit)&&(forcedCrit||(chance>0&&Math.random()<chance));
  power*= (1+(target.boss?b.boss||0:b.mob||0))*(1+(dot?b.dot||0:0))*(1+(!dot&&(skill||visual==='skillHit')?b.skill||0:0))*(1+(target.hp/target.maxHp<.3?b.lowTarget||0:0))*(1+(attacker.hp/attacker.maxHp<.5?b.lowSelf||0:0))*(1+Math.min(1,(attacker.blessingKills||0)*(b.killStack||0)));
@@ -1665,6 +1670,8 @@ function healOnEnemyDeath(target){
 function finishDamage(target){
  const bar=target.side==='enemy'?target.bar:target.hpbar;
  if(bar)bar.style.width=Math.max(0,target.hp/target.maxHp*100)+'%';
+ if(target.hp>0&&bearRage(target)&&!target.bearRageShown){target.bearRageShown=true;visualEffect('buff',target);unitFx(target,'BERSERK','buff');}
+ else if(target.hp>0&&!bearRage(target))target.bearRageShown=false;
  if(target.hp===0&&target.alive!==false){
   // Every lethal event counts once, even if a resurrection immediately follows.
   healOnEnemyDeath(target);
@@ -1672,12 +1679,12 @@ function finishDamage(target){
   if(target.totsukaCast){target.totsukaCast=null;target.castUntil=0;target.attackUntil=0;}
   target.dots=[];target.freezeUntil=0;target.tsukuyomiUntil=0;target.healDown=null;target.shieldDown=null;
   const baseHero=combatHero(target);
-  const reviveHero=teamTagsEnabled(target)&&target.phoenixRebirth?{...baseHero,passive:{...baseHero.passive,reviveHp:.60,reviveLimit:2,immortalSeconds:0,finalFlameSeconds:10}}:baseHero;
+  const reviveHero=target.id!=='sarah'&&teamTagsEnabled(target)&&target.phoenixRebirth?{...baseHero,passive:{...baseHero.passive,reviveHp:.60,reviveLimit:2,immortalSeconds:0,finalFlameSeconds:10}}:baseHero;
   const linked=teamTagsEnabled(target)&&!target.phoenixRebirth&&TFT.linkedRevive(target,baseHero,target.side==='ally'?fighters:enemies,stageClock);
   if(linked||TFT.tryRevive(target,reviveHero,stageClock,target.side==='ally'?(allyRevives.get(target.id)?.count||0):0)){
    if(target.side==='ally'&&!linked)allyRevives.set(target.id,{until:target.immortalUntil,count:target.reviveCount,finalFlameUntil:target.finalFlameUntil||0});
    if(bar)bar.style.width=target.hp/target.maxHp*100+'%';
-   position(target);visualEffect('revive',target);unitFx(target,target.finalFlameUntil?'🔥 เพลิงสุดท้าย · อมตะ 10 วิ':'คืนชีพ +'+fmt(target.hp),'heal');if(TFT.isImmortal(target,stageClock))statusFx(target,'revive','อมตะ');
+   position(target);visualEffect('revive',target);unitFx(target,target.finalFlameUntil?(target.id==='sarah'?'❄ ยืนหยัดครั้งสุดท้าย':'🔥 เพลิงสุดท้าย')+' · อมตะ '+reviveHero.passive.finalFlameSeconds+' วิ':'คืนชีพ +'+fmt(target.hp),'heal');if(TFT.isImmortal(target,stageClock))statusFx(target,'revive','อมตะ');
    if(!trialContext)log('✦ '+HEROES[target.id].name+' คืนชีพ!');return true;
   }
   const b=blessingFx(target);
@@ -1697,7 +1704,7 @@ function advanceFinalFlames(){
  for(const u of [...fighters,...enemies]){
   if(!TFT.expireFinalFlame(u,stageClock))continue;
   if(u.side==='ally')allyRevives.set(u.id,{until:0,count:u.reviveCount,finalFlameUntil:0,finalFlameSpent:true});
-  position(u);unitFx(u,'🔥 เพลิงสุดท้ายดับ','status');finishDamage(u);
+  position(u);unitFx(u,u.id==='sarah'?'❄ สิ้นสุดการยืนหยัด':'🔥 เพลิงสุดท้ายดับ','status');finishDamage(u);
   if(!trialContext&&!combat)return;
  }
 }
@@ -1801,7 +1808,7 @@ function fireLayer(){
  }
  const speed=hero.projectileSpeed||950,fire=hero.fireTrail?addFireTrail(attacker,p,hero,speed):null;
  shots.push({owner:attacker,side:attacker.side,x:attacker.x,y:attacker.y,pierce:p,fire,
-  speed,radius:hero.pierceRadius||36,power:attacker.atk*(hero.skillPower||2.4),pierceShield:hero.pierceShield!==false,node});
+  speed,radius:hero.pierceRadius||36,power:attacker.atk*(hero.skillPower||2.4),pierceShield:hero.pierceShield!==false,freezeSeconds:hero.pierceFreezeSeconds||0,node});
 }
 function clearTftShots(){
  for(const b of shots)disposeVisual(b.node);
@@ -1818,7 +1825,8 @@ function advanceTftShots(t){
    if(bullet.fire){if(!bullet.fire.head) {bullet.fire.started=stageClock-t;bullet.fire.nextTick=bullet.fire.started+1}bullet.fire.head=bullet.pierce.distance;}
    for(const target of result.hits){
     if(!shots.includes(bullet))break;
-    tftDamage(bullet.owner,target,bullet.power,0,false,bullet.pierceShield!==false,'skillHit');
+    const landed=tftDamage(bullet.owner,target,bullet.power,0,false,bullet.pierceShield!==false,'skillHit');
+     if(landed&&bullet.freezeSeconds&&target.hp>0&&TFT.applyFreeze(target,bullet.freezeSeconds*(target.boss ? .5 : 1),stageClock)){position(target);visualEffect('freeze',bullet.owner,target.x,target.y);statusFx(target,'freeze','❄ แช่แข็ง');}
     if(target.hp>0)ring(target.x,target.y);
    }
    if(result.expired){finished.add(bullet);disposeVisual(bullet.node)}
@@ -2130,7 +2138,7 @@ function tick(dt){
   position(f);
   if((close||dashCharged(f,combatHero(f)))&&f.remaining<=0&&f.cloakUntil<=stageClock){
    heroAttack(f,target);
-   f.remaining=Math.max(.06,f.remaining+TFT.attackInterval(f,f.cool,stageClock));
+   f.remaining=Math.max(.06,f.remaining+TFT.attackInterval(f,f.cool,stageClock)/bearSpeed(f));
    if(!combat)return;
   }
  }
@@ -2148,7 +2156,7 @@ function tick(dt){
    position(foe);
    if((close||dashCharged(foe,combatHero(foe)))&&foe.remaining<=0&&foe.cloakUntil<=stageClock){
     enemyAttack(foe,target);
-    foe.remaining=Math.max(.06,foe.remaining+TFT.attackInterval(foe,foe.delay,stageClock));
+    foe.remaining=Math.max(.06,foe.remaining+TFT.attackInterval(foe,foe.delay,stageClock)/bearSpeed(foe));
    }
   }else{foe.walking=false;position(foe)}
   if(!backgroundSession)setWidth(foe.bar,foe.hp/foe.maxHp*100+'%');
@@ -2268,7 +2276,7 @@ function resetTrial(){
  $('trialSkillName').innerHTML=rarityBadge(h)+' '+escapeText(h.skill)+(trial.costume?' <span class="costume-rarity '+(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.rarity==='LEGENDARY'?'legendary':'epic')+'">'+escapeText(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.name||trial.costume)+'</span>':'');
  $('trialStats').textContent='HP '+fmt(st.hp)+' · '+attackTypeLabel(h)+' '+fmt(st.atk)+' · '+(h.globalRange?'ทั่วสนาม':h.range+' ช่อง');
  $('trialPassive').disabled=!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
- $('trialPassive').textContent=h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
+ $('trialPassive').textContent=h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบ Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
  withTrial(()=>{applyOpeningCritBuff(fighters);renderTrial();warmActiveActors();});
 }
 // Keep the whole delayed skill sequence visible in Hero Trial.
@@ -2297,7 +2305,7 @@ function renderTrial(){
  $('trialHit').disabled=busy||!scene.hero.alive||!!scene.hero.exhausted;
  const h=combatHero(scene.hero);
  $('trialPassive').disabled=busy||!scene.hero.alive||!!scene.hero.exhausted||!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
- if($('trialRevive')){$('trialRevive').hidden=!h.passive?.finalFlameSeconds;$('trialRevive').disabled=busy||!scene.hero.alive||!!scene.hero.finalFlameUntil;$('trialRevive').textContent='🔥 ทดสอบคืนชีพ '+(scene.hero.reviveCount||0)+'/2';}
+ if($('trialRevive')){$('trialRevive').hidden=!h.passive?.finalFlameSeconds;$('trialRevive').disabled=busy||!scene.hero.alive||!!scene.hero.finalFlameUntil;$('trialRevive').textContent=(h.id==='sarah'?'❄ ทดสอบอมตะ ':'🔥 ทดสอบคืนชีพ ')+(scene.hero.reviveCount||0)+'/'+(h.passive.reviveLimit||1);}
  $('trialNote').textContent=scene.hero.totsukaCast?'ซูซาโนะโอะ · ฮิต '+scene.hero.totsukaCast.hits+'/2 · เหลือ '+Math.max(0,scene.hero.castUntil-stageClock).toFixed(1)+' วิ':scene.hero.finalFlameSpent?'🔥 เพลิงสุดท้ายดับ · ตายถาวร':scene.hero.finalFlameUntil?'🔥 อมตะ '+Math.max(0,scene.hero.finalFlameUntil-stageClock).toFixed(1)+' วินาที · โจมตีและใช้สกิลได้':fireTrails.length?'🔥 ทางไฟ '+fireTrails.length+' เส้น · ซ้อนทับได้ · จางตามแนวบิน':progress.frozen?'❄ แช่แข็ง '+progress.frozen+' เป้าหมาย · เหลือ '+(Math.ceil(progress.seconds*10)/10).toFixed(1)+' วินาที':progress.pending?'คำสาปกำลังทำงาน · เหลือ '+progress.left+' ครั้งก่อนจบ'+(h.passive?.dotFreezeSeconds?'และแช่แข็ง':''):scene.note;
  const key=JSON.stringify(scene.events);
  if(scene.lastLog!==key){
@@ -2307,7 +2315,7 @@ function renderTrial(){
 function queueTrial(mode){
  if(!trial||trial.hero.exhausted||trial.hero.castUntil||trial.error||trial.active||trial.queue.length||trial.shots.length||trial.clock<trial.nextAt||trialDotProgress(trial,trial.clock).busy)return;
  const h=combatHero(trial.hero);
- if(mode==='reviveTest'&&h.passive?.finalFlameSeconds){trial.queue=Array(Math.max(1,2-(trial.hero.reviveCount||0))).fill('lethal');}
+ if(mode==='reviveTest'&&h.passive?.finalFlameSeconds){trial.queue=Array(Math.max(1,(h.passive.reviveLimit||1)-(trial.hero.reviveCount||0))).fill('lethal');}
  else if(mode==='passive'){
   if(h.effect==='explosion')trial.queue=['skill'];
   else if(h.passive?.reviveHp&&h.support?.reviveHp)trial.queue=['lethal','hit'];
@@ -2322,7 +2330,8 @@ function queueTrial(mode){
   else if(h.debuff?.healDown)trial.queue=['skill','healTest'];
   else if(h.passive?.magicGuard)trial.queue=['protect'];
   else if(h.passive?.aquaReviveHp)trial.queue=['lethal'];
-  else if(h.passive?.reviveHp)trial.queue=['lethal','hit'];
+  else if(h.passive?.berserkThreshold)trial.queue=['lethal','skill'];
+ else if(h.passive?.reviveHp)trial.queue=['lethal','hit'];
   else if(h.passive?.focusCritStep)trial.queue=Array(5).fill('normal');
   else if(h.guard)trial.queue=['skill','taunt'];
   else if(h.effect==='cloakshot')trial.queue=['skill','ambush'];
