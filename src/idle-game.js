@@ -972,7 +972,7 @@ function skillDescription(t,enemy=false){
     lines.push('ไฟแต่ละช่วงอยู่ '+t.fireTrail.duration+' วินาทีหลังนกบินผ่าน แล้วค่อยจางจากต้นทางไปปลายทาง · ทางไฟต่างครั้งซ้อนดาเมจได้ · นกและทางไฟอยู่ต่อแม้ผู้ร่ายตายจนจบอายุหรือจบเวฟ');
     break;
    case 'pierce':
- if(t.pierceFreezeSeconds){lines.push('ทุก '+n+' การโจมตี: ทุบขวานสร้างแนวภูเขาน้ำแข็งจนถึงขอบสนาม · '+Math.round(t.skillPower*100)+'% PATK ต่อศัตรูในแนว ครั้งเดียวต่อตัว · โล่ป้องกันดาเมจได้ · แช่แข็ง '+t.pierceFreezeSeconds+' วิ (บอสครึ่งเวลา) · ไม่ทะลุอมตะ');break;}
+ if(t.pierceFreezeSeconds){lines.push('ทุก '+n+' การโจมตี: ทุบขวานสร้างภูเขาน้ำแข็ง 2 แนวรูป V ระยะสูงสุด 5.5 ช่อง · '+Math.round(t.skillPower*100)+'% PATK ต่อศัตรูในแนว ครั้งเดียวต่อตัว · โล่ป้องกันดาเมจได้ · แช่แข็ง '+t.pierceFreezeSeconds+' วิ (บอสครึ่งเวลา) · ไม่ทะลุอมตะ');break;}
     lines.push('ทุก '+n+' การโจมตี: '+(t.range<1.8?'ฟันปล่อยลำแสงศักดิ์สิทธิ์':'ยิงทะลวง')+'เป็นเส้นตรงจนถึงขอบสนาม ทำดาเมจ '+Math.round((t.skillPower||2.4)*100)+'% ATK ต่อศัตรูทุกตัวในแนว (โดนครั้งเดียวต่อตัว) · '+(t.pierceShield===false?'โล่ป้องกันได้':'ไม่สนโล่ป้องกัน')+' · ไม่ทะลุอมตะ');
    break;
   case 'triple':
@@ -1450,11 +1450,10 @@ function visualEffect(event,actor,x=actor.x,y=actor.y,scale=1){
  function beamEffect(actor,target,special=false){
  const spec=VFX?.getSpec(HEROES[actor.id],special?'skillProjectile':'projectile',costumeFxFor(actor),actorCostume(actor)?.id||'');
  if(spec?.mode!=='beam')return false;
- // Sarah's ice ridge must keep its transverse artwork orientation when the enemy
- // casts the beam in the opposite direction. Only this skill's art is mirrored;
- // ray endpoints, hit detection, authored offsets and the player's art stay intact.
+ // Mirror the ice art with its actual ray direction rather than the team side.
  const sided=VFX.forSide(spec,special?'skillProjectile':'projectile',actor.side);
- const art=special&&actor.id==='sarah'&&actor.side==='enemy'?{...sided,flipY:!sided.flipY}:sided;
+ const left=target.x<actor.x;
+ const art=special&&actor.id==='sarah'&&left?{...sided,flipY:!sided.flipY,offsetX:-sided.offsetX}:sided;
  renderVfxRegion(art,actor,target);return true;
 }
 function imageProjectile(node,actor,special=false){
@@ -1864,7 +1863,8 @@ function fireLayer(){
   }
  }
  function tftPiercingShot(attacker,target){
- const hero=combatHero(attacker),p=TFT.makePierce(attacker,target);
+ const hero=combatHero(attacker),rays=hero.pierceSpread?TFT.makePierceSpread(attacker,target,hero.pierceSpread):[TFT.makePierce(attacker,target)];
+ for(const p of rays){
  // The beam endpoints come from the same logical ray as the collision system.
  const end={x:(p.x+p.dx*p.limit)*100/TFT.W,y:(p.y+p.dy*p.limit)*100/TFT.H};
  let node=null;
@@ -1880,6 +1880,7 @@ function fireLayer(){
  const speed=hero.projectileSpeed||950,fire=hero.fireTrail?addFireTrail(attacker,p,hero,speed):null;
  shots.push({owner:attacker,side:attacker.side,x:attacker.x,y:attacker.y,pierce:p,fire,
   speed,radius:hero.pierceRadius||36,power:attacker.atk*(hero.skillPower||2.4),pierceShield:hero.pierceShield!==false,freezeSeconds:hero.pierceFreezeSeconds||0,node});
+ }
 }
 function clearTftShots(){
  for(const b of shots)disposeVisual(b.node);
