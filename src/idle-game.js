@@ -972,7 +972,7 @@ function skillDescription(t,enemy=false){
     lines.push('ไฟแต่ละช่วงอยู่ '+t.fireTrail.duration+' วินาทีหลังนกบินผ่าน แล้วค่อยจางจากต้นทางไปปลายทาง · ทางไฟต่างครั้งซ้อนดาเมจได้ · นกและทางไฟอยู่ต่อแม้ผู้ร่ายตายจนจบอายุหรือจบเวฟ');
     break;
    case 'pierce':
- if(t.pierceFreezeSeconds){lines.push('ทุก '+n+' การโจมตี: ทุบขวานสร้างภูเขาน้ำแข็ง 2 แนวรูป V ระยะสูงสุด 5.5 ช่อง · '+Math.round(t.skillPower*100)+'% PATK ต่อศัตรูในแนว ครั้งเดียวต่อตัว · โล่ป้องกันดาเมจได้ · แช่แข็ง '+t.pierceFreezeSeconds+' วิ (บอสครึ่งเวลา) · ไม่ทะลุอมตะ');break;}
+ if(t.pierceFreezeSeconds){lines.push('ทุก '+n+' การโจมตี: ทุบขวานสร้างภูเขาน้ำแข็ง 2 แนวรูป V ระยะสูงสุด 5.5 ช่อง · '+Math.round(t.skillPower*100)+'% PATK ต่อศัตรูทั้งแนวและพื้นที่ด้านใน V ครั้งเดียวต่อตัว · โล่ป้องกันดาเมจได้ · แช่แข็ง '+t.pierceFreezeSeconds+' วิ (บอสครึ่งเวลา) · ไม่ทะลุอมตะ');break;}
     lines.push('ทุก '+n+' การโจมตี: '+(t.range<1.8?'ฟันปล่อยลำแสงศักดิ์สิทธิ์':'ยิงทะลวง')+'เป็นเส้นตรงจนถึงขอบสนาม ทำดาเมจ '+Math.round((t.skillPower||2.4)*100)+'% ATK ต่อศัตรูทุกตัวในแนว (โดนครั้งเดียวต่อตัว) · '+(t.pierceShield===false?'โล่ป้องกันได้':'ไม่สนโล่ป้องกัน')+' · ไม่ทะลุอมตะ');
    break;
   case 'triple':
@@ -1864,11 +1864,12 @@ function fireLayer(){
  }
  function tftPiercingShot(attacker,target){
  const hero=combatHero(attacker),rays=hero.pierceSpread?TFT.makePierceSpread(attacker,target,hero.pierceSpread):[TFT.makePierce(attacker,target)];
+ if(hero.pierceSpread)rays.push(TFT.makePierceSpreadFill(attacker,target,hero.pierceSpread,rays[0].hitSet));
  for(const p of rays){
  // The beam endpoints come from the same logical ray as the collision system.
  const end={x:(p.x+p.dx*p.limit)*100/TFT.W,y:(p.y+p.dy*p.limit)*100/TFT.H};
  let node=null;
- if(hero.fireTrail||!beamEffect(attacker,end,true)){
+ if(p.sectorCos===undefined&&(hero.fireTrail||!beamEffect(attacker,end,true))){
   node=el('span',{class:'tft-bullet heavy piercing-bullet'});
   node.style.setProperty('--bullet-color',hero.col||'#82d0c7');
   node.style.setProperty('--shot-angle',Math.atan2(p.dy,p.dx)+'rad');
@@ -1877,7 +1878,7 @@ function fireLayer(){
   setShotVisualPosition(node,attacker.x,attacker.y,angle);
   effectLayer().appendChild(node);
  }
- const speed=hero.projectileSpeed||950,fire=hero.fireTrail?addFireTrail(attacker,p,hero,speed):null;
+ const speed=hero.projectileSpeed||950,fire=hero.fireTrail&&p.sectorCos===undefined?addFireTrail(attacker,p,hero,speed):null;
  shots.push({owner:attacker,side:attacker.side,x:attacker.x,y:attacker.y,pierce:p,fire,
   speed,radius:hero.pierceRadius||36,power:attacker.atk*(hero.skillPower||2.4),pierceShield:hero.pierceShield!==false,freezeSeconds:hero.pierceFreezeSeconds||0,node});
  }
