@@ -5,13 +5,16 @@
  const pxDist=(a,b)=>Math.hypot((a.x-b.x)*W/100,(a.y-b.y)*H/100);
  const attackRange=hero=>hero.globalRange?Math.hypot(W,H)+1:Math.max(40,Number(hero.range||1)*SX);
  const isRanged=hero=>hero?.melee!==true&&Number(hero?.range)>=1.8;
+ // Berserk is derived from current HP for both sides, never stored or stacked.
+ const berserkActive=(actor,hero)=>actor?.hp>0&&actor.maxHp>0&&hero?.passive?.berserkThreshold>0&&actor.hp/actor.maxHp<=hero.passive.berserkThreshold;
+ const movementMultiplier=(actor,hero)=>berserkActive(actor,hero)?1+Math.max(0,Number(hero.passive.berserkMove)||0):1;
  function pursue(actor,target,hero,dt,side='ally'){
   if(!actor||!target||!hero||!Number.isFinite(dt))return {inRange:false,moved:false};
   const dx=(target.x-actor.x)*W/100,dy=(target.y-actor.y)*H/100,d=Math.hypot(dx,dy);
   const range=attackRange(hero),ranged=isRanged(hero);
   const engage=side==='enemy'&&ranged&&!hero.globalRange?Math.min(range,Math.max(165,range*.72)):range;
   const safe=ranged?Math.min(140,Math.max(96,range*.32)):0;
-  const maxStep=Math.max(0,Number(hero.move)||80)*Math.max(0,dt);
+  const maxStep=Math.max(0,Number(hero.move)||80)*Math.max(0,dt)*movementMultiplier(actor,hero);
   let step=0,mode='hold';
   if(d>engage+3){step=Math.min(d-engage+3,maxStep);mode='approach'}
   else if(ranged&&d<safe-8&&d>.01){step=-Math.min(safe-d,maxStep*.80);mode='retreat'}
@@ -282,5 +285,5 @@
   if(!target.shield)target.shieldSource=null;
   return {damage,absorbed,total};
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,pursue,findTarget,lockedTarget,selectCombatTarget,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,resolveDamage});
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,resolveDamage});
 })();
