@@ -28,6 +28,7 @@ function syncShieldBar(actor){
  const ratio=actor.hp>0&&actor.alive!==false?Math.min(1,Math.max(0,(actor.shield||0)/Math.max(1,actor.maxHp))):0;
  if(actor.shieldBarRatio===ratio)return;
  actor.shieldBarRatio=ratio;
+ bar.classList.toggle('shield-visible',ratio>0);
  bar.style.setProperty('--shield-width',(ratio*100)+'%');
 }
 if(!TFT)throw Error('TFT combat module missing: src/idle-tft-combat.js');
