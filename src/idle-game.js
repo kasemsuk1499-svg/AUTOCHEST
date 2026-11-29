@@ -14,7 +14,7 @@ function combatHero(actor){
  combatHeroCache.set(actor,{id:actor.id,ally,stars,boss,blessing,hero});return hero;
 }
 const TFT=window.AUTOCHEST_TFT_COMBAT;
-const bearRage=(actor,hero=combatHero(actor))=>actor?.hp>0&&actor.maxHp>0&&hero?.passive?.berserkThreshold>0&&actor.hp/actor.maxHp<=hero.passive.berserkThreshold;
+const bearRage=(actor,hero=combatHero(actor))=>TFT.berserkActive(actor,hero);
 const bearSpeed=actor=>bearRage(actor)?1+(combatHero(actor).passive.berserkSpeed||0):1;
 const blessingFx=actor=>actor?.side==='ally'?CORE.blessingFor(actor.progress)?.effects||{}:{};
 const VFX=window.AUTOCHEST_VFX;
@@ -867,7 +867,7 @@ function renderSelected(){
  const targetList=$('blessingFilter')?.querySelector('.blessing-targets');if(targetList)targetList.scrollTop=blessingScroll;
 }
 function starPerkLabel(step){
- let label=step.label;
+ let label=step.label.replace(/\bSPD\b/g,'ความเร็วโจมตี').replace(/\bMOVE\b/g,'ความเร็วเคลื่อนที่');
  if(step.patch?.triggerEvery)label=label.replace(/ทุก\s*\d+\s*ครั้ง/g,'ทุก '+CORE.skillAttackCount(step.patch)+' ครั้ง');
  if(step.patch?.castSeconds)label=label.replace(/ร่าย(เวท)?\s*[\d.]+\s*วินาที/g,(_,v)=>'ร่าย'+(v||'')+' '+CORE.explosionCastSeconds(step.patch)+' วินาที');
  if(step.patch?.passive?.explosionRestSeconds)label=label.replace(/พัก\s*[\d.]+\s*วินาที/g,'พัก '+CORE.explosionRestSeconds(step.patch.passive.explosionRestSeconds)+' วินาที');
@@ -969,7 +969,7 @@ function skillDescription(t,enemy=false){
  if(t.passive?.skillImmortalSeconds)lines.push('เมื่อใช้สกิล: เป็นอมตะ '+t.passive.skillImmortalSeconds+' วินาที');
  if(!enemy&&t.passive?.aquaReviveHp)lines.push('เมื่อ HP เหลือ 0 และอควาฝั่งเดียวกันยังมีชีวิต: คืนชีพ HP '+Math.round(t.passive.aquaReviveHp*100)+'% พร้อมอมตะ '+t.passive.aquaImmortalSeconds+' วินาที · ไม่จำกัดครั้ง · ไม่ใช้โควตาชุบชีวิตของอควา');
  if(!enemy&&t.passive?.explosionRestSeconds)lines.push('แท็กพิเศษ: เมื่อคาซึมะ อควา และเมกุมินยังมีชีวิตครบ เมกุมินพัก '+CORE.explosionRestSeconds(t.passive.explosionRestSeconds)+' วินาทีแล้วร่าย EXPLOSION ซ้ำได้ไม่จำกัดครั้ง');
- if(t.passive?.berserkThreshold)lines.push('Berserk: เมื่อ HP เหลือไม่เกิน '+Math.round(t.passive.berserkThreshold*100)+'% · PATK +'+Math.round(t.passive.berserkAtk*100)+'% · SPD +'+Math.round(t.passive.berserkSpeed*100)+'% จนกว่า HP จะสูงกว่าเกณฑ์');
+ if(t.passive?.berserkThreshold)lines.push('Berserk: เมื่อ HP เหลือไม่เกิน '+Math.round(t.passive.berserkThreshold*100)+'% · PATK +'+Math.round(t.passive.berserkAtk*100)+'% · ความเร็วโจมตี +'+Math.round(t.passive.berserkSpeed*100)+'% · ความเร็วเคลื่อนที่ +'+Math.round((t.passive.berserkMove||0)*100)+'% จนกว่า HP จะสูงกว่าเกณฑ์');
  if(t.passive?.finalFlameSeconds&&t.passive.reviveLimit===1)lines.push('Last Stand: เมื่อได้รับดาเมจถึงตายครั้งแรก HP คงที่ 1 และอมตะ '+t.passive.finalFlameSeconds+' วินาที · โจมตีและใช้สกิลได้ · ไม่รับฮีล · ครบเวลาแล้วตายถาวรในเวฟ/บอส');
  else if(t.passive?.finalFlameSeconds)lines.push('พาสซีฟ — '+t.passive.name+': ตายครั้งแรก คืนชีพ HP '+Math.round(t.passive.reviveHp*100)+'% · ตายครั้งที่สอง คืนชีพ HP 1 และอมตะ '+t.passive.finalFlameSeconds+' วินาที (โจมตี/ใช้สกิลได้ตามปกติ แต่ไม่รับฮีล) จากนั้นตายถาวรในเวฟ/บอสนี้ ไม่สามารถชุบซ้ำได้');
  else if(t.passive?.reviveHp)lines.push('พาสซีฟ — '+t.passive.name+': เมื่อ HP เหลือ 0 คืนชีพด้วย HP '+Math.round(t.passive.reviveHp*100)+'% และเป็นอมตะ '+t.passive.immortalSeconds+' วินาที (ไม่รับดาเมจ) · '+(t.passive.reviveLimit||1)+' ครั้งต่อเวฟหรือบอส');
@@ -989,7 +989,7 @@ function openSkill(id,source='hero',unit=null){
   [attackTypeLabel(h),fmt(active?active.atk:stat.atk)],
   ['โจมตีทุก',Number(active?active.delay:stat.cool).toFixed(2)+' วินาที'],
   ['ระยะโจมตี',h.globalRange?'ทั่วสนาม':Number(h.range).toFixed(2)+' ช่อง'],
-  ['ความเร็วเดิน',String(h.move)],
+  ['ความเร็วเคลื่อนที่',String(h.move)+' px/วินาที'],
   ['โอกาสคริ',Math.round((active?active.crit:stat.crit)*100)+'%'],
   ['ความแรงคริ','×'+Number(enemy?(active?.critDamage||h.critDamage||1.5):stat.critDamage).toFixed(2)],
   ...(!enemy&&stat.dotDamage>0&&(h.passive?.dotPower||h.fireTrail)?[['โบนัส DOT','+'+Math.round(stat.dotDamage*100)+'%']]:[]),
@@ -1940,7 +1940,7 @@ function tftSkill(attacker,target){
    const allies=attacker.side==='ally'?fighters:enemies;
    const result=TFT.applySupport(allies,hero.support,stageClock,healingBonus(attacker,true));
    showHealing(result.healed,attacker);
-   if(hero.support.attackUp||hero.support.physicalAttackUp||hero.support.magicAttackUp||hero.support.speedUp)for(const u of result.units){const attack=TFT.attackBuff(u,stageClock),speed=TFT.debuffValue(u,'speedUp',stageClock);if(!attack&&!speed)continue;position(u);visualEffect('buff',attacker,u.x,u.y,.85);unitFx(u,[attack?attackTypeLabel(HEROES[u.id])+' +'+Math.round(attack*100)+'%':'',speed?'SPD +'+Math.round(speed*100)+'%':''].filter(Boolean).join(' · '),'buff')}
+   if(hero.support.attackUp||hero.support.physicalAttackUp||hero.support.magicAttackUp||hero.support.speedUp)for(const u of result.units){const attack=TFT.attackBuff(u,stageClock),speed=TFT.debuffValue(u,'speedUp',stageClock);if(!attack&&!speed)continue;position(u);visualEffect('buff',attacker,u.x,u.y,.85);unitFx(u,[attack?attackTypeLabel(HEROES[u.id])+' +'+Math.round(attack*100)+'%':'',speed?'ความเร็วโจมตี +'+Math.round(speed*100)+'%':''].filter(Boolean).join(' · '),'buff')}
    if(hero.support.reviveHp){
     const candidates=attacker.side==='ally'||trialContext?allies:fallenEnemies;
     const revived=TFT.reviveAlly(attacker,candidates,hero.support,stageClock);
@@ -1980,7 +1980,7 @@ function tftSkill(attacker,target){
    }
    if(hero.passive?.skillSpeedUp&&attacker.hp>0&&attacker.alive!==false){
     attacker.speedUp={amount:Math.max(TFT.debuffValue(attacker,'speedUp',stageClock),hero.passive.skillSpeedUp),until:Math.max(attacker.speedUp?.until||0,stageClock+hero.passive.skillSpeedSeconds)};
-    position(attacker);visualEffect('buff',attacker);unitFx(attacker,'SPD +'+Math.round(attacker.speedUp.amount*100)+'%','buff');
+    position(attacker);visualEffect('buff',attacker);unitFx(attacker,'ความเร็วโจมตี +'+Math.round(attacker.speedUp.amount*100)+'%','buff');
    }
    return true;
   }
@@ -2297,7 +2297,7 @@ function renderTrial(){
   const dotLeft=u.hp>0?Math.max(0,...(u.dots||[]).map(d=>d.left)):0;
   const frozen=u.hp>0&&TFT.isFrozen(u,stageClock);
   const critBuff=TFT.debuffValue(u,'critUp',stageClock),critDmgBuff=TFT.debuffValue(u,'critDamageUp',stageClock),damageDown=TFT.debuffValue(u,'attackDown',stageClock),antiHeal=TFT.debuffValue(u,'healDown',stageClock),burn=fireTrails.filter(f=>f.side!==u.side&&TFT.fireContains(f,u,stageClock)).length;
-  const value=fmt(u.hp)+' / '+fmt(u.maxHp)+(critBuff?' · CRIT +'+Math.round(critBuff*100)+'%':'')+(critDmgBuff?' · CDMG +'+Math.round(critDmgBuff*100)+'%':'')+(damageDown?' · DMG −'+Math.round(damageDown*100)+'%':'')+(u.sealed?' · ผนึกคืนชีพ':'')+(u.sharinganStacks?' · เนตร '+u.sharinganStacks+'/5':'')+(u.finalFlameUntil?' · 🔥 อมตะ '+Math.max(0,u.finalFlameUntil-stageClock).toFixed(1)+'s':'')+(burn?' · 🔥 ×'+burn:'')+(antiHeal?' · ฮีล −'+Math.round(antiHeal*100)+'%':'')+(u.shield?' · โล่ '+fmt(u.shield):'')+(frozen?' · '+(u.tsukuyomiUntil>stageClock?'อ่านจันทรา ':'❄ ')+(Math.ceil((u.freezeUntil-stageClock)*10)/10).toFixed(1)+'s':dotLeft?' · DOT '+dotLeft+' ครั้ง':'');
+  const value=fmt(u.hp)+' / '+fmt(u.maxHp)+(bearRage(u)?' · Berserk · ตีเร็ว +'+Math.round((combatHero(u).passive.berserkSpeed||0)*100)+'% · วิ่งเร็ว +'+Math.round((combatHero(u).passive.berserkMove||0)*100)+'%':'')+(critBuff?' · CRIT +'+Math.round(critBuff*100)+'%':'')+(critDmgBuff?' · CDMG +'+Math.round(critDmgBuff*100)+'%':'')+(damageDown?' · DMG −'+Math.round(damageDown*100)+'%':'')+(u.sealed?' · ผนึกคืนชีพ':'')+(u.sharinganStacks?' · เนตร '+u.sharinganStacks+'/5':'')+(u.finalFlameUntil?' · 🔥 อมตะ '+Math.max(0,u.finalFlameUntil-stageClock).toFixed(1)+'s':'')+(burn?' · 🔥 ×'+burn:'')+(antiHeal?' · ฮีล −'+Math.round(antiHeal*100)+'%':'')+(u.shield?' · โล่ '+fmt(u.shield):'')+(frozen?' · '+(u.tsukuyomiUntil>stageClock?'อ่านจันทรา ':'❄ ')+(Math.ceil((u.freezeUntil-stageClock)*10)/10).toFixed(1)+'s':dotLeft?' · DOT '+dotLeft+' ครั้ง':'');
   if(u.values.textContent!==value)u.values.textContent=value;
  }
  const scene=trialContext;
