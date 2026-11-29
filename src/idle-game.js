@@ -945,7 +945,7 @@ function skillDescription(t,enemy=false){
  if(t.passive?.lifesteal)lines.push('ดูดเลือด '+Math.round(t.passive.lifesteal*100)+'% จาก HP ที่ทำให้ศัตรูเสียจริง รวม DOT ไม่รวมโล่');
  if(t.passive?.magicGuard)lines.push('พาสซีฟ — '+t.passive.name+': รับแทน '+Math.round(t.passive.magicGuard*100)+'% ของดาเมจที่เพื่อนสายเวทได้รับ ไม่ว่าดาเมจมาจากสายใด · ไม่รับแทนตนเอง · โล่ของผู้ปกป้องรับได้ · เลือกผู้ปกป้องที่มีอัตราสูงสุดหนึ่งคน · ไม่ส่งต่อซ้ำ');
  if(t.passive?.bossMultiplier)lines.push('พาสซีฟ — '+t.passive.name+': ดาเมจทุกชนิดต่อบอส ×'+t.passive.bossMultiplier+' ก่อนคริติคอลและการป้องกัน');
- if(t.passive?.killHeal)lines.push('พาสซีฟ — '+t.passive.name+': เมื่อวัลเล่สังหารศัตรูสำเร็จ ฟื้น HP ให้สมาชิกที่ยังมีชีวิตทั้งหมด คนละ '+Math.round(t.passive.killHeal*100)+'% ของ HP สูงสุด · รับผลโบนัสฮีลและลดฟื้นฟูตามปกติ');
+ if(t.passive?.enemyDeathHeal)lines.push('พาสซีฟ — '+t.passive.name+': เมื่อศัตรูตาย ไม่ว่าใครสังหาร รวมถึงการตายก่อนคืนชีพ ฟื้น HP ให้สมาชิกที่ยังมีชีวิตทั้งหมด คนละ '+Math.round(t.passive.enemyDeathHeal*100)+'% ของ HP สูงสุด · รับผลโบนัสฮีลและลดฟื้นฟูตามปกติ');
  if(t.passive?.healOnAttack)lines.push('พาสซีฟ — '+t.passive.name+': เมื่อโจมตีปกติ ฟื้น HP ให้สมาชิกที่บาดเจ็บหนักที่สุด (ตามเปอร์เซ็นต์ HP) เท่ากับ '+Math.round(t.passive.healOnAttack*100)+'% ของ ATK พื้นฐานในการต่อสู้ของตนเอง');
  if(t.passive?.approachDash){
   lines.push('พาสซีฟ — ประกายแสงสีเหลือง (ปลดตั้งแต่ 1★): เมื่อเริ่มต่อสู้ พุ่งไปหลังศัตรูสายยิงไกลที่อยู่ไกลที่สุด (หากไม่มี เลือกศัตรูที่ไกลที่สุด) แล้วล็อกโจมตีเหยื่อเดิมจนตายจริง · การพุ่งจากพาสซีฟไม่สร้างดาเมจ ไม่ใช้สแต็กหรือคูลดาวน์ · ไม่เปลี่ยนตามระยะหรือยั่วยุ · รอเหยื่อที่พรางตัวจนปรากฏตัว');
@@ -1618,20 +1618,30 @@ function healingBonus(actor,includeSupport=false){
  if(absorbed>0){unitFx(target,'โล่ −'+fmt(absorbed),'shield',false);shieldEffect(target,shieldSource);if(!damage&&['rasengan','totsuka'].includes(visual))visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(!damage&&!absorbed)statusFx(target,'zero','0');
  if(critical)ring(target.x,target.y);
- if(transferred)finishDamage(split.guard,attacker);
+ if(transferred)finishDamage(split.guard);
  const reflect= !dot&&tb.reflect&&damage>0&&attacker.hp>0&&attacker.alive!==false&&!TFT.isImmortal(attacker,stageClock)?TFT.resolveDamage(attacker,damage*tb.reflect):null;
  if(reflect){position(attacker);if(reflect.damage)unitFx(attacker,'สะท้อน −'+fmt(reflect.damage),'damage');if(reflect.absorbed)unitFx(attacker,'โล่ −'+fmt(reflect.absorbed),'shield');}
  if(TFT.markTotsukaSeal(target,hero,visual)){visualEffect('totsukaSeal',attacker,target.x,target.y);unitFx(target,'ผนึกวิญญาณ','status');}
  if(!dot&&(damage||absorbed)&&TFT.applyTsukuyomi(attacker,target,hero,stageClock)){position(target);visualEffect('tsukuyomi',attacker,target.x,target.y);unitFx(target,'อ่านจันทรา','status');}
- finishDamage(target,attacker);
+ finishDamage(target);
  if(target.alive===false&&b.killStack){attacker.blessingKills=Math.min(10,(attacker.blessingKills||0)+1);unitFx(attacker,'พร ATK +'+attacker.blessingKills*10+'%','buff');}
- if(reflect)finishDamage(attacker,target);
+ if(reflect)finishDamage(attacker);
  return true;
 }
-function finishDamage(target,killer=null){
+function healOnEnemyDeath(target){
+ const allies=target.side==='enemy'?fighters:enemies;
+ for(const source of allies){
+  if(source.hp<=0||source.alive===false)continue;
+  const rate=combatHero(source)?.passive?.enemyDeathHeal||0;
+  if(rate>0)showHealing(TFT.healWeakest(allies,allies.length,u=>u.maxHp*rate,stageClock,healingBonus(source,true)),source);
+ }
+}
+function finishDamage(target){
  const bar=target.side==='enemy'?target.bar:target.hpbar;
  if(bar)bar.style.width=Math.max(0,target.hp/target.maxHp*100)+'%';
- if(target.hp===0){
+ if(target.hp===0&&target.alive!==false){
+  // Every lethal event counts once, even if a resurrection immediately follows.
+  healOnEnemyDeath(target);
   disposeVisual(target.node?.querySelector('.attached-susanoo'));
   if(target.totsukaCast){target.totsukaCast=null;target.castUntil=0;target.attackUntil=0;}
   target.dots=[];target.freezeUntil=0;target.tsukuyomiUntil=0;target.healDown=null;target.shieldDown=null;
@@ -1651,9 +1661,6 @@ function finishDamage(target,killer=null){
    if(bar)bar.style.width=target.hp/target.maxHp*100+'%';position(target);visualEffect(b.revive?'revive':'buff',target);unitFx(target,b.revive?'พรคืนชีพ':'พรอมตะ 5 วิ','status');return true;
   }
   target.alive=false;
-  // Reward only a credited final kill, never a lethal hit followed by revival.
-  const killHeal=killer&&killer!==target&&killer.side!==target.side&&killer.alive!==false&&killer.hp>0?combatHero(killer)?.passive?.killHeal:0;
-  if(killHeal>0){const allies=killer.side==='ally'?fighters:enemies;showHealing(TFT.healWeakest(allies,allies.length,u=>u.maxHp*killHeal,stageClock,healingBonus(killer,true)),killer);}
   if(trialContext){if(target.node)target.node.style.opacity='.22'}
   else if(target.side==='enemy')defeatMonster(target);
   else if(target.node)target.node.style.opacity='.2';
@@ -1913,7 +1920,7 @@ function tftSkill(attacker,target){
    if(hero.support.critUp||hero.support.critDamageUp)for(const u of result.units){position(u);visualEffect('buff',attacker,u.x,u.y,.85);unitFx(u,'CRIT +'+Math.round((hero.support.critUp||0)*100)+'% · CRIT DMG +'+Math.round((hero.support.critDamageUp||0)*100)+'%','buff');}
    if(hero.support.damageAll){
     const targets=foes();visualEffect('area',attacker,50,50,1.6);
-    for(const e of targets){if(!trialContext&&!combat)break;if(e.hp<=0||e.alive===false)continue;const landed=tftDamage(attacker,e,attacker.atk*hero.skillPower,0,false,false,'skillHit',false,true);if(landed&&e.hp>0&&e.alive!==false&&hero.support.damageDown){TFT.applyDebuff(e,{attackDown:hero.support.damageDown,duration:hero.support.damageDownSeconds},stageClock);position(e);unitFx(e,'DMG −'+Math.round(hero.support.damageDown*100)+'%','status');}}
+    for(const e of targets){if(!trialContext&&!combat)break;if(e.hp<=0||e.alive===false)continue;const landed=tftDamage(attacker,e,attacker.atk*hero.skillPower,0,false,false,'skillHit',false,true);if(landed&&e.hp>0&&e.alive!==false&&hero.support.damageDown){TFT.applyDebuff(e,{attackDown:hero.support.damageDown,duration:hero.support.damageDownSeconds},stageClock);position(e);visualEffect('debuff',attacker,e.x,e.y);unitFx(e,'DMG −'+Math.round(hero.support.damageDown*100)+'%','status');}}
    }
    if(hero.support.damageTargets){
     const targets=foes().sort((a,b)=>TFT.pxDist(a,target)-TFT.pxDist(b,target)).slice(0,hero.support.damageTargets);
@@ -2235,7 +2242,7 @@ function resetTrial(){
  $('trialSkillName').innerHTML=rarityBadge(h)+' '+escapeText(h.skill)+(trial.costume?' <span class="costume-rarity '+(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.rarity==='LEGENDARY'?'legendary':'epic')+'">'+escapeText(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.name||trial.costume)+'</span>':'');
  $('trialStats').textContent='HP '+fmt(st.hp)+' · '+attackTypeLabel(h)+' '+fmt(st.atk)+' · '+(h.globalRange?'ทั่วสนาม':h.range+' ช่อง');
  $('trialPassive').disabled=!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
- $('trialPassive').textContent=h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.killHeal?'ทดสอบฮีลเมื่อสังหาร':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
+ $('trialPassive').textContent=h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
  withTrial(()=>{renderTrial();warmActiveActors();});
 }
 // Keep the whole delayed skill sequence visible in Hero Trial.
@@ -2293,7 +2300,7 @@ function queueTrial(mode){
   else if(h.passive?.focusCritStep)trial.queue=Array(5).fill('normal');
   else if(h.guard)trial.queue=['skill','taunt'];
   else if(h.effect==='cloakshot')trial.queue=['skill','ambush'];
-  else if(h.passive?.killHeal)trial.queue=['killTest'];
+  else if(h.passive?.enemyDeathHeal)trial.queue=['killTest'];
   else if(h.passive?.healOnAttack)trial.queue=['normal'];
   else trial.queue=['hit'];
  }else trial.queue=[mode];
@@ -2316,7 +2323,7 @@ function tickTrial(dt){
   if(scene.active){
    const cmd=scene.active,target=h.passive?.approachDash&&!['hit','lethal','taunt','protect','healTest'].includes(cmd)?selectAssassinTarget(actor,enemies,h,cmd==='skill'):h.passive?.lockTarget?TFT.selectCombatTarget(actor,enemies,stageClock,h):enemies.find(u=>u.hp>0);
    if(cmd==='killTest'){
-    if(target){tftDamage(actor,target,target.hp+(target.shield||0)+1,0,false,true,'hit');scene.note='ทดลองสังหารสำเร็จ · ตรวจ HP สมาชิกทีม';}
+    if(target){const source=fighters.find(u=>u!==actor&&u.hp>0&&u.alive!==false)||actor;tftDamage(source,target,target.hp+(target.shield||0)+1,0,false,true,'hit');scene.note='ศัตรูตายจากการโจมตีของเพื่อน · ตรวจ HP สมาชิกทีม';}
     scene.active=null;scene.nextAt=stageClock+.3;
    }else if(cmd==='healTest'){
      if(target){const blocked=TFT.debuffValue(target,'healDown',stageClock);const result=TFT.healWeakest([target],1,()=>Math.min(400,target.maxHp-target.hp),stageClock);
