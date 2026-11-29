@@ -317,7 +317,7 @@ function systemEffect(event,actor){
 }
 function blessingVfx(actor,event,at=actor){
  if(backgroundSession||actor?.side!=='ally'||!VFX?.hasScope('blessing'))return;
- const b=CORE.blessingFor(actor.progress),spec=b&&VFX.scopeSpec('blessing',b.id+'-'+event);
+ const b=CORE.blessingFor(actor.progress),spec=b&&CORE.blessingVfxTriggers(b).includes(event)&&VFX.scopeSpec('blessing',event);
  if(spec)renderVfxRegion(spec,at);
 }
 function tagVfx(actor,event,at=actor){
@@ -326,7 +326,7 @@ function tagVfx(actor,event,at=actor){
   if(!t.events.includes(event))continue;
   if(event==='opening'&&t.shieldOnly&&!(actor.shield>0))continue;
   if(event==='heal'&&!t.member||event==='revive'&&!t.member)continue;
-  const spec=VFX.scopeSpec('tag',t.key+'-'+event);if(spec)renderVfxRegion(spec,at);
+  const spec=VFX.scopeSpec('tag',event);if(spec)renderVfxRegion(spec,at);return;
  }
 }
 function tagVfxFor(id,tags){return tags.filter(t=>t.active&&t.recipients.includes(id)).map(t=>({key:t.id+'-'+t.active.count,events:CORE.tagVfxTriggers(t.active),member:t.members.includes(id),shieldOnly:!!t.active.openingShield}));}
