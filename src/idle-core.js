@@ -275,7 +275,7 @@
   actor.attacks=0;actor.nextSkillAt=clock+SKILL_MIN_INTERVAL;return true;
  }
  const starCache=new WeakMap();
- const starKeys=new Set(['skillPower','triggerEvery','critChance','critDamage','cool','castSeconds','cloakDuration','cloakShotMultiplier','cloakCritBonus','executeThreshold','executeMultiplier','pierceRadius','pierceFreezeSeconds','slamRadius','passive','support','guard','debuff','cleave','fireTrail']);
+ const starKeys=new Set(['skillPower','triggerEvery','critChance','critDamage','cool','castSeconds','cloakDuration','cloakShotMultiplier','cloakCritBonus','executeThreshold','executeMultiplier','pierceRadius','pierceFreezeSeconds','slamRadius','passive','support','guard','debuff','cleave','normalSpread','fireTrail']);
  function heroAtStars(hero,stars=1){
   if(!hero)return hero;
   const n=clamp(Math.floor(number(stars,1)),1,MAX_STARS);
