@@ -21,6 +21,15 @@ const VFX=window.AUTOCHEST_VFX;
 let assetWarmReady=false;
 function setText(node,value){const text=String(value);if(node&&node.textContent!==text)node.textContent=text;}
 function setWidth(node,value){if(node&&node.style.width!==value)node.style.width=value;}
+// Shield is a separate visual layer; its width is based on max HP, not current HP.
+function syncShieldBar(actor){
+ if(backgroundSession)return;
+ const bar=(actor.hpbar||actor.bar)?.parentElement;if(!bar)return;
+ const ratio=actor.hp>0&&actor.alive!==false?Math.min(1,Math.max(0,(actor.shield||0)/Math.max(1,actor.maxHp))):0;
+ if(actor.shieldBarRatio===ratio)return;
+ actor.shieldBarRatio=ratio;
+ bar.style.setProperty('--shield-width',(ratio*100)+'%');
+}
 if(!TFT)throw Error('TFT combat module missing: src/idle-tft-combat.js');
 if(!HEROES||!CORE)throw Error('Character and Idle Core modules must be loaded before idle-game.js');
 const IDS=Object.keys(HEROES);
@@ -372,6 +381,7 @@ function syncSystemStatuses(actor){
 }
 function position(actor){
  if(backgroundSession||!actor?.node)return;
+ syncShieldBar(actor);
  setArenaPosition(actor.node,actor.x,actor.y);
  actor.node.classList.toggle('walking',!!actor.walking&&actor.attackUntil<=stageClock);
  actor.node.classList.toggle('frozen',actor.hp>0&&TFT.isFrozen(actor,stageClock)&&!(actor.tsukuyomiUntil>stageClock));
@@ -1157,6 +1167,7 @@ function applyLiveHeroStats(id){
  const stars=actor.node?.querySelector('.mini-stars');
  if(stars)stars.textContent='★'.repeat(state.owned[id].stars)+' · Lv.'+state.owned[id].level;
  if(actor.hpbar)actor.hpbar.style.width=actor.hp/actor.maxHp*100+'%';
+ syncShieldBar(actor);
 }
 function movePastMax(){
  if(!CORE.isMaxHero(state.owned[selected])||managementPanel?.id!=='panel-upgrade')return;
@@ -1446,6 +1457,7 @@ function visualEffect(event,actor,x=actor.x,y=actor.y,scale=1){
 }
 // Use the shield creator's artwork at the protected unit, even if the creator has left combat.
  function shieldEffect(target,source=target.shieldSource){
+  syncShieldBar(target);
   visualEffect('shield',{id:source||target.id,side:target.side,x:target.x,y:target.y});
  }
  function beamEffect(actor,target,special=false){
