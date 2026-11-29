@@ -362,7 +362,13 @@
  const ENDGAME_BOSS_HP_CAP=600000,ENDGAME_BOSS_ATK_CAP=5500;
  const ENDGAME_MOB_HP=40000,ENDGAME_MOB_ATK=1000;
  const ENDGAME_MOB_HP_CAP=60000,ENDGAME_MOB_ATK_CAP=1500;
- const enemyLevel=stage=>Math.round(1+(MAX_LEVEL-1)*clamp((number(stage,1)-1)/(ENDGAME_CAP_STAGE-1),0,1));
+ // Valle is the 17th floor (stages 81–85). Keep earlier floors unchanged.
+ const ENEMY_LEVEL_CAP=120,ENEMY_LEVEL_CAP_START=81,ENEMY_LEVEL_CAP_END=85;
+ const enemyLevel=stage=>{
+  const n=Math.floor(number(stage,1));
+  const previous=Math.round(1+(MAX_LEVEL-1)*clamp((n-1)/(ENDGAME_CAP_STAGE-1),0,1));
+  return previous+Math.round((ENEMY_LEVEL_CAP-MAX_LEVEL)*clamp((n-ENEMY_LEVEL_CAP_START+1)/(ENEMY_LEVEL_CAP_END-ENEMY_LEVEL_CAP_START+1),0,1));
+ };
  function monster(stage,boss=false){
   const n=clamp(Math.floor(number(stage,1))-1,0,ENDGAME_CAP_STAGE-1);
   const early=Math.min(n,19),late=Math.max(0,Math.min(n,ENDGAME_STAGE-1)-19),t=late/(ENDGAME_STAGE-20);
@@ -374,7 +380,9 @@
   // Level progress drives the same bounded stat curve; never apply an extra player-level multiplier.
   const hp=Math.round(hp20*Math.pow(hpTarget/(hpBase*Math.pow(1.145,19)),t)*(1+endgame*(hpCap/hpTarget-1)));
   const atk=Math.round(atk20*Math.pow(atkTarget/(atkBase*Math.pow(1.098,19)),t)*(1+endgame*(atkCap/atkTarget-1)));
-  return {level:enemyLevel(stage),hp,atk,delay:boss?1.45:2.15};
+  const level=enemyLevel(stage);
+  const extension=Math.max(1,level/MAX_LEVEL);
+  return {level,hp:Math.round(hp*extension),atk:Math.round(atk*extension),delay:boss?1.45:2.15};
  }
  // Boss stars primarily unlock skills; avoid multiplying the exponential stage curve by full player stat growth.
  function enemyHero(hero,stars=1,boss=false){
@@ -513,7 +521,7 @@
  function draw(state,roster,count,rng=Math.random){
   return drawDetailed(state,roster,count,rng)?.rewards.map(u=>u.id)||null;
  }
- window.AUTOCHEST_IDLE_CORE=Object.freeze({BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,MAX_STARS,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
+ window.AUTOCHEST_IDLE_CORE=Object.freeze({BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,ENEMY_LEVEL_CAP,MAX_STARS,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
   initial,maxSquad,defaultCells,fillPlacements,killsNeeded,waveSize,nextEncounter,bossDefeated,waveCleared,stageName,STAGES_PER_FLOOR,floorNumber,bossStars,floorCount,maxStage,floorBossId,nightmareUnlocked,activeRun,nightmareBossCount,nightmareStars,nightmareBossIds,enemySpawnRates,pickEnemyId,canChallengeStage,clearStage,levelCost,shardsNeeded,shardsToMax,ascendCost,
   normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,teamTagsAllowed,teamSynergies,synergyBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
 })();
