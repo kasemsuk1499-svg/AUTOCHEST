@@ -880,7 +880,7 @@ function skillDescription(t,enemy=false){
    lines[0]='เริ่มร่ายเวทเมื่อเข้าสู่การต่อสู้โดยอัตโนมัติ';
    lines.push('ร่าย '+CORE.explosionCastSeconds(t)+' วินาที · ระเบิดศัตรูทั้งหมด '+Math.round(t.skillPower*100)+'% ATK · ร่ายไม่สำเร็จหากตายก่อนครบเวลา');
    lines.push('พาสซีฟ — '+t.passive.name+': หลังระเบิดหมดแรง ไม่โจมตีหรือเดินอีกจนจบเวฟ/บอส แต่ยังถูกโจมตีได้');
-   lines.push('แท็กพิเศษ KonoSuba: เมื่อคาซึมะและอควาฝั่งเดียวกันยังมีชีวิต จะพัก 4 วินาที (3.5 วินาทีเมื่อคาซึมะ 5★) แล้วร่าย Explosion ซ้ำได้ไม่จำกัดครั้ง · หากสมาชิกตายระหว่างร่ายซ้ำจะหยุดร่าย');
+   if(!enemy)lines.push('แท็กพิเศษ KonoSuba: เมื่อคาซึมะและอควาฝั่งเดียวกันยังมีชีวิต จะพัก 4 วินาที (3.5 วินาทีเมื่อคาซึมะ 5★) แล้วร่าย Explosion ซ้ำได้ไม่จำกัดครั้ง · หากสมาชิกตายระหว่างร่ายซ้ำจะหยุดร่าย');
    break;
   case 'dot':
    lines.push('ทุก '+n+' การโจมตี: โจมตีศัตรูสูงสุด '+t.passive.dotTargets+' ตัว ตัวละ '+Math.round(t.skillPower*100)+'% ATK และติดคำสาป '+Math.round(t.passive.dotPower*100)+'% ATK ทุก 1 วินาที นาน '+t.passive.dotTicks+' วินาที · DOT ไม่คริติคอล · '+(t.passive.dotStack?'คำสาปซ้อนทับได้ แต่ละชั้นนับเวลาและแช่แข็งเมื่อครบแยกกัน':'คำสาปจากผู้ร่ายเดิมอัปเดตพลังโดยไม่ซ้อนหรือรีเซ็ตจำนวนครั้ง')+' · ทำงานจนครบแม้ผู้ร่ายตาย (ภายในเวฟเดิม)');
@@ -955,8 +955,8 @@ function skillDescription(t,enemy=false){
  if(t.passive?.focusCritStep)lines.push('พาสซีฟ — '+t.passive.name+': โจมตีเป้าหมายเดิมต่อเนื่องเพิ่มโอกาสคริติคอล '+Math.round(t.passive.focusCritStep*100)+' จุดเปอร์เซ็นต์ต่อครั้ง (สูงสุด +'+Math.round(t.passive.focusCritMax*100)+' จุดเปอร์เซ็นต์) · รีเซ็ตเมื่อเปลี่ยนเป้าหมาย');
  if(t.passive?.explosionImmune)lines.push('พาสซีฟ — '+t.passive.name+': ไม่ได้รับความเสียหายจาก EXPLOSION ทุกครั้ง');
  if(t.passive?.skillImmortalSeconds)lines.push('เมื่อใช้สกิล: เป็นอมตะ '+t.passive.skillImmortalSeconds+' วินาที');
- if(t.passive?.aquaReviveHp)lines.push('เมื่อ HP เหลือ 0 และอควาฝั่งเดียวกันยังมีชีวิต: คืนชีพ HP '+Math.round(t.passive.aquaReviveHp*100)+'% พร้อมอมตะ '+t.passive.aquaImmortalSeconds+' วินาที · ไม่จำกัดครั้ง · ไม่ใช้โควตาชุบชีวิตของอควา');
- if(t.passive?.explosionRestSeconds)lines.push('แท็กพิเศษ: เมื่อคาซึมะ อควา และเมกุมินยังมีชีวิตครบ เมกุมินพัก '+CORE.explosionRestSeconds(t.passive.explosionRestSeconds)+' วินาทีแล้วร่าย EXPLOSION ซ้ำได้ไม่จำกัดครั้ง');
+ if(!enemy&&t.passive?.aquaReviveHp)lines.push('เมื่อ HP เหลือ 0 และอควาฝั่งเดียวกันยังมีชีวิต: คืนชีพ HP '+Math.round(t.passive.aquaReviveHp*100)+'% พร้อมอมตะ '+t.passive.aquaImmortalSeconds+' วินาที · ไม่จำกัดครั้ง · ไม่ใช้โควตาชุบชีวิตของอควา');
+ if(!enemy&&t.passive?.explosionRestSeconds)lines.push('แท็กพิเศษ: เมื่อคาซึมะ อควา และเมกุมินยังมีชีวิตครบ เมกุมินพัก '+CORE.explosionRestSeconds(t.passive.explosionRestSeconds)+' วินาทีแล้วร่าย EXPLOSION ซ้ำได้ไม่จำกัดครั้ง');
  if(t.passive?.finalFlameSeconds)lines.push('พาสซีฟ — '+t.passive.name+': ตายครั้งแรก คืนชีพ HP '+Math.round(t.passive.reviveHp*100)+'% · ตายครั้งที่สอง คืนชีพ HP 1 และอมตะ '+t.passive.finalFlameSeconds+' วินาที (โจมตี/ใช้สกิลได้ตามปกติ แต่ไม่รับฮีล) จากนั้นตายถาวรในเวฟ/บอสนี้ ไม่สามารถชุบซ้ำได้');
  else if(t.passive?.reviveHp)lines.push('พาสซีฟ — '+t.passive.name+': เมื่อ HP เหลือ 0 คืนชีพด้วย HP '+Math.round(t.passive.reviveHp*100)+'% และเป็นอมตะ '+t.passive.immortalSeconds+' วินาที (ไม่รับดาเมจ) · '+(t.passive.reviveLimit||1)+' ครั้งต่อเวฟหรือบอส');
  if(t.globalRange)lines.push('🎯 ระยะยิงทั่วสนาม: ยิงได้จากทุกมุมโดยไม่ต้องเดินเข้าหาเป้าหมาย · ถอยเมื่อศัตรูประชิด');
@@ -992,7 +992,7 @@ function openSkill(id,source='hero',unit=null){
   '<div class="skill-stats">'+stats.map(([k,v])=>'<div><small>'+escapeText(k)+'</small><strong>'+escapeText(v)+'</strong></div>').join('')+
   '</div></div></div><section class="skill-ability"><small>⚔ AUTO SKILL · IDLE MODE</small>'+
   '<h3>✨ '+escapeText(h.skill)+'</h3><ul>'+
-  skillDescription(h,enemy).map(x=>'<li>'+escapeText(x)+'</li>').join('')+'</ul>'+
+  (enemy?['ศัตรู PvE ไม่ได้รับโบนัสแท็กและคอมโบทีม',...skillDescription(h,enemy)]:skillDescription(h,enemy)).map(x=>'<li>'+escapeText(x)+'</li>').join('')+'</ul>'+
   '<p class="skill-mode-note">ใช้กติกาต่อสู้ TFT เดิม ผสมระบบฟาร์มและกาชาแบบ Idle · เลเวลและดาวอิงค่าปัจจุบัน</p></section>'+starUpgradeHtml(base,stars)+(enemy?'':(progress&&CORE.blessingFor(progress)?'<p class="blessing-inspect">✦ '+escapeText(CORE.blessingFor(progress).name)+' · '+escapeText(CORE.blessingFor(progress).description)+'</p>':'')+costumeHtml(id));
  $('skillModalContent').insertAdjacentHTML('beforeend','<button type="button" class="trial-entry" data-trial-hero="'+id+'">▶ ทดลองฮีโร่ฟรี</button>');
  skillReturnFocus=modal.hidden?document.activeElement:skillReturnFocus;
@@ -1569,8 +1569,10 @@ function selectAssassinTarget(actor,others,hero,skillOpening=false){
 function pickEnemy(f){const h=combatHero(f);return selectAssassinTarget(f,enemies,h,dashCharged(f,h)&&f.remaining<=0)}
 function targetHero(enemy){const h=combatHero(enemy);return selectAssassinTarget(enemy,fighters,h,dashCharged(enemy,h)&&enemy.remaining<=0)}
 // TFT-style shared damage pipeline. No damage is applied to ranged targets until the bullet lands.
+// Current encounters are PvE; future PvP will explicitly supply its own battle mode.
+const teamTagsEnabled=actor=>CORE.teamTagsAllowed(actor?.side,'pve');
 function healingBonus(actor,includeSupport=false){
- return (blessingFx(actor).heal||0)+(includeSupport&&actor.side==='ally'&&!trialContext?(actor.supportHeal||0):0);
+ return (blessingFx(actor).heal||0)+(includeSupport&&teamTagsEnabled(actor)&&!trialContext?(actor.supportHeal||0):0);
 }
  function tftDamage(attacker,target,power,bonusCrit=0,forcedCrit=false,pierceShield=false,visual='hit',dot=false,skill=false){
  if(!target||target.hp<=0||target.alive===false)return false;
@@ -1590,7 +1592,7 @@ function healingBonus(actor,includeSupport=false){
  if(!dot&&!pierceShield&&b.pierce)pierceShield=b.pierce;
  const raw=TFT.incomingDamage(power*TFT.healDownDamageMultiplier(hero,target,stageClock)*TFT.bossDamageMultiplier(hero,target)*TFT.outgoingMultiplier(attacker,stageClock)*TFT.vulnerabilityMultiplier(target,stageClock)*(critical?(attacker.critDamage||hero.critDamage||1.5):1),combatHero(target));
  const split=TFT.splitMagicDamage(target,target.side==='ally'?fighters:enemies,combatHero,stageClock,raw);
- if(dot&&attacker.dotRecoveryDown>0&&raw>0){TFT.applyDebuff(target,{healDown:attacker.dotRecoveryDown,shieldDown:attacker.dotRecoveryDown,duration:1.1},stageClock);}
+ if(dot&&teamTagsEnabled(attacker)&&attacker.dotRecoveryDown>0&&raw>0){TFT.applyDebuff(target,{healDown:attacker.dotRecoveryDown,shieldDown:attacker.dotRecoveryDown,duration:1.1},stageClock);}
  const shieldSource=target.shieldSource;
   const hit=TFT.resolveDamage(target,split.target,pierceShield);
  let transferred=null;
@@ -1631,8 +1633,8 @@ function finishDamage(target){
   if(target.totsukaCast){target.totsukaCast=null;target.castUntil=0;target.attackUntil=0;}
   target.dots=[];target.freezeUntil=0;target.tsukuyomiUntil=0;target.healDown=null;target.shieldDown=null;
   const baseHero=combatHero(target);
-  const reviveHero=target.phoenixRebirth?{...baseHero,passive:{...baseHero.passive,reviveHp:.60,reviveLimit:2,immortalSeconds:0,finalFlameSeconds:10}}:baseHero;
-  const linked=!target.phoenixRebirth&&TFT.linkedRevive(target,baseHero,target.side==='ally'?fighters:enemies,stageClock);
+  const reviveHero=teamTagsEnabled(target)&&target.phoenixRebirth?{...baseHero,passive:{...baseHero.passive,reviveHp:.60,reviveLimit:2,immortalSeconds:0,finalFlameSeconds:10}}:baseHero;
+  const linked=teamTagsEnabled(target)&&!target.phoenixRebirth&&TFT.linkedRevive(target,baseHero,target.side==='ally'?fighters:enemies,stageClock);
   if(linked||TFT.tryRevive(target,reviveHero,stageClock,target.side==='ally'?(allyRevives.get(target.id)?.count||0):0)){
    if(target.side==='ally'&&!linked)allyRevives.set(target.id,{until:target.immortalUntil,count:target.reviveCount,finalFlameUntil:target.finalFlameUntil||0});
    if(bar)bar.style.width=target.hp/target.maxHp*100+'%';
@@ -1821,7 +1823,7 @@ function advanceExplosion(actor,auto=false){
  const hero=combatHero(actor);
  if(hero?.effect!=='explosion')return false;
  if(!actor.alive||actor.hp<=0){actor.castUntil=0;return true}
- const party=()=>TFT.explosionParty(actor,actor.side==='ally'?fighters:enemies,combatHero);
+ const party=()=>teamTagsEnabled(actor)?TFT.explosionParty(actor,actor.side==='ally'?fighters:enemies,combatHero):null;
  if(actor.exhausted){
   if(auto&&party()&&stageClock>= (actor.explosionReadyAt||0)&&(actor.side==='ally'?enemies:fighters).some(e=>e.hp>0&&e.alive!==false)){actor.exhausted=false;startExplosion(actor);}
   return true;
