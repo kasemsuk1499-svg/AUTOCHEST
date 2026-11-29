@@ -1794,6 +1794,37 @@
         "airtimeMs": 0,
         "loopFrames": false
       }
+    },
+    "sarah": {
+      "hit": {
+        "src": "./assets/effects/sarah/hit-a0a40ce438af.png",
+        "cols": 8,
+        "rows": 2,
+        "row": 1,
+        "col": 0,
+        "frames": 4,
+        "size": 105,
+        "ms": 440,
+        "mode": "point",
+        "flipX": false,
+        "flipY": false,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "spin": 0,
+        "offsetX": 0,
+        "offsetY": 0,
+        "thickness": 48,
+        "orientation": "horizontal",
+        "hue": 0,
+        "saturation": 100,
+        "brightness": 100,
+        "opacity": 100,
+        "colorize": false,
+        "delayMs": 0,
+        "airtimeMs": 0,
+        "loopFrames": false
+      }
     }
   },
   "costumes": {
