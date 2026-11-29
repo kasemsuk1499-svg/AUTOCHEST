@@ -1,11 +1,14 @@
 /* Studio: drafts are private to this tab; publishing requires repository write permission. */
 (()=>{'use strict';
-const $=id=>document.getElementById(id),H=window.AUTOCHEST_CHARACTERS.HEROES,V=window.AUTOCHEST_VFX;
+const $=id=>document.getElementById(id),V=window.AUTOCHEST_VFX,H={system:{...V.systemHero,images:window.AUTOCHEST_CHARACTERS.HEROES.kirito?.images||Object.values(window.AUTOCHEST_CHARACTERS.HEROES)[0].images},...window.AUTOCHEST_CHARACTERS.HEROES};
 const repo='kasemsuk1499-svg/AUTOCHEST',base='https://api.github.com/repos/'+repo,manifestPath='assets/effects/published.json',draftKey='AUTOCHEST_VFX_DRAFT';
 const labels={sharingan:'เนตรวงแหวน · สะสมสแต็ก',tsukuyomi:'อ่านจันทรา · Tsukuyomi',susanoo:'ซูซาโนะโอะ · ติดหลังอิทาจิ',totsuka:'ดาบโทสึกะ · ฟันโดน',totsukaSeal:'ผนึกวิญญาณ · ห้ามคืนชีพ',rasengan:'กระสุนวงจักร · Rasengan',dash:'แดช · เส้นทางวาร์ป',dodge:'หลบหลีก · เมื่อหลบสำเร็จ',freeze:'แช่แข็ง · เมื่อคำสาปครบ',dot:'คำสาป · ดาเมจต่อเนื่อง',hit:'โจมตีปกติ · ตอนโดน',skillHit:'สกิล · ตอนโดน',projectile:'กระสุนปกติ',skillProjectile:'กระสุนสกิล',area:'กระแทกวงกว้าง',heal:'ฟื้นฟู HP',buff:'บัฟทีม',debuff:'ดีบัฟศัตรู',shield:'โล่',revive:'คืนชีพ',cloak:'พรางตัว',cast:'วงเวทขณะร่าย',aftermath:'ควันหลังระเบิด',cleave:'ฟันหมู่ปกติ',groundFire:'ทางไฟ · พื้นสนาม'};
+Object.assign(labels,V.systemStatuses,V.systemEvents);
+const isSystem=()=>$('hero').value==='system',isPersistent=()=>isSystem()&&Object.hasOwn(V.systemStatuses,$('event').value);
 let file=null,dataURL='',ext='',busy=false,sequence=0,sheet=null,pick='start',loop=false,loopTimer=0;
 const status=(id,msg,error=false)=>{$(id).textContent=msg;$(id).classList.toggle('error',error)};
 function eventsFor(h){
+ if(h.id==='system')return [...Object.keys(V.systemStatuses),...Object.keys(V.systemEvents)];
  const ranged=h.melee!==true&&Number(h.range)>=1.8,events=['hit'];
  if(h.effect==='totsuka')return ['hit','sharingan','tsukuyomi','susanoo','totsuka','totsukaSeal'];
  if(h.effect==='explosion')return ['hit','projectile','cast','area','aftermath'];
@@ -43,7 +46,7 @@ function previewImage(node,slot,h,c){
  const img=new Image();img.onload=()=>{if($('hero').value===h.id&&selectedCostume()===c.id)node.src=img.src};img.onerror=()=>{img.onerror=null;img.src=base+'.gif'};img.src=base+'.png';
 }
 function clearAsset(){sequence++;file=null;dataURL='';ext='';sheet=null;$('asset').value='';$('sheetHelper').hidden=true;status('fileInfo','')}
-function selectCostume(){clearAsset();const h=H[$('hero').value],c=costumeDef();previewImage($('portrait'),'art',h,c);previewImage($('previewUnit'),'idle',h,c);$('heroName').textContent=h.rarity+' · '+h.name+(c?' / '+c.name:'');selectEvent();loadModelEditor()}
+function selectCostume(){clearAsset();const h=H[$('hero').value],c=costumeDef();previewImage($('portrait'),'art',h,c);previewImage($('previewUnit'),'idle',h,c);$('heroName').textContent=h.rarity+' · '+h.name+(c?' / '+c.name:'');selectEvent();$('modelPanel').hidden=isSystem();$('publishModelBtn').hidden=isSystem();if(!isSystem())loadModelEditor();else $('previewUnit').style.scale='1';}
 function selectHero(){
  const h=H[$('hero').value];$('costume').replaceChildren(new Option('ชุดดั้งเดิม',''),...(h.costumes||[]).map(c=>new Option((c.rarity?c.rarity+' · ':'')+c.name,c.id)));$('costume').disabled=!(h.costumes||[]).length;$('heroSkill').textContent=h.skill;
  const prior=$('event').value;$('event').replaceChildren(...eventsFor(h).map(event=>new Option(labels[event],event)));if(eventsFor(h).includes(prior))$('event').value=prior;
@@ -52,10 +55,12 @@ function selectHero(){
 function selectEvent(){
  const event=$('event').value;const notes={sharingan:'เนตรวงแหวนภาพเดียวหมุนด้วยระบบ · แสดงบนอิทาจิเมื่อสะสมสแต็ก · ปรับองศาหมุนและ Airtime ได้ · กดทดลองพาสซีฟ',tsukuyomi:'แสดงบนศัตรูที่ถูกอ่านจันทราเมื่อเนตรเต็ม · ไม่ติดบอส',susanoo:'ติดตามตัวอิทาจิด้านหลังและหันตามอัตโนมัติ · ตั้ง Flip X ให้ภาพหันขวาเป็นมาตรฐาน · Offset X จะกลับตามทิศด้วย',totsuka:'แสดงที่ศัตรูทุกตัวที่โดนฟันจริง 2 ครั้ง · ที่วินาที 1.25 และ 1.75',totsukaSeal:'แสดงบนศัตรูที่ถูกดาบโทสึกะสังหารเมื่ออิทาจิ 5 ดาว',rasengan:'เอฟเฟกต์กระสุนวงจักร ณ จุดที่โจมตีเป้าหมายหลังวาร์ปด้วยสกิล · แยกจากเส้นทางวาร์ป · กดใช้สกิลในสนามทดลอง',dash:'เอฟเฟกต์ยืดจากตำแหน่งก่อนวาร์ปไปยังจุดลงจริง · กดใช้สกิลในสนามทดลอง',dodge:'แสดงบนตัวละครเมื่อสุ่มหลบสำเร็จ · กดทดสอบหลบหลีก ×5 ในสนามทดลอง',groundFire:'ภาพพื้นไฟยืดตามทางนกที่บินผ่าน · ความกว้างและอายุยึดระบบต่อสู้ ไม่ใช้ค่าขนาด/airtime ของภาพ',freeze:'พรีวิวภาพแช่แข็งได้ทันทีด้วยเล่นภาพ · ในสนามทดลองให้กดใช้สกิลแล้วรอคำสาปครบ 5–6 ครั้ง',dot:'แสดงทุกครั้งที่คำสาปสร้างดาเมจจริง',skillHit:'แสดงที่ศัตรูแต่ละตัวที่ได้รับดาเมจจากสกิลโดยตรง รวมถึงสกิลเวทโจมตีพร้อมฮีล',skillProjectile:'ใช้กับกระสุนสกิลที่เดินทางไปยังเป้าหมาย',heal:'แสดงที่พันธมิตรที่ได้รับการฮีลจริง',area:'แสดงเอฟเฟกต์โจมตีหมู่ตามพื้นที่สกิล',revive:'แสดงที่ตัวละครที่คืนชีพหรือได้รับการชุบชีวิตจากเพื่อน',shield:'แสดงเมื่อได้รับหรือถูกตีโล่'};
  const hero=H[$('hero').value],mode=V.slotLayout(hero,event),spec=currentSpec();
- $('eventHint').textContent=hero.id==='valle'&&event==='area'?'แสดงที่ตำแหน่งศัตรูแต่ละตัวที่โดนสกิลหมู่ 5 ดาว · ขนาดและออฟเซ็ตปรับได้ตามปกติ':event==='dash'?notes.dash:mode==='beam'?'ลำแสงยืดตามแนวโจมตีจริงอัตโนมัติ · ไม่ต้องสร้างภาพยาวเท่าสนาม':mode==='field'?'ภาพยืดตามพื้นที่สนามโดยอัตโนมัติ':notes[event]||'แสดงเมื่อกลไกนี้ทำงานจริงในสนาม';
+ $('eventHint').textContent=isSystem()?(isPersistent()?'ติดตามตัวละครจนสถานะหมด · เวลาแสดงอิงสถานะจริง ไม่ใช้ Delay / Airtime':'แสดงครั้งเดียวเมื่อเหตุการณ์เกิดจริง · แยกจาก VFX ฮีโร่'):hero.id==='valle'&&event==='area'?'แสดงที่ตำแหน่งศัตรูแต่ละตัวที่โดนสกิลหมู่ 5 ดาว · ขนาดและออฟเซ็ตปรับได้ตามปกติ':event==='dash'?notes.dash:mode==='beam'?'ลำแสงยืดตามแนวโจมตีจริงอัตโนมัติ · ไม่ต้องสร้างภาพยาวเท่าสนาม':mode==='field'?'ภาพยืดตามพื้นที่สนามโดยอัตโนมัติ':notes[event]||'แสดงเมื่อกลไกนี้ทำงานจริงในสนาม';
  $('beamSettings').hidden=mode!=='beam';$('pointSettings').hidden=mode==='beam';$('slotMode').textContent=mode==='beam'?'BEAM · ยืดตามแนวยิง':mode==='field'?'FIELD · พื้นที่สนาม':'POINT · จุดแสดงผล';
+ $('delayMs').disabled=$('airtimeMs').disabled=isPersistent();
  $('opacity').value=spec?.opacity??100;
  $('flipX').checked=spec?.flipX===true;$('flipY').checked=spec?.flipY===true;
+ if(isSystem()&&!spec){for(const [key,val] of Object.entries({size:105,ms:800,cols:1,rows:1,frames:1,row:0,col:0,scaleX:1,scaleY:1,rotation:0,spin:0,offsetX:0,offsetY:0,hue:0,saturation:100,brightness:100,delayMs:0,airtimeMs:0}))$(key).value=val;$('colorize').checked=false;$('loopFrames').checked=isPersistent();}
  if(spec){for(const key of ['scaleX','scaleY','rotation','spin','thickness','orientation','delayMs','airtimeMs','offsetX','offsetY'])$(key).value=spec[key];$('loopFrames').checked=spec.loopFrames;for(const key of ['hue','saturation','brightness'])$(key).value=spec[key];$('colorize').checked=spec.colorize;if(!dataURL)for(const key of ['size','ms','cols','rows','frames','row','col'])$(key).value=spec[key]}
  invalidate();play();
 }
@@ -69,7 +74,7 @@ function settings(src){
 }
 function currentSource(){return dataURL||currentSpec()?.src||''}
 function validDraft(){return !!(currentSource()&&!busy)}
-function sync(){let v=validDraft();for(const id of ['trialBtn','exportBtn'])$(id).disabled=!v;$('publishBtn').disabled=busy||!v||!$('token').value.trim();$('publishModelBtn').disabled=busy||!$('token').value.trim();}
+function sync(){let v=validDraft();for(const id of ['trialBtn','exportBtn'])$(id).disabled=!v||(id==='trialBtn'&&isSystem());$('publishBtn').disabled=busy||!v||!$('token').value.trim();$('publishModelBtn').disabled=isSystem()||busy||!$('token').value.trim();}
 function invalidate(){if(!$('trialPanel').hidden)closeTrial();sync()}
 function updateDyeReadout(){for(const [id,suffix] of [['hue','°'],['saturation','%'],['brightness','%'],['opacity','%']])$(id+'Value').textContent=$(id).value+suffix;}
 function play(){
@@ -80,7 +85,7 @@ function play(){
   const attached=$('event').value==='susanoo';node.parentElement.classList.toggle('susanoo-preview',attached);
   const current=currentSpec();
   const spec=dataURL?settings(dataURL):current?settings(current.src):null;
-  if(!spec)return;
+  if(!spec){node.replaceChildren();status('previewStatus','ยังไม่มีภาพในช่องนี้ · เลือกไฟล์เพื่อเริ่มปรับ');return;}
   const stage=node.parentElement,area={width:stage.clientWidth,height:stage.clientHeight},beam=spec.mode==='beam',from=beam?{x:20,y:76}:{x:50,y:50},target={x:72,y:30};
   const h=H[$('hero').value],to=beam?(h.effect==='pierce'&&$('event').value==='skillProjectile'?V.rayEnd(from,target):target):null;
   $('previewTarget').hidden=!beam;$('previewUnit').classList.toggle('beam-preview',beam);
@@ -174,7 +179,7 @@ function renderModelScales(remember=true){
  $('previewUnit').style.scale=(m.idleFlipX?-m.idle:m.idle)+' '+(m.idleFlipY?-m.idle:m.idle);
 }
 function draft(){if(!validDraft())throw Error('เลือกภาพก่อน');return {hero:$('hero').value,costume:selectedCostume(),event:$('event').value,spec:settings(currentSource()),model:modelValues()}}
-function openTrial(modelOnly=false){try{const d=modelOnly?{hero:$('hero').value,costume:selectedCostume(),model:modelValues()}:draft();sessionStorage.setItem(draftKey,JSON.stringify(d));$('trialPanel').hidden=false;$('trialFrame').src='./index.html?studioTrial='+encodeURIComponent(d.hero)+'&studioCostume='+encodeURIComponent(d.costume)+'&v=0.20.106';$('trialPanel').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){status('previewStatus',e.message,true)}}
+function openTrial(modelOnly=false){if(isSystem())return;try{const d=modelOnly?{hero:$('hero').value,costume:selectedCostume(),model:modelValues()}:draft();sessionStorage.setItem(draftKey,JSON.stringify(d));$('trialPanel').hidden=false;$('trialFrame').src='./index.html?studioTrial='+encodeURIComponent(d.hero)+'&studioCostume='+encodeURIComponent(d.costume)+'&v=0.20.106';$('trialPanel').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){status('previewStatus',e.message,true)}}
 function closeTrial(){$('trialFrame').src='about:blank';$('trialPanel').hidden=true;try{sessionStorage.removeItem(draftKey)}catch(_){}}
 function exportDraft(){try{const d=draft(),url=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='vfx-'+d.hero+'-'+(d.costume?d.costume+'-':'')+d.event+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){status('publishStatus',e.message,true)}}
 async function api(token,path,method='GET',body){
@@ -182,6 +187,7 @@ async function api(token,path,method='GET',body){
  const data=await r.json();if(!r.ok)throw Error('GitHub HTTP '+r.status+(r.status===401?' — token ไม่ถูกต้องหรือหมดอายุ':r.status===403?' — ตรวจสิทธิ์ Contents: Read and write':r.status===422?' — branch อาจมีการอัปเดตพร้อมกัน ให้ลองใหม่':''));return data;
 }
 async function publishModel(){
+ if(isSystem())return;
  if(busy)return;let token=$('token').value.trim();if(!token)return;
  const id=$('hero').value,costume=selectedCostume(),model=modelValues();
  if(!confirm('เผยแพร่ขนาด '+H[id].name+' / '+(costumeDef()?.name||'ชุดดั้งเดิม')+' · Idle '+Math.round(model.idle*100)+'% / Attack '+Math.round(model.attack*100)+'% ?'))return;
@@ -246,7 +252,7 @@ $('resetDye').onclick=()=>{$('hue').value=0;$('saturation').value=100;$('brightn
 $('resetFlip').onclick=()=>{$('flipX').checked=false;$('flipY').checked=false;invalidate();play()};
 $('resetOffset').onclick=()=>{$('offsetX').value=0;$('offsetY').value=0;invalidate();play()};
 $('playBtn').onclick=play;$('trialBtn').onclick=()=>openTrial(false);$('modelTrial').onclick=()=>openTrial(true);$('closeTrial').onclick=closeTrial;$('exportBtn').onclick=exportDraft;$('token').oninput=sync;$('forgetToken').onclick=()=>{$('token').value='';sync()};$('publishBtn').onclick=publish;$('publishModelBtn').onclick=publishModel;
-$('modelReference').replaceChildren(...Object.values(H).map(h=>new Option(h.rarity+' · '+h.name,h.id)));$('modelReference').value=H.kirito?'kirito':Object.keys(H)[0];$('modelReference').onchange=()=>loadModelReference(true);$('modelRefCostume').onchange=()=>loadModelReference();for(const id of ['modelIdleScale','modelAttackScale'])$(id).oninput=()=>renderModelScales();for(const id of ['modelIdleFlipX','modelIdleFlipY','modelAttackFlipX','modelAttackFlipY'])$(id).onchange=()=>{renderModelScales();invalidate()};$('modelReset').onclick=()=>{$('modelIdleScale').value=100;$('modelAttackScale').value=100;for(const id of ['modelIdleFlipX','modelIdleFlipY','modelAttackFlipX','modelAttackFlipY'])$(id).checked=false;renderModelScales();invalidate()};
+$('modelReference').replaceChildren(...Object.values(H).filter(h=>h.id!=='system').map(h=>new Option(h.rarity+' · '+h.name,h.id)));$('modelReference').value=H.kirito?'kirito':Object.keys(H)[0];$('modelReference').onchange=()=>loadModelReference(true);$('modelRefCostume').onchange=()=>loadModelReference();for(const id of ['modelIdleScale','modelAttackScale'])$(id).oninput=()=>renderModelScales();for(const id of ['modelIdleFlipX','modelIdleFlipY','modelAttackFlipX','modelAttackFlipY'])$(id).onchange=()=>{renderModelScales();invalidate()};$('modelReset').onclick=()=>{$('modelIdleScale').value=100;$('modelAttackScale').value=100;for(const id of ['modelIdleFlipX','modelIdleFlipY','modelAttackFlipX','modelAttackFlipY'])$(id).checked=false;renderModelScales();invalidate()};
 window.addEventListener('pagehide',()=>{try{sessionStorage.removeItem(draftKey)}catch(_){}});
-V.loadPublished().then(()=>{if(!file)selectEvent();loadModelEditor();loadModelReference()});selectHero();loadModelReference(true);sync();
+V.loadPublished().then(()=>{if(!file)selectEvent();if(!isSystem())loadModelEditor();loadModelReference()});selectHero();loadModelReference(true);sync();
 })();
