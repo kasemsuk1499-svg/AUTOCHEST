@@ -8,10 +8,10 @@ window.AUTOCHEST_CHARACTERS.registerHero({
  support:{healTargets:0,healHp:0,critUp:.15,critDamageUp:.30,duration:6,damageAll:0,damageDown:0,damageDownSeconds:0},
  passive:{name:'Ocean of Life — สายธารแห่งชีวิต',enemyDeathHeal:.08},
  starUpgrades:[
-  {star:2,label:'CRIT +20 จุด% · CRIT DMG +40 จุด% · ฮีลเมื่อศัตรูตาย 10% HP สูงสุด',patch:{support:{critUp:.20,critDamageUp:.40},passive:{enemyDeathHeal:.10}}},
-  {star:3,label:'CRIT +25 จุด% · CRIT DMG +50 จุด% · ฮีลเมื่อศัตรูตาย 12% HP สูงสุด',patch:{support:{critUp:.25,critDamageUp:.50},passive:{enemyDeathHeal:.12}}},
-  {star:4,label:'CRIT +30 จุด% · CRIT DMG +60 จุด% · ฮีลเมื่อศัตรูตาย 15% HP สูงสุด',patch:{support:{critUp:.30,critDamageUp:.60},passive:{enemyDeathHeal:.15}}},
-  {star:5,label:'CRIT +35 จุด% · CRIT DMG +70 จุด% · ฮีล 20% · เวทหมู่ 180% MATK · ลดดาเมจศัตรู 50% 3 วิ',patch:{skillPower:1.8,support:{critUp:.35,critDamageUp:.70,damageAll:1,damageDown:.50,damageDownSeconds:3},passive:{enemyDeathHeal:.20}}}
+  {star:2,label:'ฮีลจากศัตรูตายส่วนเกิน 50% กลายเป็นโล่ · สะสมได้ไม่เกิน 20% HP สูงสุด',patch:{passive:{deathOverhealShield:.50,deathShieldCap:.20}}},
+  {star:3,label:'เมื่อเริ่มเวฟหรือบอส มอบบัฟคริทั้งทีมทันที',patch:{passive:{openingCritBuff:1}}},
+  {star:4,label:'เมื่อศัตรูตาย สมาชิกที่ยังมีชีวิตสะสมโจมตีก่อนใช้สกิล +1 · ไม่ข้ามคูลดาวน์',patch:{passive:{deathSkillCharge:1}}},
+  {star:5,label:'เวทหมู่ทั่วสนาม 180% MATK · ศัตรูที่โดนสร้างดาเมจลดลง 50% 3 วิ',patch:{skillPower:1.8,support:{damageAll:1,damageDown:.50,damageDownSeconds:3}}}
  ],
  col:'#b9eaff',e:'🐋',portrait:'./assets/heroes/valle/art.png',
  images:{art:'./assets/heroes/valle/art.png',idle:'./assets/heroes/valle/idle.png',attack:'./assets/heroes/valle/attack.png'},
