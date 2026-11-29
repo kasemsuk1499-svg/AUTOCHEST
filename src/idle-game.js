@@ -607,9 +607,9 @@ function renderSynergies(){
   return '<div class="synergy-row '+(t.active?'synergy-active':'')+'"><div class="synergy-line"><strong>'+t.icon+' '+escapeText(t.name)+'</strong><b>'+t.members.length+'/'+target+(t.active?' ✓':'')+'</b></div>'+
    '<div class="synergy-effect">'+(t.active?escapeText(synergyEffect(t.active)):'ยังไม่ทำงาน')+'</div>'+
    (t.rows?'<div class="synergy-row-rule">♟ '+synergyRowLabel(t)+' · '+(t.active?'รับโบนัส '+t.recipients.length+'/'+t.members.length+' ตัว':'นับสมาชิกทุกแถว')+'</div>':'')+
-   '<div class="synergy-tier-line">'+t.tiers.map(x=>'<span class="'+(t.active?.count===x.count?'reached':'')+'">'+x.count+' ตัว · '+escapeText(synergyEffect(x))+'</span>').join('')+'</div>'+
+   '<div class="synergy-tier-line">'+t.tiers.map(x=>'<span class="'+(t.active?.count===x.count?'reached':x.count>t.available.length?'unavailable':'')+'">'+x.count+' ตัว · '+escapeText(synergyEffect(x))+(x.count>t.available.length?' · รอฮีโร่เพิ่ม':'')+'</span>').join('')+'</div>'+
    '<div class="synergy-members">'+t.available.map(id=>{const deployed=t.members.includes(id),eligible=t.eligible.includes(id),receives=t.recipients.includes(id);return '<span class="'+(deployed?'deployed ':'')+(receives?'receives ':'')+(deployed&&!eligible?'wrong-row':'')+'" title="'+escapeText(HEROES[id].name+(deployed&&t.rows?' · แถว'+formationRowName(state.placements?.[id]?.row)+' · '+(!eligible?'ผิดแถว ไม่รับโบนัส':receives?'ได้รับโบนัส':'รอเปิดแท็ก'):''))+'"><img loading="lazy" src="'+heroImages(id).art+'" alt="'+escapeText(HEROES[id].name)+'"></span>'}).join('')+'</div>'+
-   (t.next?'<small>ขาดอีก '+(t.next.count-t.members.length)+' ตัวสำหรับขั้นถัดไป</small>':'<small>ครบขั้นสูงสุด</small>')+'</div>';
+   (t.next?'<small>'+(t.next.count>t.available.length?'ยังไม่สามารถเปิดขั้นถัดไปได้ · มีฮีโร่ในเกม '+t.available.length+'/'+t.next.count+' ตัว':'ขาดอีก '+(t.next.count-t.members.length)+' ตัวสำหรับขั้นถัดไป')+'</small>':'<small>ครบขั้นสูงสุด</small>')+'</div>';
  }).join('');
 }
 function renderTeam(){
