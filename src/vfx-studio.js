@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),V=window.AUTOCHEST_VFX,roster=window.AUTOCHEST_CHARACTERS.HEROES,previewImages=roster.kirito?.images||Object.values(roster)[0].images,H={system:{...V.systemHero,images:previewImages},...Object.fromEntries(Object.entries(V.scopeHeroes).map(([k,h])=>[k,{...h,images:previewImages}])),...roster};
 const repo='kasemsuk1499-svg/AUTOCHEST',base='https://api.github.com/repos/'+repo,manifestPath='assets/effects/published.json',draftKey='AUTOCHEST_VFX_DRAFT';
-const labels={sharingan:'เนตรวงแหวน · สะสมสแต็ก',tsukuyomi:'อ่านจันทรา · Tsukuyomi',susanoo:'ซูซาโนะโอะ · ติดหลังอิทาจิ',totsuka:'ดาบโทสึกะ · ฟันโดน',totsukaSeal:'ผนึกวิญญาณ · ห้ามคืนชีพ',rasengan:'กระสุนวงจักร · Rasengan',dash:'แดช · เส้นทางวาร์ป',dodge:'หลบหลีก · เมื่อหลบสำเร็จ',freeze:'แช่แข็ง · เมื่อคำสาปครบ',dot:'คำสาป · ดาเมจต่อเนื่อง',hit:'โจมตีปกติ · ตอนโดน',skillHit:'สกิล · ตอนโดน',projectile:'กระสุนปกติ',skillProjectile:'กระสุนสกิล',area:'กระแทกวงกว้าง',heal:'ฟื้นฟู HP',buff:'บัฟทีม',debuff:'ดีบัฟศัตรู',shield:'โล่',revive:'คืนชีพ',cloak:'พรางตัว',cast:'วงเวทขณะร่าย',aftermath:'ควันหลังระเบิด',cleave:'ฟันหมู่ปกติ',groundFire:'ทางไฟ · พื้นสนาม'};
+const labels={execute:'เนตรพิพากษา · สังหารทันที',sharingan:'เนตรวงแหวน · สะสมสแต็ก',tsukuyomi:'อ่านจันทรา · Tsukuyomi',susanoo:'ซูซาโนะโอะ · ติดหลังอิทาจิ',totsuka:'ดาบโทสึกะ · ฟันโดน',totsukaSeal:'ผนึกวิญญาณ · ห้ามคืนชีพ',rasengan:'กระสุนวงจักร · Rasengan',dash:'แดช · เส้นทางวาร์ป',dodge:'หลบหลีก · เมื่อหลบสำเร็จ',freeze:'แช่แข็ง · เมื่อคำสาปครบ',dot:'คำสาป · ดาเมจต่อเนื่อง',hit:'โจมตีปกติ · ตอนโดน',skillHit:'สกิล · ตอนโดน',projectile:'กระสุนปกติ',skillProjectile:'กระสุนสกิล',area:'กระแทกวงกว้าง',heal:'ฟื้นฟู HP',buff:'บัฟทีม',debuff:'ดีบัฟศัตรู',shield:'โล่',revive:'คืนชีพ',cloak:'พรางตัว',cast:'วงเวทขณะร่าย',aftermath:'ควันหลังระเบิด',cleave:'ฟันหมู่ปกติ',groundFire:'ทางไฟ · พื้นสนาม'};
 Object.assign(labels,V.systemStatuses,V.systemEvents,V.scopeCatalog('tag'),V.scopeCatalog('blessing'));
 const isSystem=()=>!Object.hasOwn(roster,$('hero').value),isPersistent=()=>$('hero').value==='system'&&Object.hasOwn(V.systemStatuses,$('event').value);
 let file=null,dataURL='',ext='',busy=false,sequence=0,sheet=null,pick='start',loop=false,loopTimer=0;
@@ -34,7 +34,8 @@ function eventsFor(h){
  if(h.effect==='shield'||h.guard||h.starUpgrades?.some(step=>step.patch?.passive?.deathOverhealShield))events.push('shield');
  if(h.passive?.reviveHp||h.passive?.aquaReviveHp||h.support?.reviveHp)events.push('revive');
  if((h.passive?.skillImmortalSeconds||h.passive?.skillSpeedUp||h.passive?.berserkThreshold)&&!events.includes('buff'))events.push('buff');
- if(h.effect==='cloakshot')events.push('cloak');
+ if(h.effect==='cloakshot'||h.passive?.openingCloakSeconds)events.push('cloak');
+ if(h.passive?.judgmentThreshold)events.push('execute','buff');
  return [...new Set(events)];
 }
 const selectedCostume=()=>$('costume').value;
