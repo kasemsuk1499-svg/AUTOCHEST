@@ -265,7 +265,8 @@
  // Skill cadence is separate from normal attack speed and VFX timing.
  // No universal skill cooldown; attack charge and each skill's own cast/rest govern cadence.
  const SKILL_MIN_INTERVAL=0;
- const skillAttackCount=hero=>Math.max(1,Math.max(1,Math.floor(number(hero?.triggerEvery,4)))+3-(hero?.blessingCharge||0));
+ // Compensate for removing the universal cooldown with two more charge actions.
+ const skillAttackCount=hero=>Math.max(1,Math.max(1,Math.floor(number(hero?.triggerEvery,4)))+5-(hero?.blessingCharge||0));
  const openingSkillStacks=hero=>hero?.effect==='dash'&&hero.passive?.openingDash?skillAttackCount(hero):0;
  const explosionCastSeconds=hero=>Math.max(1,number(hero?.castSeconds,5))+1;
  const explosionRestSeconds=rest=>Math.max(0,number(rest,2))+2;
