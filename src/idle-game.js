@@ -1019,7 +1019,6 @@ function skillDescription(t,enemy=false){
    break;
   default:lines.push('ทุก '+n+' การโจมตี: ใช้สกิลตามข้อมูลฮีโร่');
  }
- if(t.effect!=='explosion')lines.push('ไม่มีคูลดาวน์ขั้นต่ำร่วม · ใช้สกิลเมื่อสะสมครบตามจังหวะโจมตี โดยยังคงเวลาร่ายและเงื่อนไขเฉพาะสกิล');
  if(t.passive?.judgmentThreshold)lines.push('เนตรพิพากษา: การโจมตีปกติและสกิลทะลุอมตะ แต่โล่รับดาเมจปกติได้ · หลังคำนวณดาเมจ หาก HP เหลือไม่เกิน '+Math.round(t.passive.judgmentThreshold*100)+'% (บอส '+Math.round(t.passive.judgmentBossThreshold*100)+'%) สังหารทันทีไม่สนโล่/อมตะ · ไม่ผนึกการคืนชีพ');
  if(t.passive?.openingCloakSeconds)lines.push('เงาปีกสวรรค์: เริ่มเวฟ/บอสพรางตัว '+t.passive.openingCloakSeconds+' วิ ครั้งเดียว · ศัตรูเลือกเป็นเป้าใหม่ไม่ได้ · ลดดาเมจ '+Math.round(t.passive.cloakReduction*100)+'% ขณะพรางตัว · หากไม่มีเพื่อนที่ยังเลือกเป็นเป้าได้ พรางตัวและลดดาเมจสิ้นสุดทันที ไม่พรางซ้ำ · ยิงและเดินได้');
  if(t.passive?.killSkillCharge)lines.push('เมื่อสังหารจนตายจริง สะสมสกิล +'+t.passive.killSkillCharge+' (ไม่เกินจำนวนที่ต้องใช้)');
@@ -1072,7 +1071,7 @@ function openSkill(id,source='hero',unit=null){
   ['โอกาสคริ',Math.round((active?active.crit:stat.crit)*100)+'%'],
   ['ความแรงคริ','×'+Number(enemy?(active?.critDamage||h.critDamage||1.5):stat.critDamage).toFixed(2)],
   ...(!enemy&&stat.dotDamage>0&&(h.passive?.dotPower||h.fireTrail)?[['โบนัส DOT','+'+Math.round(stat.dotDamage*100)+'%']]:[]),
-  ['ความถี่สกิล',h.effect==='explosion'?'ร่าย '+CORE.explosionCastSeconds(h)+' วินาที':'ทุก '+CORE.skillAttackCount(h)+' ครั้ง · ไม่มีคูลดาวน์ขั้นต่ำ']
+  ['ความถี่สกิล',h.effect==='explosion'?'ร่าย '+CORE.explosionCastSeconds(h)+' วินาที':'ทุก '+CORE.skillAttackCount(h)+' ครั้ง']
  ];
  const label=enemy?(active?.boss?'👑 บอสประจำชั้น · '+'★'.repeat(stars):'👹 ฮีโร่เงาศัตรู · '+'★'.repeat(stars))+' · Lv.'+(active?.level||1)+' · ด่าน '+(dungeon?.stage||battleStage()):progress?
   '⭐ Lv.'+progress.level+' · '+progress.stars+' ดาว':'🔒 ยังไม่อัญเชิญ · ค่าสถานะพื้นฐาน';
