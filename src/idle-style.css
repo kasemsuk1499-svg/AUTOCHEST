@@ -47,8 +47,7 @@ footer{margin:20px 0 0;display:flex;justify-content:space-between;color:#789db8;
 .fighter.enemy-unit .enemy-hp i{background:linear-gradient(90deg,#f67797,#ffc180)}
 .fighter.boss-unit{width:156px;height:202px;filter:drop-shadow(0 8px 18px #dd65ba88)}
 .fighter.boss-unit img{filter:drop-shadow(0 5px 10px #df6aa988)}
-.fighter.boss-unit::before{content:'';position:absolute;inset:9% 9% 18%;border-radius:50%;
- background:radial-gradient(circle,#ffeab922,#d45cb61d 50%,transparent 67%);animation:enemy-aura 2.4s ease-in-out infinite}
+/* Boss aura is now an optional SYSTEM VFX status. */
 .fighter.cloaked{opacity:.24!important}
 .fighter.walking img{animation:hero-running .23s ease-in-out infinite alternate;transform-origin:50% 100%}
 .fighter.enemy-unit.walking img{animation:enemy-running .25s ease-in-out infinite alternate}
@@ -379,7 +378,7 @@ footer{margin:20px 0 0;display:flex;justify-content:space-between;color:#789db8;
 .tft-bullet.piercing-bullet{width:38px;height:7px;border-radius:60% 90% 90% 60%;background:linear-gradient(90deg,transparent,#9ef8ee 55%,#fff);transform:translate(-50%,-50%) rotate(var(--shot-angle));box-shadow:0 0 12px #82d0c7,0 0 22px #b0fff0;}
 
 /* Defensive guard state and taunt marker. */
-.fighter.guard-shield::before{content:'';position:absolute;inset:3% 6% 16%;border:2px solid #88d9ffb0;border-radius:48%;box-shadow:0 0 10px #70caff80,inset 0 0 12px #70caff30;pointer-events:none}
+/* Shield aura is optional SYSTEM VFX; shield grant/hit art remains character-owned. */
 .fighter.taunting .mini-stars{color:#ffdb92;background:#674720e8;border:1px solid #ffce78;border-radius:8px;padding:2px 5px}
 .fighter.taunting .mini-stars::after{content:' · ยั่วยุ';color:#fff0ba}
 
@@ -644,7 +643,7 @@ body.studio-trial-mode #trialModal .modal-overlay,body.studio-trial-mode #trialC
 body.studio-trial-mode .trial-dialog{max-height:98dvh;box-shadow:none}
 
 /* Megumin charge and exhaustion. Image VFX remain configurable in Studio. */
-.fighter.explosion-casting::after{content:'';position:absolute;inset:-25%;border:2px dashed #ffb25e;border-radius:50%;box-shadow:0 0 24px #ff552faa,inset 0 0 14px #ff7c4955;pointer-events:none;animation:megumin-charge 2s linear infinite}
+/* Casting aura is optional SYSTEM VFX. Keep cast label and hero cast art. */
 .fighter.explosion-casting .fighter-name::after{content:' · ร่ายเวท';color:#ffb55d}
 .fighter.explosion-exhausted img{transform:rotate(-80deg) scale(.78)!important;opacity:.7;animation:none!important}
 .fighter.explosion-exhausted .fighter-name::after{content:' · หมดแรง';color:#ffbc7e}
