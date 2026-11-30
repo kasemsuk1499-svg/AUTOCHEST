@@ -860,7 +860,7 @@ function blessingHtml(id){
   '<p class="blessing-note">ต่อครั้ง 🪙 '+fmt(cost.gold)+' · EXP '+fmt(cost.exp)+'</p><p class="blessing-note" data-blessing-bonus>ทีมฟาร์ม: Gold +'+Math.round(bonus.gold*100)+'% · EXP +'+Math.round(bonus.exp*100)+'%</p>'+
   blessingSearchHtml(id,cfg,can)+
   '<details class="blessing-guide" id="blessingGuide"'+(blessingGuideExpanded?' open':'')+'><summary>ⓘ คู่มือพรทั้งหมด · '+Object.keys(CORE.BLESSINGS).length+' พร</summary>'+
-  '<p class="blessing-note">สุ่มระดับก่อน แล้วสุ่มพรในระดับนั้นเท่า ๆ กัน · ไม่มีการันตี · หลบหลีกสูงสุด 75% · ลดการโจมตีสะสมไม่ลดคูลดาวน์ 5 วินาที · พร Gold/EXP นับสมาชิกลงสนาม ณ เริ่มเวฟฟาร์ม แม้ตายระหว่างเวฟ · ไม่รวมบอส ดันเจี้ยน หรือออฟไลน์</p>'+
+  '<p class="blessing-note">สุ่มระดับก่อน แล้วสุ่มพรในระดับนั้นเท่า ๆ กัน · ไม่มีการันตี · หลบหลีกสูงสุด 75% · ลดการโจมตีสะสมช่วยให้ใช้สกิลเร็วขึ้นตามจังหวะโจมตีจริง · ไม่มีคูลดาวน์ขั้นต่ำร่วม · พร Gold/EXP นับสมาชิกลงสนาม ณ เริ่มเวฟฟาร์ม แม้ตายระหว่างเวฟ · ไม่รวมบอส ดันเจี้ยน หรือออฟไลน์</p>'+
   Object.entries(CORE.BLESSING_ODDS).map(([rarity,odds])=>'<section class="blessing-guide-group '+rarity+'"><h4>'+rarity.toUpperCase()+' · '+odds+'% <small>('+odds/10+'% ต่อพร)</small></h4>'+Object.values(CORE.BLESSINGS).filter(b=>b.rarity===rarity).map(b=>'<div><b>'+escapeText(b.name)+'</b><span>'+escapeText(b.description)+'</span></div>').join('')+'</section>').join('')+'</details></div></details>';
 }
 function renderSelected(){
@@ -965,15 +965,15 @@ function skillDescription(t,enemy=false){
    if(t.passive.dotFreezeSeconds)lines.push('เมื่อ DOT ครั้งสุดท้ายโดนเป้าหมายที่ยังมีชีวิต: แช่แข็ง '+t.passive.dotFreezeSeconds+' วินาที หยุดเดิน โจมตี และพักเวลาร่ายสกิล · ไม่ทะลุอมตะ');
    break;
   case 'totsuka':
-   lines.push('ทุก '+n+' การโจมตี: เรียกซูซาโนะโอะ ฟันศัตรูรอบเป้าหมายรัศมี 180 px (ประมาณ 2 ช่อง) สูงสุด '+t.passive.totsukaTargets+' ตัว · ร่าย 0.5 วิ ฟันที่วินาที 1.25 และ 1.75 · ฮิตละ '+Math.round(t.skillPower*50)+'% PATK (รวม '+Math.round(t.skillPower*100)+'%) · ยึดพื้นที่เป้าหมายตอนเริ่มร่าย · คูลดาวน์ขั้นต่ำ '+CORE.SKILL_MIN_INTERVAL+' วิ · ไม่ทะลุโล่ตามปกติ');
+   lines.push('ทุก '+n+' การโจมตี: เรียกซูซาโนะโอะ ฟันศัตรูรอบเป้าหมายรัศมี 180 px (ประมาณ 2 ช่อง) สูงสุด '+t.passive.totsukaTargets+' ตัว · ร่าย 0.5 วิ ฟันที่วินาที 1.25 และ 1.75 · ฮิตละ '+Math.round(t.skillPower*50)+'% PATK (รวม '+Math.round(t.skillPower*100)+'%) · ยึดพื้นที่เป้าหมายตอนเริ่มร่าย · ไม่ทะลุโล่ตามปกติ');
    lines.push(t.passive.totsukaSeal?'★ 5 ดาว: ศัตรูที่ HP เหลือ 0 จากดาบโทสึกะถูกผนึกวิญญาณ ห้ามคืนชีพด้วยตนเอง เพื่อน หรือพรตลอดเวฟ/บอสนี้ · ไม่ทะลุอมตะหรือขัดพรอมตะที่ป้องกันความตาย':'ปลด 5 ดาว: ดาบโทสึกะสังหารแล้วผนึกการคืนชีพ');
    break;
   case 'slash':
    lines.push('ทุก '+n+' การโจมตี: โจมตีเป้าหมายเดียว '+Math.round((t.skillPower||2)*100)+'% ATK'+(t.skillGuaranteedCrit?' · ติดคริติคอลแน่นอน':' พร้อมเอฟเฟกต์วงพลัง'));
    break;
   case 'dash':
-   lines.push('กระสุนวงจักร (Rasengan): เมื่อสะสมครบ '+n+' การโจมตีและคูลดาวน์พร้อม จะวาร์ปไปด้านหลังเหยื่อที่ล็อกไว้แล้วโจมตี '+Math.round(t.skillPower*100)+'% PATK · ใช้ได้จากทุกระยะ · ไม่ทะลุโล่ตามปกติ · คูลดาวน์ขั้นต่ำ '+CORE.SKILL_MIN_INTERVAL+' วินาที');
-   if(t.passive?.openingDash)lines.push('★ 3 ดาวขึ้นไป: เริ่มทุกเวฟ/บอสด้วยสแต็กกระสุนวงจักรเต็ม จึงพุ่งล็อกและใช้กระสุนวงจักรทันทีในการโจมตีเปิดฉาก · ครั้งต่อไปใช้สแต็กและคูลดาวน์ปกติ');
+   lines.push('กระสุนวงจักร (Rasengan): เมื่อสะสมครบ '+n+' การโจมตี จะวาร์ปไปด้านหลังเหยื่อที่ล็อกไว้แล้วโจมตี '+Math.round(t.skillPower*100)+'% PATK · ใช้ได้จากทุกระยะ · ไม่ทะลุโล่ตามปกติ');
+   if(t.passive?.openingDash)lines.push('★ 3 ดาวขึ้นไป: เริ่มทุกเวฟ/บอสด้วยสแต็กกระสุนวงจักรเต็ม จึงพุ่งล็อกและใช้กระสุนวงจักรทันทีในการโจมตีเปิดฉาก · ครั้งต่อไปใช้จำนวนสะสมตามปกติ');
    break;
   case 'blink':
    lines.push('ทุก '+n+' การโจมตี: เคลื่อนฉับไวเข้าหาเป้าหมาย ฟัน 200% ATK และตามด้วยโจมตีอีก 50% ATK');
@@ -1016,7 +1016,7 @@ function skillDescription(t,enemy=false){
    break;
   default:lines.push('ทุก '+n+' การโจมตี: ใช้สกิลตามข้อมูลฮีโร่');
  }
- if(t.effect!=='explosion')lines.push('สกิลมีช่วงเว้นอย่างน้อย '+CORE.SKILL_MIN_INTERVAL+' วินาทีหลังใช้ครั้งก่อน · หากโจมตีครบแล้วจะเก็บความพร้อมไว้จนใช้ได้');
+ if(t.effect!=='explosion')lines.push('ไม่มีคูลดาวน์ขั้นต่ำร่วม · ใช้สกิลเมื่อสะสมครบตามจังหวะโจมตี โดยยังคงเวลาร่ายและเงื่อนไขเฉพาะสกิล');
  if(t.cleave)lines.push('โจมตีปกติ: ฟันศัตรูอื่นรอบเป้าหมายในรัศมี '+t.cleave.radius+' px คนละ '+Math.round(t.cleave.power*100)+'% ATK');
  if(t.passive?.bonusVsHealDown)lines.push('พาสซีฟ — '+t.passive.name+': ดาเมจต่อศัตรูที่ติดลดฟื้นฟู +'+Math.round(t.passive.bonusVsHealDown*100)+'% · คิดจากสถานะที่มีอยู่ก่อนฮิตนั้น');
  if(t.passive?.skillSpeedUp)lines.push('หลังใช้สกิล: ความเร็วโจมตี +'+Math.round(t.passive.skillSpeedUp*100)+'% นาน '+t.passive.skillSpeedSeconds+' วินาที');
@@ -1026,7 +1026,7 @@ function skillDescription(t,enemy=false){
  if(t.passive?.enemyDeathHeal)lines.push('พาสซีฟ — '+t.passive.name+': เมื่อศัตรูตาย ไม่ว่าใครสังหาร รวมถึงการตายก่อนคืนชีพ ฟื้น HP ให้สมาชิกที่ยังมีชีวิตทั้งหมด คนละ '+Math.round(t.passive.enemyDeathHeal*100)+'% ของ HP สูงสุด · รับผลโบนัสฮีลและลดฟื้นฟูตามปกติ');
  if(t.passive?.deathOverhealShield)lines.push('2★: ฮีลจากศัตรูตายส่วนเกิน '+Math.round(t.passive.deathOverhealShield*100)+'% กลายเป็นโล่ · เพิ่มได้จนโล่รวมถึง '+Math.round(t.passive.deathShieldCap*100)+'% HP สูงสุด · ไม่ลดโล่เดิม');
  if(t.passive?.openingCritBuff)lines.push('3★: เมื่อเริ่มเวฟหรือบอส มอบบัฟคริทั้งทีมทันที');
- if(t.passive?.deathSkillCharge)lines.push('4★: เมื่อศัตรูตาย สะสมโจมตีก่อนใช้สกิล +1 ให้สมาชิกที่ยังมีชีวิต · ไม่ข้ามคูลดาวน์ · ไม่เร่ง Explosion');
+ if(t.passive?.deathSkillCharge)lines.push('4★: เมื่อศัตรูตาย สะสมโจมตีก่อนใช้สกิล +1 ให้สมาชิกที่ยังมีชีวิต · ไม่ข้ามเวลาร่ายหรือเงื่อนไขเฉพาะสกิล · ไม่เร่ง Explosion');
  if(t.passive?.healOnAttack)lines.push('พาสซีฟ — '+t.passive.name+': เมื่อโจมตีปกติ ฟื้น HP ให้สมาชิกที่บาดเจ็บหนักที่สุด (ตามเปอร์เซ็นต์ HP) เท่ากับ '+Math.round(t.passive.healOnAttack*100)+'% ของ ATK พื้นฐานในการต่อสู้ของตนเอง');
  if(t.passive?.approachDash){
   lines.push('พาสซีฟ — ประกายแสงสีเหลือง (ปลดตั้งแต่ 1★): เมื่อเริ่มต่อสู้ พุ่งไปหลังศัตรูสายยิงไกลที่อยู่ไกลที่สุด (หากไม่มี เลือกศัตรูที่ไกลที่สุด) แล้วล็อกโจมตีเหยื่อเดิมจนตายจริง · การพุ่งจากพาสซีฟไม่สร้างดาเมจ ไม่ใช้สแต็กหรือคูลดาวน์ · ไม่เปลี่ยนตามระยะหรือยั่วยุ · รอเหยื่อที่พรางตัวจนปรากฏตัว');
@@ -1066,7 +1066,7 @@ function openSkill(id,source='hero',unit=null){
   ['โอกาสคริ',Math.round((active?active.crit:stat.crit)*100)+'%'],
   ['ความแรงคริ','×'+Number(enemy?(active?.critDamage||h.critDamage||1.5):stat.critDamage).toFixed(2)],
   ...(!enemy&&stat.dotDamage>0&&(h.passive?.dotPower||h.fireTrail)?[['โบนัส DOT','+'+Math.round(stat.dotDamage*100)+'%']]:[]),
-  ['ความถี่สกิล',h.effect==='explosion'?'ร่าย '+CORE.explosionCastSeconds(h)+' วินาที':'ทุก '+CORE.skillAttackCount(h)+' ครั้ง · เว้น ≥ '+CORE.SKILL_MIN_INTERVAL+'s']
+  ['ความถี่สกิล',h.effect==='explosion'?'ร่าย '+CORE.explosionCastSeconds(h)+' วินาที':'ทุก '+CORE.skillAttackCount(h)+' ครั้ง · ไม่มีคูลดาวน์ขั้นต่ำ']
  ];
  const label=enemy?(active?.boss?'👑 บอสประจำชั้น · '+'★'.repeat(stars):'👹 ฮีโร่เงาศัตรู · '+'★'.repeat(stars))+' · Lv.'+(active?.level||1)+' · ด่าน '+(dungeon?.stage||battleStage()):progress?
   '⭐ Lv.'+progress.level+' · '+progress.stars+' ดาว':'🔒 ยังไม่อัญเชิญ · ค่าสถานะพื้นฐาน';
@@ -2152,13 +2152,13 @@ function playAttackAnimation(attacker){
  });
 }
 function dashCharged(actor,hero){
- return hero?.effect==='dash'&&(actor.attacks||0)>=CORE.skillAttackCount(hero)-1&&stageClock+1e-9>=(actor.nextSkillAt||0);
+ return hero?.effect==='dash'&&(actor.attacks||0)>=CORE.skillAttackCount(hero)-1&&(CORE.SKILL_MIN_INTERVAL===0||stageClock+1e-9>=(actor.nextSkillAt||0));
 }
 function sarahSkillReady(actor,target,hero){
  // Use the existing next-attack skill charge and cooldown, but the actual glacier range.
  if(actor.id!=='sarah'||hero?.effect!=='pierce'||!hero.pierceSpread||!target||target.hp<=0||target.alive===false)return false;
  if(actor.remaining>0||actor.exhausted||actor.castUntil||(actor.cloakUntil||0)>stageClock||TFT.isFrozen(actor,stageClock))return false;
- if((actor.attacks||0)<CORE.skillAttackCount(hero)-1||stageClock+1e-9<(actor.nextSkillAt||0))return false;
+ if((actor.attacks||0)<CORE.skillAttackCount(hero)-1||(CORE.SKILL_MIN_INTERVAL>0&&stageClock+1e-9<(actor.nextSkillAt||0)))return false;
  return TFT.pxDist(actor,target)<=hero.pierceSpread.rangeCells*TFT.W/6;
 }
 function tftAttack(attacker,target,forceSkill=false){
