@@ -2154,6 +2154,13 @@ function playAttackAnimation(attacker){
 function dashCharged(actor,hero){
  return hero?.effect==='dash'&&(actor.attacks||0)>=CORE.skillAttackCount(hero)-1&&stageClock+1e-9>=(actor.nextSkillAt||0);
 }
+function sarahSkillReady(actor,target,hero){
+ // Use the existing next-attack skill charge and cooldown, but the actual glacier range.
+ if(actor.id!=='sarah'||hero?.effect!=='pierce'||!hero.pierceSpread||!target||target.hp<=0||target.alive===false)return false;
+ if(actor.remaining>0||actor.exhausted||actor.castUntil||(actor.cloakUntil||0)>stageClock||TFT.isFrozen(actor,stageClock))return false;
+ if((actor.attacks||0)<CORE.skillAttackCount(hero)-1||stageClock+1e-9<(actor.nextSkillAt||0))return false;
+ return TFT.pxDist(actor,target)<=hero.pierceSpread.rangeCells*TFT.W/6;
+}
 function tftAttack(attacker,target,forceSkill=false){
  if(!target||target.hp<=0||attacker.exhausted||attacker.castUntil||TFT.isFrozen(attacker,stageClock))return;
  const hero=combatHero(attacker),effect=hero.effect||'';
@@ -2250,9 +2257,11 @@ function tick(dt){
   }
   const target=pickEnemy(f);
   if(!target){f.walking=false;position(f);continue}
-  const close=pursueFacing(f,target,combatHero(f),t,'ally').inRange;
+  const hero=combatHero(f),glacierReady=sarahSkillReady(f,target,hero);
+  let close=false;
+  if(glacierReady){f.walking=false;faceTarget(f,target);}else close=pursueFacing(f,target,hero,t,'ally').inRange;
   position(f);
-  if((close||dashCharged(f,combatHero(f)))&&f.remaining<=0&&f.cloakUntil<=stageClock){
+  if((close||glacierReady||dashCharged(f,hero))&&f.remaining<=0&&f.cloakUntil<=stageClock){
    heroAttack(f,target);
    f.remaining=Math.max(.06,f.remaining+TFT.attackInterval(f,f.cool,stageClock)/bearSpeed(f));
    if(!combat)return;
@@ -2268,9 +2277,11 @@ function tick(dt){
   foe.remaining-=t;
   const target=targetHero(foe);
   if(target){
-   const close=pursueFacing(foe,target,combatHero(foe),t,'enemy').inRange;
+   const hero=combatHero(foe),glacierReady=sarahSkillReady(foe,target,hero);
+   let close=false;
+   if(glacierReady){foe.walking=false;faceTarget(foe,target);}else close=pursueFacing(foe,target,hero,t,'enemy').inRange;
    position(foe);
-   if((close||dashCharged(foe,combatHero(foe)))&&foe.remaining<=0&&foe.cloakUntil<=stageClock){
+   if((close||glacierReady||dashCharged(foe,hero))&&foe.remaining<=0&&foe.cloakUntil<=stageClock){
     enemyAttack(foe,target);
     foe.remaining=Math.max(.06,foe.remaining+TFT.attackInterval(foe,foe.delay,stageClock)/bearSpeed(foe));
    }
