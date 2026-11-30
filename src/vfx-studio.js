@@ -50,7 +50,7 @@ function clearAsset(){sequence++;file=null;dataURL='';ext='';sheet=null;$('asset
 function selectCostume(){clearAsset();const h=H[$('hero').value],c=costumeDef();previewImage($('portrait'),'art',h,c);previewImage($('previewUnit'),'idle',h,c);$('heroName').textContent=h.rarity+' · '+h.name+(c?' / '+c.name:'');selectEvent();$('modelPanel').hidden=isSystem();$('publishModelBtn').hidden=isSystem();if(!isSystem())loadModelEditor();else $('previewUnit').style.scale='1';}
 function selectHero(){
  const h=H[$('hero').value];$('costume').replaceChildren(new Option('ชุดดั้งเดิม',''),...(h.costumes||[]).map(c=>new Option((c.rarity?c.rarity+' · ':'')+c.name,c.id)));$('costume').disabled=!(h.costumes||[]).length;$('heroSkill').textContent=h.skill;
- const prior=$('event').value;$('event').replaceChildren(...eventsFor(h).map(event=>new Option(labels[event],event)));if(eventsFor(h).includes(prior))$('event').value=prior;
+ const prior=$('event').value;$('event').replaceChildren(...eventsFor(h).map(event=>new Option(event==='hit'&&Object.hasOwn(roster,h.id)&&!window.AUTOCHEST_TFT_COMBAT.isRanged(h)?'โจมตีปกติ · ตีใกล้ (ทิศบนหัว)':labels[event],event)));if(eventsFor(h).includes(prior))$('event').value=prior;
  selectCostume();
 }
 function selectEvent(){
@@ -90,6 +90,8 @@ function play(){
   const stage=node.parentElement,area={width:stage.clientWidth,height:stage.clientHeight},beam=spec.mode==='beam',from=beam?{x:20,y:76}:{x:50,y:50},target={x:72,y:30};
   const h=H[$('hero').value],to=beam?(h.effect==='pierce'&&$('event').value==='skillProjectile'?V.rayEnd(from,target):target):null;
   $('previewTarget').hidden=!beam;$('previewUnit').classList.toggle('beam-preview',beam);
+  const melee=$('event').value==='hit'&&Object.hasOwn(roster,h.id)&&!window.AUTOCHEST_TFT_COMBAT.isRanged(h);
+  $('previewHint').textContent=melee?'ตีใกล้ · ด้านบนหัว = ทิศ 0° · ทดลองจริงเพื่อดูการหมุน':'พรีวิว · กากบาท = จุดอ้างอิงเดิม';
   const spread=beam&&$('event').value==='skillProjectile'&&h.pierceSpread;
   const rays=spread?window.AUTOCHEST_TFT_COMBAT.makePierceSpread(from,target,h.pierceSpread):null;
   const T=window.AUTOCHEST_TFT_COMBAT,end=r=>({x:(r.x+r.dx*r.limit)*100/T.W,y:(r.y+r.dy*r.limit)*100/T.H});
