@@ -2378,6 +2378,16 @@
         "attackFlipX": false,
         "attackFlipY": false
       }
+    },
+    "daisy": {
+      "original": {
+        "idle": 0.98,
+        "attack": 1.36,
+        "idleFlipX": false,
+        "idleFlipY": false,
+        "attackFlipX": false,
+        "attackFlipY": false
+      }
     }
   }
 }
