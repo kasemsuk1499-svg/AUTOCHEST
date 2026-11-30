@@ -43,7 +43,23 @@
   if(u&&others.includes(u)&&u.hp>0&&u.alive!==false)return u;
   actor.lockedTarget=null;return null;
  }
+ function lowestHpTarget(actor,others,clock){
+  let best=null;
+  for(const u of others){
+   if(!u||u.hp<=0||u.alive===false||(u.cloakUntil||0)>clock)continue;
+   if(!best||u.hp/u.maxHp<best.hp/best.maxHp||(u.hp/u.maxHp===best.hp/best.maxHp&&(u.hp<best.hp||(u.hp===best.hp&&pxDist(actor,u)>pxDist(actor,best)))))best=u;
+  }
+  return best;
+ }
+ function judgmentReady(hero,target){
+  const p=hero?.passive,limit=target?.boss?p?.judgmentBossThreshold:p?.judgmentThreshold;
+  return !!(limit>0&&target.hp>0&&target.hp/target.maxHp<=limit+1e-9);
+ }
+ function cloakDamageMultiplier(actor,hero,clock){
+  return (actor?.cloakUntil||0)>clock?1-clamp(hero?.passive?.cloakReduction||0,0,.95):1;
+ }
  function selectCombatTarget(actor,others,clock,hero){
+  if(hero?.passive?.lowestHpTarget)return lowestHpTarget(actor,others,clock);
   if(!hero?.passive?.lockTarget)return findTarget(actor,others,clock);
   const locked=lockedTarget(actor,others);
   return locked?((locked.cloakUntil||0)>clock?null:locked):findTarget(actor,others,clock);
@@ -311,5 +327,5 @@
   if(!target.shield)target.shieldSource=null;
   return {damage,absorbed,total};
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,resolveDamage});
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,resolveDamage});
 })();
