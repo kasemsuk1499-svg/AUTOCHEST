@@ -55,10 +55,9 @@
   const p=hero?.passive,limit=target?.boss?p?.judgmentBossThreshold:p?.judgmentThreshold;
   return !!(limit>0&&target.hp>0&&target.hp/target.maxHp<=limit+1e-9);
  }
- // Daisy's timed defense is independent of targetability.
+ // Cloak damage reduction ends together with the cloak.
  function cloakDamageMultiplier(actor,hero,clock){
-  const until=hero?.passive?.openingCloakSeconds?actor?.cloakDefenseUntil:actor?.cloakUntil;
-  return (until||0)>clock?1-clamp(hero?.passive?.cloakReduction||0,0,.95):1;
+  return (actor?.cloakUntil||0)>clock?1-clamp(hero?.passive?.cloakReduction||0,0,.95):1;
  }
  function releaseUnsupportedCloaks(units,clock,heroFor){
   // Snapshot the team's targetability before revealing any unit.
