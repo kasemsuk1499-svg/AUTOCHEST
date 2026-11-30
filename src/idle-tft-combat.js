@@ -55,8 +55,20 @@
   const p=hero?.passive,limit=target?.boss?p?.judgmentBossThreshold:p?.judgmentThreshold;
   return !!(limit>0&&target.hp>0&&target.hp/target.maxHp<=limit+1e-9);
  }
+ // Daisy's timed defense is independent of targetability.
  function cloakDamageMultiplier(actor,hero,clock){
-  return (actor?.cloakUntil||0)>clock?1-clamp(hero?.passive?.cloakReduction||0,0,.95):1;
+  const until=hero?.passive?.openingCloakSeconds?actor?.cloakDefenseUntil:actor?.cloakUntil;
+  return (until||0)>clock?1-clamp(hero?.passive?.cloakReduction||0,0,.95):1;
+ }
+ function releaseUnsupportedCloaks(units,clock,heroFor){
+  // Snapshot the team's targetability before revealing any unit.
+  if(units.some(u=>u&&u.hp>0&&u.alive!==false&&(u.cloakUntil||0)<=clock))return [];
+  const revealed=[];
+  for(const u of units){
+   if(!u||u.hp<=0||u.alive===false||(u.cloakUntil||0)<=clock||!heroFor(u)?.passive?.cloakNeedsVisibleAlly)continue;
+   u.cloakUntil=0;revealed.push(u);
+  }
+  return revealed;
  }
  function selectCombatTarget(actor,others,clock,hero){
   if(hero?.passive?.lowestHpTarget){
@@ -334,5 +346,5 @@
   if(!target.shield)target.shieldSource=null;
   return {damage,absorbed,total};
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,resolveDamage});
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,resolveDamage});
 })();
