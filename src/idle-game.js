@@ -1021,7 +1021,7 @@ function skillDescription(t,enemy=false){
  }
  if(t.effect!=='explosion')lines.push('ไม่มีคูลดาวน์ขั้นต่ำร่วม · ใช้สกิลเมื่อสะสมครบตามจังหวะโจมตี โดยยังคงเวลาร่ายและเงื่อนไขเฉพาะสกิล');
  if(t.passive?.judgmentThreshold)lines.push('เนตรพิพากษา: การโจมตีปกติและสกิลทะลุอมตะ แต่โล่รับดาเมจปกติได้ · หลังคำนวณดาเมจ หาก HP เหลือไม่เกิน '+Math.round(t.passive.judgmentThreshold*100)+'% (บอส '+Math.round(t.passive.judgmentBossThreshold*100)+'%) สังหารทันทีไม่สนโล่/อมตะ · ไม่ผนึกการคืนชีพ');
- if(t.passive?.openingCloakSeconds)lines.push('เงาปีกสวรรค์: เริ่มเวฟ/บอสพรางตัว '+t.passive.openingCloakSeconds+' วิ ครั้งเดียว · ศัตรูเลือกเป็นเป้าใหม่ไม่ได้ · หากไม่มีเพื่อนที่ยังเลือกเป็นเป้าได้ จะเปิดเผยตัวทันทีและไม่พรางซ้ำ · ลดดาเมจ '+Math.round(t.passive.cloakReduction*100)+'% ยังคงอยู่จนครบ '+t.passive.openingCloakSeconds+' วิ · ยิงและเดินได้');
+ if(t.passive?.openingCloakSeconds)lines.push('เงาปีกสวรรค์: เริ่มเวฟ/บอสพรางตัว '+t.passive.openingCloakSeconds+' วิ ครั้งเดียว · ศัตรูเลือกเป็นเป้าใหม่ไม่ได้ · ลดดาเมจ '+Math.round(t.passive.cloakReduction*100)+'% ขณะพรางตัว · หากไม่มีเพื่อนที่ยังเลือกเป็นเป้าได้ พรางตัวและลดดาเมจสิ้นสุดทันที ไม่พรางซ้ำ · ยิงและเดินได้');
  if(t.passive?.killSkillCharge)lines.push('เมื่อสังหารจนตายจริง สะสมสกิล +'+t.passive.killSkillCharge+' (ไม่เกินจำนวนที่ต้องใช้)');
  if(t.cleave)lines.push('โจมตีปกติ: ฟันศัตรูอื่นรอบเป้าหมายในรัศมี '+t.cleave.radius+' px คนละ '+Math.round(t.cleave.power*100)+'% ATK');
  if(t.passive?.bonusVsHealDown)lines.push('พาสซีฟ — '+t.passive.name+': ดาเมจต่อศัตรูที่ติดลดฟื้นฟู +'+Math.round(t.passive.bonusVsHealDown*100)+'% · คิดจากสถานะที่มีอยู่ก่อนฮิตนั้น');
@@ -1516,7 +1516,7 @@ function buildFighters(preserve=false){
    dots:old?.dots||[],freezeUntil:old?.freezeUntil||0,attackUp:old?.attackUp||null,physicalAttackUp:old?.physicalAttackUp||null,magicAttackUp:old?.magicAttackUp||null,speedUp:old?.speedUp||null,critUp:old?.critUp||null,critDamageUp:old?.critDamageUp||null,
    focusTarget:old?.focusTarget||null,focusHits:old?.focusHits||0,sharinganStacks:old?.sharinganStacks||0,sharinganSeen:old?.sharinganSeen||new Set(),sealed:!!old?.sealed,tsukuyomiUntil:old?.tsukuyomiUntil||0,lockedTarget:old?.lockedTarget||null,assassinAcquired:!!(old?.assassinAcquired||old?.lockedTarget),
    crit:stat.crit,critDamage:stat.critDamage,
-   cloakUntil:old?.cloakUntil||0,cloakDefenseUntil:old?.cloakDefenseUntil||0,openingCloakUsed:!!old?.openingCloakUsed,ambush:old?.ambush||false,
+   cloakUntil:old?.cloakUntil||0,openingCloakUsed:!!old?.openingCloakUsed,ambush:old?.ambush||false,
    reviveUsed:!!revive,reviveCount:Math.max(old?.reviveCount||0,revive?.count||0,revive?1:0),finalFlameUntil,finalFlameSpent,supportRevives:old?.supportRevives||0,revivedByAlly:!!old?.revivedByAlly,immortalUntil:Math.max(old?.immortalUntil||0,revive?.until||0),
    attackUntil:0,alive:hp>0&&(!old||old.alive),walking:false,progress,blessingSaved:!!old?.blessingSaved,blessingKills:old?.blessingKills||0,nextBlessingRegen:old?.nextBlessingRegen??stageClock+1};
  });
@@ -1585,13 +1585,13 @@ function spawnMonster(boss=false,cell=null,quiet=false,forcedId=null){
 }
 function revealUnsupportedCloaks(units){
  for(const u of TFT.releaseUnsupportedCloaks(units,stageClock,combatHero)){
-  position(u);unitFx(u,'เปิดเผยตัว · ยังลดดาเมจ','status');
+  position(u);unitFx(u,'เปิดเผยตัว · สิ้นสุดลดดาเมจ','status');
  }
 }
 function applyOpeningCritBuff(units){
  for(const source of units){
   const hero=combatHero(source);if(source.hp<=0||source.alive===false)continue;
-   if(hero?.passive?.openingCloakSeconds&&!source.openingCloakUsed){source.openingCloakUsed=true;source.cloakUntil=stageClock+hero.passive.openingCloakSeconds;source.cloakDefenseUntil=source.cloakUntil;position(source);visualEffect('cloak',source);unitFx(source,'พรางตัว · ลดดาเมจ 80%','buff');}
+   if(hero?.passive?.openingCloakSeconds&&!source.openingCloakUsed){source.openingCloakUsed=true;source.cloakUntil=stageClock+hero.passive.openingCloakSeconds;position(source);visualEffect('cloak',source);unitFx(source,'พรางตัว · ลดดาเมจ 80%','buff');}
    if(!hero?.passive?.openingCritBuff)continue;
   const result=TFT.applySupport(units,hero.support,stageClock,0);
   for(const u of result.units){position(u);visualEffect('buff',source,u.x,u.y,.85);unitFx(u,'พรคริเริ่มเวฟ','buff');}
