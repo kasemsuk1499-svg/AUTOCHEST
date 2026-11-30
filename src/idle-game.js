@@ -1426,10 +1426,10 @@ function projectile(x1,y1,x2,y2,color='#c6f7ff'){
  node.style.setProperty('--dy',(y2-y1)*arenaSize.height/100+'px');
  addTransientFx(node,360);
 }
-function renderVfxRegion(spec,from,to=null,scale=1){
+function renderVfxRegion(spec,from,to=null,scale=1,regionOverride=null){
  if(backgroundSession||!spec)return;
  const node=el('span',{class:'image-vfx'+(spec.mode==='beam'?' beam-vfx':'')});
- const region=VFX.geometry(spec,arenaSize,from,to,scale);
+ const region=regionOverride||VFX.geometry(spec,arenaSize,from,to,scale);
  const time=VFX.lifetime(spec);node.style.setProperty('--vfx-duration',time.visible+'ms');node.style.setProperty('--vfx-delay',time.delayMs+'ms');
  VFX.placeRegion(node,spec,region);VFX.animateLifetime(node,spec);addTransientFx(node,time.total);
 }
@@ -1455,6 +1455,21 @@ function visualEffect(event,actor,x=actor.x,y=actor.y,scale=1){
  const spec=VFX?.getSpec(HEROES[actor.id],event,costumeFxFor(actor),actorCostume(actor)?.id||'');if(!spec)return;
  if(event==='susanoo'&&actor.node){renderAttachedSusanoo(actor,spec,scale);return;}
  renderVfxRegion(VFX.forSide(spec,event,actor.side),spec.mode==='beam'?actor:{x,y},spec.mode==='beam'?{x,y}:null,scale);
+}
+function meleeHitGeometry(spec,area,actor,target,scale=1){
+ const w=Math.max(1,area.width),h=Math.max(1,area.height);
+ const dx=(target.x-actor.x)*w/100,dy=(target.y-actor.y)*h/100;
+ const angle=Math.hypot(dx,dy)>.001?Math.atan2(dx,-dy):(actor.side==='enemy'?Math.PI:0);
+ const c=Math.cos(angle),s=Math.sin(angle);
+ const region=VFX.geometry(spec,area,actor,null,scale),offset=VFX.visualOffset(spec,area);
+ const head=h*(actor.boss ? .11 : .085),ox=offset.x,oy=offset.y-head;
+ return {...region,left:actor.x*w/100+ox*c-oy*s,top:actor.y*h/100+ox*s+oy*c,angle:region.angle+angle*180/Math.PI};
+}
+function meleeHitEffect(actor,target,scale=1){
+ if(backgroundSession)return;
+ const spec=VFX?.getSpec(HEROES[actor.id],'hit',costumeFxFor(actor),actorCostume(actor)?.id||'');if(!spec)return;
+ if(spec.mode!=='point'){visualEffect('hit',actor,target.x,target.y,scale);return;}
+ renderVfxRegion(spec,actor,null,scale,meleeHitGeometry(spec,arenaSize,actor,target,scale));
 }
 // Use the shield creator's artwork at the protected unit, even if the creator has left combat.
  function shieldEffect(target,source=target.shieldSource){
@@ -1678,7 +1693,7 @@ const teamTagsEnabled=actor=>CORE.teamTagsAllowed(actor?.side,'pve');
 function healingBonus(actor,includeSupport=false){
  return (blessingFx(actor).heal||0)+(includeSupport&&teamTagsEnabled(actor)&&!trialContext?(actor.supportHeal||0):0);
 }
- function tftDamage(attacker,target,power,bonusCrit=0,forcedCrit=false,pierceShield=false,visual='hit',dot=false,skill=false){
+ function tftDamage(attacker,target,power,bonusCrit=0,forcedCrit=false,pierceShield=false,visual='hit',dot=false,skill=false,meleeSwing=null){
  if(!target||target.hp<=0||target.alive===false)return false;
  if(TFT.isImmortal(target,stageClock)){statusFx(target,'immune','อมตะ · 0');return false}
  const hero=combatHero(attacker)||{};
@@ -1715,7 +1730,11 @@ function healingBonus(actor,includeSupport=false){
   if(drain>0)showHealing(TFT.healWeakest([attacker],1,()=>drain,stageClock,healingBonus(attacker)),attacker,'lifesteal');
  }
  position(target);
- if(damage>0){unitFx(target,(dot?'DOT ':critical?'CRIT ':'')+'−'+fmt(damage),'damage',critical);if(visual)visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
+ const meleeHit=visual==='hit'&&!dot&&!skill&&!!HEROES[attacker.id]&&!TFT.isRanged(hero);
+ if(meleeHit&&(damage>0||absorbed>0)&&(!meleeSwing||!meleeSwing.shown)){
+  meleeHitEffect(attacker,meleeSwing?.target||target,critical?1.18:1);if(meleeSwing)meleeSwing.shown=true;
+ }
+ if(damage>0){unitFx(target,(dot?'DOT ':critical?'CRIT ':'')+'−'+fmt(damage),'damage',critical);if(visual&&!meleeHit)visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(absorbed>0){unitFx(target,'โล่ −'+fmt(absorbed),'shield',false);shieldEffect(target,shieldSource);if(!damage&&['rasengan','totsuka'].includes(visual))visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(!damage&&!absorbed)statusFx(target,'zero','0');
  if(critical){ring(target.x,target.y);if(damage||absorbed){systemEffect('critical',target);if(dot&&b.dotCrit)blessingVfx(attacker,'dotCrit',target);}}
@@ -2182,9 +2201,10 @@ function tftAttack(attacker,target,forceSkill=false){
    actual*=hero.executeMultiplier||1.2;
   if(!special&&hero.normalSpread){
    const targets=TFT.normalSpreadTargets(attacker,target,attacker.side==='ally'?enemies:fighters,hero.normalSpread);
+   const meleeSwing={target,shown:false};
    for(const u of targets){
     if(!trialContext&&!combat||attacker.hp<=0||attacker.alive===false)break;
-    tftDamage(attacker,u,attacker.atk*actual*hero.normalSpread.power,bonusCrit,false,false,'hit');
+    tftDamage(attacker,u,attacker.atk*actual*hero.normalSpread.power,bonusCrit,false,false,'hit',false,false,meleeSwing);
    }
    return;
   }
