@@ -953,7 +953,7 @@ function starUpgradeHtml(hero,stars=1){
 }
 function skillDescription(t,enemy=false){
  const n=CORE.skillAttackCount(t),lines=['โจมตีปกติ 100% ATK เมื่อเป้าหมายอยู่ในระยะ TFT จริง • มีโอกาสคริติคอล'];
- if(t.passive?.lowestHpTarget)lines[0]='ยิงทั่วสนาม · เล็งศัตรูที่ %HP ต่ำสุดทุกนัด ไม่สนยั่วยุ · ศัตรูพรางตัวไม่เป็นเป้าหมายใหม่';
+ if(t.passive?.lowestHpTarget)lines[0]='ยิงทั่วสนาม · เลือกศัตรูที่ %HP ต่ำสุดแล้วล็อกจนตาย ไม่สนยั่วยุ · หากเป้าหมายพรางตัวให้รอ ไม่เปลี่ยนเป้า';
  if(t.normalSpread)lines[0]='โจมตีปกติหมู่รูป V ด้านหน้า ระยะ '+t.normalSpread.rangeCells+' ช่อง · '+Math.round(t.normalSpread.power*100)+'% PATK ต่อศัตรูทุกตัวในพื้นที่ · คริติคอลแยกต่อตัว · ระยะเข้าประชิดเดิม';
  switch(t.effect){
   case 'explosion':
