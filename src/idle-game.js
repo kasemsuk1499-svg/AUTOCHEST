@@ -953,6 +953,7 @@ function starUpgradeHtml(hero,stars=1){
 }
 function skillDescription(t,enemy=false){
  const n=CORE.skillAttackCount(t),lines=['โจมตีปกติ 100% ATK เมื่อเป้าหมายอยู่ในระยะ TFT จริง • มีโอกาสคริติคอล'];
+ if(t.passive?.lowestHpTarget)lines[0]='ยิงทั่วสนาม · เล็งศัตรูที่ %HP ต่ำสุดทุกนัด ไม่สนยั่วยุ · ศัตรูพรางตัวไม่เป็นเป้าหมายใหม่';
  if(t.normalSpread)lines[0]='โจมตีปกติหมู่รูป V ด้านหน้า ระยะ '+t.normalSpread.rangeCells+' ช่อง · '+Math.round(t.normalSpread.power*100)+'% PATK ต่อศัตรูทุกตัวในพื้นที่ · คริติคอลแยกต่อตัว · ระยะเข้าประชิดเดิม';
  switch(t.effect){
   case 'explosion':
@@ -1019,6 +1020,9 @@ function skillDescription(t,enemy=false){
   default:lines.push('ทุก '+n+' การโจมตี: ใช้สกิลตามข้อมูลฮีโร่');
  }
  if(t.effect!=='explosion')lines.push('ไม่มีคูลดาวน์ขั้นต่ำร่วม · ใช้สกิลเมื่อสะสมครบตามจังหวะโจมตี โดยยังคงเวลาร่ายและเงื่อนไขเฉพาะสกิล');
+ if(t.passive?.judgmentThreshold)lines.push('เนตรพิพากษา: การโจมตีปกติและสกิลทะลุอมตะ แต่โล่รับดาเมจปกติได้ · หลังคำนวณดาเมจ หาก HP เหลือไม่เกิน '+Math.round(t.passive.judgmentThreshold*100)+'% (บอส '+Math.round(t.passive.judgmentBossThreshold*100)+'%) สังหารทันทีไม่สนโล่/อมตะ · ไม่ผนึกการคืนชีพ');
+ if(t.passive?.openingCloakSeconds)lines.push('เงาปีกสวรรค์: เริ่มเวฟ/บอสพรางตัว '+t.passive.openingCloakSeconds+' วิ ครั้งเดียว · ศัตรูเลือกเป็นเป้าใหม่ไม่ได้ · ลดดาเมจ '+Math.round(t.passive.cloakReduction*100)+'% · ยิงและเดินได้');
+ if(t.passive?.killSkillCharge)lines.push('เมื่อสังหารจนตายจริง สะสมสกิล +'+t.passive.killSkillCharge+' (ไม่เกินจำนวนที่ต้องใช้)');
  if(t.cleave)lines.push('โจมตีปกติ: ฟันศัตรูอื่นรอบเป้าหมายในรัศมี '+t.cleave.radius+' px คนละ '+Math.round(t.cleave.power*100)+'% ATK');
  if(t.passive?.bonusVsHealDown)lines.push('พาสซีฟ — '+t.passive.name+': ดาเมจต่อศัตรูที่ติดลดฟื้นฟู +'+Math.round(t.passive.bonusVsHealDown*100)+'% · คิดจากสถานะที่มีอยู่ก่อนฮิตนั้น');
  if(t.passive?.skillSpeedUp)lines.push('หลังใช้สกิล: ความเร็วโจมตี +'+Math.round(t.passive.skillSpeedUp*100)+'% นาน '+t.passive.skillSpeedSeconds+' วินาที');
@@ -1512,7 +1516,7 @@ function buildFighters(preserve=false){
    dots:old?.dots||[],freezeUntil:old?.freezeUntil||0,attackUp:old?.attackUp||null,physicalAttackUp:old?.physicalAttackUp||null,magicAttackUp:old?.magicAttackUp||null,speedUp:old?.speedUp||null,critUp:old?.critUp||null,critDamageUp:old?.critDamageUp||null,
    focusTarget:old?.focusTarget||null,focusHits:old?.focusHits||0,sharinganStacks:old?.sharinganStacks||0,sharinganSeen:old?.sharinganSeen||new Set(),sealed:!!old?.sealed,tsukuyomiUntil:old?.tsukuyomiUntil||0,lockedTarget:old?.lockedTarget||null,assassinAcquired:!!(old?.assassinAcquired||old?.lockedTarget),
    crit:stat.crit,critDamage:stat.critDamage,
-   cloakUntil:old?.cloakUntil||0,ambush:old?.ambush||false,
+   cloakUntil:old?.cloakUntil||0,openingCloakUsed:!!old?.openingCloakUsed,ambush:old?.ambush||false,
    reviveUsed:!!revive,reviveCount:Math.max(old?.reviveCount||0,revive?.count||0,revive?1:0),finalFlameUntil,finalFlameSpent,supportRevives:old?.supportRevives||0,revivedByAlly:!!old?.revivedByAlly,immortalUntil:Math.max(old?.immortalUntil||0,revive?.until||0),
    attackUntil:0,alive:hp>0&&(!old||old.alive),walking:false,progress,blessingSaved:!!old?.blessingSaved,blessingKills:old?.blessingKills||0,nextBlessingRegen:old?.nextBlessingRegen??stageClock+1};
  });
@@ -1581,7 +1585,9 @@ function spawnMonster(boss=false,cell=null,quiet=false,forcedId=null){
 }
 function applyOpeningCritBuff(units){
  for(const source of units){
-  const hero=combatHero(source);if(source.hp<=0||source.alive===false||!hero?.passive?.openingCritBuff)continue;
+  const hero=combatHero(source);if(source.hp<=0||source.alive===false)continue;
+   if(hero?.passive?.openingCloakSeconds&&!source.openingCloakUsed){source.openingCloakUsed=true;source.cloakUntil=stageClock+hero.passive.openingCloakSeconds;position(source);visualEffect('cloak',source);unitFx(source,'พรางตัว · ลดดาเมจ 80%','buff');}
+   if(!hero?.passive?.openingCritBuff)continue;
   const result=TFT.applySupport(units,hero.support,stageClock,0);
   for(const u of result.units){position(u);visualEffect('buff',source,u.x,u.y,.85);unitFx(u,'พรคริเริ่มเวฟ','buff');}
  }
@@ -1691,8 +1697,8 @@ function healingBonus(actor,includeSupport=false){
 }
  function tftDamage(attacker,target,power,bonusCrit=0,forcedCrit=false,pierceShield=false,visual='hit',dot=false,skill=false,meleeSwing=null){
  if(!target||target.hp<=0||target.alive===false)return false;
- if(TFT.isImmortal(target,stageClock)){statusFx(target,'immune','อมตะ · 0');return false}
  const hero=combatHero(attacker)||{};
+ if(TFT.isImmortal(target,stageClock)&&!hero.passive?.pierceImmortal){statusFx(target,'immune','อมตะ · 0');return false}
  if(TFT.blocksExplosion(hero,combatHero(target))){statusFx(target,'immune','กัน EXPLOSION · 0');return false}
  const dodge=Number(combatHero(target)?.passive?.dodgeChance)||0;
  if(!dot&&dodge>0&&Math.random()<Math.min(.75,dodge)){
@@ -1705,7 +1711,7 @@ function healingBonus(actor,includeSupport=false){
  const critical=(!dot||b.dotCrit)&&(forcedCrit||(chance>0&&Math.random()<chance));
  power*= (1+(target.boss?b.boss||0:b.mob||0))*(1+(dot?b.dot||0:0))*(1+(!dot&&(skill||visual==='skillHit')?b.skill||0:0))*(1+(target.hp/target.maxHp<.3?b.lowTarget||0:0))*(1+(attacker.hp/attacker.maxHp<.5?b.lowSelf||0:0))*(1+Math.min(1,(attacker.blessingKills||0)*(b.killStack||0)));
  if(!dot&&!pierceShield&&b.pierce)pierceShield=b.pierce;
- const raw=TFT.incomingDamage(power*TFT.healDownDamageMultiplier(hero,target,stageClock)*TFT.bossDamageMultiplier(hero,target)*TFT.outgoingMultiplier(attacker,stageClock)*TFT.vulnerabilityMultiplier(target,stageClock)*(critical?((attacker.critDamage||hero.critDamage||1.5)+TFT.debuffValue(attacker,'critDamageUp',stageClock)):1),combatHero(target),attacker.damageType||hero.damageType);
+ const raw=TFT.incomingDamage(power*TFT.healDownDamageMultiplier(hero,target,stageClock)*TFT.bossDamageMultiplier(hero,target)*TFT.outgoingMultiplier(attacker,stageClock)*TFT.vulnerabilityMultiplier(target,stageClock)*(critical?((attacker.critDamage||hero.critDamage||1.5)+TFT.debuffValue(attacker,'critDamageUp',stageClock)):1),combatHero(target),attacker.damageType||hero.damageType)*TFT.cloakDamageMultiplier(target,combatHero(target),stageClock);
  const split=TFT.splitMagicDamage(target,target.side==='ally'?fighters:enemies,combatHero,stageClock,raw);
  if(dot&&teamTagsEnabled(attacker)&&attacker.dotRecoveryDown>0&&raw>0){TFT.applyDebuff(target,{healDown:attacker.dotRecoveryDown,shieldDown:attacker.dotRecoveryDown,duration:1.1},stageClock);tagVfx(attacker,'dotRecovery',target);}
  const shieldSource=target.shieldSource;
@@ -1720,6 +1726,12 @@ function healingBonus(actor,includeSupport=false){
    else visualEffect('shield',split.guard);
  }
  let {damage,absorbed}=hit;
+ if(!dot&&(damage||absorbed)&&TFT.judgmentReady(hero,target)){
+  target.hp=0;target.shield=0;target.shieldSource=null;visualEffect('execute',attacker,target.x,target.y);unitFx(target,'พิพากษา · EXECUTION','status');
+ }
+ // A terminal immortal form is already the final life, not another resurrection opportunity.
+ if(target.hp===0&&hero.passive?.pierceImmortal&&target.finalFlameUntil){target.finalFlameUntil=0;target.immortalUntil=0;target.finalFlameSpent=true;}
+ else if(target.hp===0&&hero.passive?.pierceImmortal)target.immortalUntil=0;
  if(!dot&&b.execute&&!target.boss&&target.hp>0&&(damage||absorbed)&&target.hp/target.maxHp<b.execute){damage+=target.hp;target.hp=0;unitFx(target,'มัจจุราช','status');blessingVfx(attacker,'execute',target);}
  if(hero.passive?.lifesteal&&attacker.alive!==false&&attacker.hp>0){
   const drain=(damage+(transferred?.damage||0))*hero.passive.lifesteal;
@@ -1735,11 +1747,12 @@ function healingBonus(actor,includeSupport=false){
  if(!damage&&!absorbed)statusFx(target,'zero','0');
  if(critical&&(damage||absorbed)){systemEffect('critical',target);if(dot&&b.dotCrit)blessingVfx(attacker,'dotCrit',target);}
  if(transferred)finishDamage(split.guard);
- const reflect= !dot&&tb.reflect&&damage>0&&attacker.hp>0&&attacker.alive!==false&&!TFT.isImmortal(attacker,stageClock)?TFT.resolveDamage(attacker,damage*tb.reflect):null;
+ const reflect= !dot&&tb.reflect&&damage>0&&attacker.hp>0&&attacker.alive!==false&&!TFT.isImmortal(attacker,stageClock)?TFT.resolveDamage(attacker,damage*tb.reflect*TFT.cloakDamageMultiplier(attacker,hero,stageClock)):null;
  if(reflect){if(reflect.damage||reflect.absorbed)blessingVfx(target,'reflect',attacker);position(attacker);if(reflect.damage)unitFx(attacker,'สะท้อน −'+fmt(reflect.damage),'damage');if(reflect.absorbed)unitFx(attacker,'โล่ −'+fmt(reflect.absorbed),'shield');}
  if(TFT.markTotsukaSeal(target,hero,visual)){visualEffect('totsukaSeal',attacker,target.x,target.y);unitFx(target,'ผนึกวิญญาณ','status');}
  if(!dot&&(damage||absorbed)&&TFT.applyTsukuyomi(attacker,target,hero,stageClock)){position(target);visualEffect('tsukuyomi',attacker,target.x,target.y);unitFx(target,'อ่านจันทรา','status');}
  finishDamage(target);
+ if(target.alive===false&&hero.passive?.killSkillCharge&&attacker.hp>0&&attacker.alive!==false){attacker.attacks=Math.min(CORE.skillAttackCount(hero),(attacker.attacks||0)+hero.passive.killSkillCharge);visualEffect('buff',attacker);unitFx(attacker,'สะสมสกิล +'+hero.passive.killSkillCharge,'buff');}
  if(target.alive===false&&b.killStack){attacker.blessingKills=Math.min(10,(attacker.blessingKills||0)+1);unitFx(attacker,'พร ATK +'+attacker.blessingKills*10+'%','buff');blessingVfx(attacker,'killStack');}
  if(reflect)finishDamage(attacker);
  return true;
@@ -2258,7 +2271,7 @@ function tick(dt){
   let close=false;
   if(glacierReady){f.walking=false;faceTarget(f,target);}else close=pursueFacing(f,target,hero,t,'ally').inRange;
   position(f);
-  if((close||glacierReady||dashCharged(f,hero))&&f.remaining<=0&&f.cloakUntil<=stageClock){
+  if((close||glacierReady||dashCharged(f,hero))&&f.remaining<=0&&(f.cloakUntil<=stageClock||hero.passive?.shootWhileCloaked)){
    heroAttack(f,target);
    f.remaining=Math.max(.06,f.remaining+TFT.attackInterval(f,f.cool,stageClock)/bearSpeed(f));
    if(!combat)return;
@@ -2278,7 +2291,7 @@ function tick(dt){
    let close=false;
    if(glacierReady){foe.walking=false;faceTarget(foe,target);}else close=pursueFacing(foe,target,hero,t,'enemy').inRange;
    position(foe);
-   if((close||glacierReady||dashCharged(foe,hero))&&foe.remaining<=0&&foe.cloakUntil<=stageClock){
+   if((close||glacierReady||dashCharged(foe,hero))&&foe.remaining<=0&&(foe.cloakUntil<=stageClock||hero.passive?.shootWhileCloaked)){
     enemyAttack(foe,target);
     foe.remaining=Math.max(.06,foe.remaining+TFT.attackInterval(foe,foe.delay,stageClock)/bearSpeed(foe));
    }
@@ -2481,7 +2494,7 @@ function tickTrial(dt){
   if(actor.castUntil){if(!advanceTotsuka(actor))advanceExplosion(actor,false);renderTrial();return}
   if(!scene.active&&scene.queue.length&&stageClock>=scene.nextAt&&!shots.length)scene.active=scene.queue.shift();
   if(scene.active){
-   const cmd=scene.active,target=h.passive?.approachDash&&!['hit','lethal','taunt','protect','healTest'].includes(cmd)?selectAssassinTarget(actor,enemies,h,cmd==='skill'):h.passive?.lockTarget?TFT.selectCombatTarget(actor,enemies,stageClock,h):enemies.find(u=>u.hp>0);
+   const cmd=scene.active,target=h.passive?.approachDash&&!['hit','lethal','taunt','protect','healTest'].includes(cmd)?selectAssassinTarget(actor,enemies,h,cmd==='skill'):(h.passive?.lockTarget||h.passive?.lowestHpTarget)?TFT.selectCombatTarget(actor,enemies,stageClock,h):enemies.find(u=>u.hp>0);
    if(cmd==='killTest'){
     if(target){const source=fighters.find(u=>u!==actor&&u.hp>0&&u.alive!==false)||actor;tftDamage(source,target,target.hp+(target.shield||0)+1,0,false,true,'hit');scene.note='ศัตรูตายจากการโจมตีของเพื่อน · ตรวจ HP สมาชิกทีม';}
     scene.active=null;scene.nextAt=stageClock+.3;
@@ -2504,7 +2517,7 @@ function tickTrial(dt){
     scene.active=null;scene.nextAt=stageClock+.55;
    }else if(!target||!actor.alive){
     scene.active=null;scene.queue=[];scene.note='รีเซ็ตสนามเพื่อทดลองใหม่';
-   }else if(actor.cloakUntil<=stageClock){
+   }else if(actor.cloakUntil<=stageClock||h.passive?.shootWhileCloaked){
     const close=pursueFacing(actor,target,h,t,'ally').inRange;
     if(close||(h.effect==='dash'&&cmd==='skill')){
      actor.walking=false;
