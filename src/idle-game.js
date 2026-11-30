@@ -355,6 +355,8 @@ function systemStatusActive(actor,event){
  case 'taunt':return (actor.tauntUntil||0)>stageClock;
  case 'immune':return TFT.isImmortal(actor,stageClock);
  case 'systemShield':return (actor.shield||0)>0;
+ case 'bossAura':return !!actor.boss;
+ case 'castingAura':return !!actor.castUntil&&!actor.totsukaCast&&!actor.exhausted;
  default:return false;
  }
 }
@@ -1493,12 +1495,6 @@ function imageProjectile(node,actor,special=false){
  const size=(spec.src.endsWith('/combat-atlas.svg')?(special?58:36):spec.size)*Math.min(1,arenaSize.width/540);
  node.style.width=size*spec.scaleX+'px';node.style.height=size*spec.scaleY+'px';node.dataset.fxRotation=String(spec.rotation);node.dataset.fxFlipX=String(!!spec.flipX);node.dataset.fxFlipY=String(!!spec.flipY);node.dataset.fxOffsetX=String(spec.offsetX);node.dataset.fxOffsetY=String(spec.offsetY);VFX.paint(node,spec,spec.frames>1&&!spec.src.endsWith('/combat-atlas.svg'));VFX.animateLifetime(node,spec,true);return true;
 }
-function ring(x,y,cloak=false){
- if(backgroundSession)return;
- const node=el('span',{class:cloak?'fx-cloak':'fx-ring'});
- node.style.left=x+'%';node.style.top=y+'%';
- addTransientFx(node,850);
-}
 function clearFx(){for(const node of Array.from($('fxLayer').children))if(!node.classList.contains('fx-number')&&!node.classList.contains('image-vfx'))disposeVisual(node);}
 function buildFighters(preserve=false){
  const previous=new Map(preserve?fighters.map(f=>[f.id,f]):[]),tags=CORE.teamSynergies(state,HEROES);
@@ -1672,7 +1668,7 @@ function warpToVictim(actor,victim){
  actor.walking=false;
  const dashFx=VFX?.getSpec(HEROES[actor.id],'dash',costumeFxFor(actor),actorCostume(actor)?.id||'');
  if(dashFx)renderVfxRegion(VFX.forSide(dashFx,'dash',actor.side),from,actor);else projectile(from.x,from.y,actor.x,actor.y,'#ffe05d');
- ring(from.x,from.y);position(actor);ring(actor.x,actor.y);
+ systemEffect('warpDeparture',from);position(actor);systemEffect('warpArrival',actor);
 }
 function selectAssassinTarget(actor,others,hero,skillOpening=false){
  if(!hero?.passive?.approachDash)return TFT.selectCombatTarget(actor,others,stageClock,hero);
@@ -1700,7 +1696,7 @@ function healingBonus(actor,includeSupport=false){
  if(TFT.blocksExplosion(hero,combatHero(target))){statusFx(target,'immune','กัน EXPLOSION · 0');return false}
  const dodge=Number(combatHero(target)?.passive?.dodgeChance)||0;
  if(!dot&&dodge>0&&Math.random()<Math.min(.75,dodge)){
-  unitFx(target,'DODGE · หลบหลีก','status');visualEffect('dodge',target);systemEffect('systemDodge',target);if(blessingFx(target).dodge)blessingVfx(target,'dodge');ring(target.x,target.y);return false;
+  unitFx(target,'DODGE · หลบหลีก','status');visualEffect('dodge',target);systemEffect('systemDodge',target);if(blessingFx(target).dodge)blessingVfx(target,'dodge');return false;
  }
  const sharingan=TFT.sharinganBonus(attacker,hero);
  const chance=Math.min(1,Math.max(0,(attacker.crit||0)+bonusCrit+sharingan.crit+TFT.debuffValue(attacker,'critUp',stageClock)));
@@ -1737,7 +1733,7 @@ function healingBonus(actor,includeSupport=false){
  if(damage>0){unitFx(target,(dot?'DOT ':critical?'CRIT ':'')+'−'+fmt(damage),'damage',critical);if(visual&&!meleeHit)visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(absorbed>0){unitFx(target,'โล่ −'+fmt(absorbed),'shield',false);shieldEffect(target,shieldSource);if(!damage&&['rasengan','totsuka'].includes(visual))visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(!damage&&!absorbed)statusFx(target,'zero','0');
- if(critical){ring(target.x,target.y);if(damage||absorbed){systemEffect('critical',target);if(dot&&b.dotCrit)blessingVfx(attacker,'dotCrit',target);}}
+ if(critical&&(damage||absorbed)){systemEffect('critical',target);if(dot&&b.dotCrit)blessingVfx(attacker,'dotCrit',target);}
  if(transferred)finishDamage(split.guard);
  const reflect= !dot&&tb.reflect&&damage>0&&attacker.hp>0&&attacker.alive!==false&&!TFT.isImmortal(attacker,stageClock)?TFT.resolveDamage(attacker,damage*tb.reflect):null;
  if(reflect){if(reflect.damage||reflect.absorbed)blessingVfx(target,'reflect',attacker);position(attacker);if(reflect.damage)unitFx(attacker,'สะท้อน −'+fmt(reflect.damage),'damage');if(reflect.absorbed)unitFx(attacker,'โล่ −'+fmt(reflect.absorbed),'shield');}
@@ -1832,7 +1828,8 @@ function tftShot(attacker,target,mult=1,bonusCrit=0,execute=false,heavy=false,co
  if(shots.length>=MAX_ACTIVE_SHOTS){
   const h=combatHero(attacker);
   const executeMult=execute&&target.hp/target.maxHp<(h.executeThreshold||.35)?h.executeMultiplier||1.2:1;
-  tftDamage(attacker,target,attacker.atk*mult*executeMult,bonusCrit,false,false,heavy?'skillHit':'hit');
+  const landed=tftDamage(attacker,target,attacker.atk*mult*executeMult,bonusCrit,false,false,heavy?'skillHit':'hit');
+  if(landed&&target.hp>0)systemEffect('projectileImpact',target);
   return;
  }
  const palette=color||HEROES[attacker.id].col||'#c3f7ff';
@@ -1933,7 +1930,7 @@ function advanceTftShots(t){
     if(!shots.includes(bullet))break;
     const landed=tftDamage(bullet.owner,target,bullet.power,0,false,bullet.pierceShield!==false,'skillHit');
      if(landed&&bullet.freezeSeconds&&target.hp>0&&TFT.applyFreeze(target,bullet.freezeSeconds*(target.boss ? .5 : 1),stageClock)){position(target);visualEffect('freeze',bullet.owner,target.x,target.y);statusFx(target,'freeze','❄ แช่แข็ง');}
-    if(target.hp>0)ring(target.x,target.y);
+    if(landed&&target.hp>0)systemEffect('pierceImpact',target);
    }
    if(result.expired){finished.add(bullet);disposeVisual(bullet.node)}
    else if(bullet.node)positionShot(bullet);
@@ -1947,8 +1944,8 @@ function advanceTftShots(t){
     const h=combatHero(bullet.owner);
     if(bullet.execute&&bullet.target.hp/bullet.target.maxHp<(h.executeThreshold||.35))
      mul=h.executeMultiplier||1.2;
-    tftDamage(bullet.owner,bullet.target,bullet.power*mul,bullet.bonusCrit,false,false,bullet.visual||'hit');
-    if(bullet.target.hp>0)ring(bullet.target.x,bullet.target.y);
+    const landed=tftDamage(bullet.owner,bullet.target,bullet.power*mul,bullet.bonusCrit,false,false,bullet.visual||'hit');
+     if(landed&&bullet.target.hp>0)systemEffect('projectileImpact',bullet.target);
    }
   }else if(bullet.node){
    positionShot(bullet);
@@ -2066,7 +2063,7 @@ function tftSkill(attacker,target){
     const targets=foes().sort((a,b)=>TFT.pxDist(a,target)-TFT.pxDist(b,target)).slice(0,hero.support.damageTargets);
     for(const e of targets)tftDamage(attacker,e,attacker.atk*hero.skillPower,0,false,false,'skillHit');
    }
-   ring(attacker.x,attacker.y);return true;
+   systemEffect('supportCast',attacker);return true;
   }
   case 'firetrail':
    case 'pierce':
@@ -2125,7 +2122,7 @@ function tftSkill(attacker,target){
   case 'blink':
    attacker.x=Math.max(5.5,Math.min(94.5,target.x+(Math.random()-.5)*5));
    attacker.y=Math.max(8,Math.min(92,target.y+(Math.random()-.5)*4));
-   faceTarget(attacker,target);position(attacker);ring(attacker.x,attacker.y);
+   faceTarget(attacker,target);position(attacker);systemEffect('warpArrival',attacker);
    break;
   case 'slash':
    if(hero.passive?.skillImmortalSeconds){attacker.immortalUntil=Math.max(attacker.immortalUntil||0,stageClock+hero.passive.skillImmortalSeconds);position(attacker);visualEffect('buff',attacker);statusFx(attacker,'immune','อมตะ');}
