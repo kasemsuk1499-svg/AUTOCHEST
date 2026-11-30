@@ -59,7 +59,14 @@
   return (actor?.cloakUntil||0)>clock?1-clamp(hero?.passive?.cloakReduction||0,0,.95):1;
  }
  function selectCombatTarget(actor,others,clock,hero){
-  if(hero?.passive?.lowestHpTarget)return lowestHpTarget(actor,others,clock);
+  if(hero?.passive?.lowestHpTarget){
+   if(!hero.passive.lockTarget)return lowestHpTarget(actor,others,clock);
+   const locked=lockedTarget(actor,others);
+   if(locked)return (locked.cloakUntil||0)>clock?null:locked;
+   const victim=lowestHpTarget(actor,others,clock);
+   if(victim)actor.lockedTarget=victim;
+   return victim;
+  }
   if(!hero?.passive?.lockTarget)return findTarget(actor,others,clock);
   const locked=lockedTarget(actor,others);
   return locked?((locked.cloakUntil||0)>clock?null:locked):findTarget(actor,others,clock);
