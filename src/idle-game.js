@@ -1021,7 +1021,7 @@ function skillDescription(t,enemy=false){
  }
  if(t.effect!=='explosion')lines.push('ไม่มีคูลดาวน์ขั้นต่ำร่วม · ใช้สกิลเมื่อสะสมครบตามจังหวะโจมตี โดยยังคงเวลาร่ายและเงื่อนไขเฉพาะสกิล');
  if(t.passive?.judgmentThreshold)lines.push('เนตรพิพากษา: การโจมตีปกติและสกิลทะลุอมตะ แต่โล่รับดาเมจปกติได้ · หลังคำนวณดาเมจ หาก HP เหลือไม่เกิน '+Math.round(t.passive.judgmentThreshold*100)+'% (บอส '+Math.round(t.passive.judgmentBossThreshold*100)+'%) สังหารทันทีไม่สนโล่/อมตะ · ไม่ผนึกการคืนชีพ');
- if(t.passive?.openingCloakSeconds)lines.push('เงาปีกสวรรค์: เริ่มเวฟ/บอสพรางตัว '+t.passive.openingCloakSeconds+' วิ ครั้งเดียว · ศัตรูเลือกเป็นเป้าใหม่ไม่ได้ · ลดดาเมจ '+Math.round(t.passive.cloakReduction*100)+'% · ยิงและเดินได้');
+ if(t.passive?.openingCloakSeconds)lines.push('เงาปีกสวรรค์: เริ่มเวฟ/บอสพรางตัว '+t.passive.openingCloakSeconds+' วิ ครั้งเดียว · ศัตรูเลือกเป็นเป้าใหม่ไม่ได้ · หากไม่มีเพื่อนที่ยังเลือกเป็นเป้าได้ จะเปิดเผยตัวทันทีและไม่พรางซ้ำ · ลดดาเมจ '+Math.round(t.passive.cloakReduction*100)+'% ยังคงอยู่จนครบ '+t.passive.openingCloakSeconds+' วิ · ยิงและเดินได้');
  if(t.passive?.killSkillCharge)lines.push('เมื่อสังหารจนตายจริง สะสมสกิล +'+t.passive.killSkillCharge+' (ไม่เกินจำนวนที่ต้องใช้)');
  if(t.cleave)lines.push('โจมตีปกติ: ฟันศัตรูอื่นรอบเป้าหมายในรัศมี '+t.cleave.radius+' px คนละ '+Math.round(t.cleave.power*100)+'% ATK');
  if(t.passive?.bonusVsHealDown)lines.push('พาสซีฟ — '+t.passive.name+': ดาเมจต่อศัตรูที่ติดลดฟื้นฟู +'+Math.round(t.passive.bonusVsHealDown*100)+'% · คิดจากสถานะที่มีอยู่ก่อนฮิตนั้น');
@@ -1516,7 +1516,7 @@ function buildFighters(preserve=false){
    dots:old?.dots||[],freezeUntil:old?.freezeUntil||0,attackUp:old?.attackUp||null,physicalAttackUp:old?.physicalAttackUp||null,magicAttackUp:old?.magicAttackUp||null,speedUp:old?.speedUp||null,critUp:old?.critUp||null,critDamageUp:old?.critDamageUp||null,
    focusTarget:old?.focusTarget||null,focusHits:old?.focusHits||0,sharinganStacks:old?.sharinganStacks||0,sharinganSeen:old?.sharinganSeen||new Set(),sealed:!!old?.sealed,tsukuyomiUntil:old?.tsukuyomiUntil||0,lockedTarget:old?.lockedTarget||null,assassinAcquired:!!(old?.assassinAcquired||old?.lockedTarget),
    crit:stat.crit,critDamage:stat.critDamage,
-   cloakUntil:old?.cloakUntil||0,openingCloakUsed:!!old?.openingCloakUsed,ambush:old?.ambush||false,
+   cloakUntil:old?.cloakUntil||0,cloakDefenseUntil:old?.cloakDefenseUntil||0,openingCloakUsed:!!old?.openingCloakUsed,ambush:old?.ambush||false,
    reviveUsed:!!revive,reviveCount:Math.max(old?.reviveCount||0,revive?.count||0,revive?1:0),finalFlameUntil,finalFlameSpent,supportRevives:old?.supportRevives||0,revivedByAlly:!!old?.revivedByAlly,immortalUntil:Math.max(old?.immortalUntil||0,revive?.until||0),
    attackUntil:0,alive:hp>0&&(!old||old.alive),walking:false,progress,blessingSaved:!!old?.blessingSaved,blessingKills:old?.blessingKills||0,nextBlessingRegen:old?.nextBlessingRegen??stageClock+1};
  });
@@ -1583,14 +1583,20 @@ function spawnMonster(boss=false,cell=null,quiet=false,forcedId=null){
   updateResources();
  }
 }
+function revealUnsupportedCloaks(units){
+ for(const u of TFT.releaseUnsupportedCloaks(units,stageClock,combatHero)){
+  position(u);unitFx(u,'เปิดเผยตัว · ยังลดดาเมจ','status');
+ }
+}
 function applyOpeningCritBuff(units){
  for(const source of units){
   const hero=combatHero(source);if(source.hp<=0||source.alive===false)continue;
-   if(hero?.passive?.openingCloakSeconds&&!source.openingCloakUsed){source.openingCloakUsed=true;source.cloakUntil=stageClock+hero.passive.openingCloakSeconds;position(source);visualEffect('cloak',source);unitFx(source,'พรางตัว · ลดดาเมจ 80%','buff');}
+   if(hero?.passive?.openingCloakSeconds&&!source.openingCloakUsed){source.openingCloakUsed=true;source.cloakUntil=stageClock+hero.passive.openingCloakSeconds;source.cloakDefenseUntil=source.cloakUntil;position(source);visualEffect('cloak',source);unitFx(source,'พรางตัว · ลดดาเมจ 80%','buff');}
    if(!hero?.passive?.openingCritBuff)continue;
   const result=TFT.applySupport(units,hero.support,stageClock,0);
   for(const u of result.units){position(u);visualEffect('buff',source,u.x,u.y,.85);unitFx(u,'พรคริเริ่มเวฟ','buff');}
  }
+ revealUnsupportedCloaks(units);
 }
 function spawnBossEncounter(){
  if(farming()||!CORE.canChallengeStage(run(),HEROES))return;
@@ -1806,6 +1812,7 @@ function finishDamage(target){
    if(bar)bar.style.width=target.hp/target.maxHp*100+'%';position(target);visualEffect(b.revive?'revive':'buff',target);if(b.revive){systemEffect('systemRevive',target);blessingVfx(target,'revive');}if(b.immortal)blessingVfx(target,'immortal');unitFx(target,b.revive?'พรคืนชีพ':'พรอมตะ 5 วิ','status');return true;
   }
   target.alive=false;syncSystemStatuses(target);systemEffect('death',target);
+  revealUnsupportedCloaks(target.side==='ally'?fighters:enemies);
   if(trialContext){if(target.node)target.node.style.opacity='.22'}
   else if(target.side==='enemy')defeatMonster(target);
   else if(target.node)target.node.style.opacity='.2';
@@ -2257,6 +2264,7 @@ function tick(dt){
   advanceFinalFlames();if(!combat)return;
   advanceDots();if(!combat)return;
   advanceBlessingRegen();
+  revealUnsupportedCloaks(fighters);revealUnsupportedCloaks(enemies);
   for(const f of fighters){
   if(!f.alive)continue;
   if(TFT.isFrozen(f,stageClock)){f.walking=false;if(f.castUntil)f.castUntil+=t;position(f);continue;}
@@ -2490,6 +2498,7 @@ function tickTrial(dt){
   }
   if(actor.attackUntil<=stageClock){pose(actor,false);actor.node.classList.remove('burst')}
   advanceFinalFlames();advanceTftShots(t);advanceDots();advanceFireTrails();
+  revealUnsupportedCloaks(fighters);revealUnsupportedCloaks(enemies);
   if(TFT.isFrozen(actor,stageClock)){actor.walking=false;if(actor.castUntil)actor.castUntil+=t;renderTrial();return;}
   if(actor.castUntil){if(!advanceTotsuka(actor))advanceExplosion(actor,false);renderTrial();return}
   if(!scene.active&&scene.queue.length&&stageClock>=scene.nextAt&&!shots.length)scene.active=scene.queue.shift();
