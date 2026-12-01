@@ -449,6 +449,7 @@ const el=(tag,attrs={},inner='')=>{
  return node;
 };
 function save(){
+ if(backgroundSession?.batch){backgroundSession.savePending=true;return;}
  if(studioMode||suppressSave){lastSave=performance.now();return}
  // Do not let an already open tab overwrite a newly rerolled account.
  const stored=safe(()=>JSON.parse(localStorage.getItem(CORE.KEY)),null);
@@ -1853,7 +1854,7 @@ function tftShot(attacker,target,mult=1,bonusCrit=0,execute=false,heavy=false,co
  }
  const palette=color||HEROES[attacker.id].col||'#c3f7ff';
  let node=null;
- if(!beamEffect(attacker,target,heavy)){
+ if(!backgroundSession&&!beamEffect(attacker,target,heavy)){
   node=el('span',{class:'tft-bullet'+(heavy?' heavy':'')});
   node.style.setProperty('--bullet-color',palette);imageProjectile(node,attacker,heavy);
   const angle=Math.atan2((target.y-attacker.y)*arenaSize.height,(target.x-attacker.x)*arenaSize.width);
@@ -1892,11 +1893,25 @@ function fireLayer(){
  }
  function addFireTrail(attacker,ray,hero,speed){
   const f=TFT.makeFireTrail(ray,hero.fireTrail,speed,stageClock,attacker.dotDamage||0);
-  f.owner=attacker;f.side=attacker.side;
-  const node=el('div',{class:'fire-ground-strip '+(f.side==='enemy'?'hostile-fire':'ally-fire')});
+  f.owner=attacker;f.side=attacker.side;f.node=null;
+  if(!backgroundSession)mountFireTrail(f);
+  fireTrails.push(f);return f;
+ }
+ function mountFireTrail(f){
+  const attacker=f.owner,node=el('div',{class:'fire-ground-strip '+(f.side==='enemy'?'hostile-fire':'ally-fire')});
   const art=el('span',{class:'fire-ground-art'}),spec=VFX?.getSpec(HEROES[attacker.id],'groundFire',costumeFxFor(attacker),actorCostume(attacker)?.id||'');
-  if(spec&&!backgroundSession)VFX.paint(art,{...spec,delayMs:0,loopFrames:true},true);
-  node.appendChild(art);f.node=node;node.style.display='none';fireLayer().appendChild(node);fireTrails.push(f);return f;
+  if(spec)VFX.paint(art,{...spec,delayMs:0,loopFrames:true},true);
+  node.appendChild(art);f.node=node;node.style.display='none';fireLayer().appendChild(node);
+ }
+ function restoreShotVisual(shot){
+  if(shot.node||shot.pierce?.sectorCos!==undefined)return;
+  const heavy=!!shot.pierce||shot.visual==='skillHit',owner=shot.owner;
+  const spec=VFX?.getSpec(HEROES[owner.id],heavy?'skillProjectile':'projectile',costumeFxFor(owner),actorCostume(owner)?.id||'');
+  // Beams are transient launch effects; do not replay expired launch art on return.
+  if(!shot.fire&&spec?.mode==='beam')return;
+  const node=el('span',{class:'tft-bullet'+(heavy?' heavy':'')+(shot.pierce?' piercing-bullet':'')});
+  node.style.setProperty('--bullet-color',shot.color||HEROES[owner.id].col||'#c3f7ff');
+  shot.node=node;imageProjectile(node,owner,heavy);effectLayer().appendChild(node);positionShot(shot);
  }
  function clearFireTrails(){for(const f of fireTrails)disposeVisual(f.node);fireTrails=[]}
  function advanceFireTrails(){
@@ -1918,7 +1933,7 @@ function fireLayer(){
  // The beam endpoints come from the same logical ray as the collision system.
  const end={x:(p.x+p.dx*p.limit)*100/TFT.W,y:(p.y+p.dy*p.limit)*100/TFT.H};
  let node=null;
- if(p.sectorCos===undefined&&(hero.fireTrail||!beamEffect(attacker,end,true))){
+ if(!backgroundSession&&p.sectorCos===undefined&&(hero.fireTrail||!beamEffect(attacker,end,true))){
   node=el('span',{class:'tft-bullet heavy piercing-bullet'});
   node.style.setProperty('--bullet-color',hero.col||'#82d0c7');
   node.style.setProperty('--shot-angle',Math.atan2(p.dy,p.dx)+'rad');
@@ -2240,8 +2255,11 @@ function tftAttack(attacker,target,forceSkill=false){
 }
 function enemyAttack(enemy,target){tftAttack(enemy,target)}
 function heroAttack(hero,target){tftAttack(hero,target)}
+function combatCanAdvance(){
+ return !studioMode&&!trial&&$('rewardModal').hidden&&$('skillModal').hidden&&!formationMode&&!boardGesture?.active&&state.autoBattle&&!suppressSave;
+}
 function tick(dt){
- if(trial||!$('rewardModal').hidden||!$('skillModal').hidden||formationMode||boardGesture?.active||!state.autoBattle)return;
+ if(!combatCanAdvance())return;
  const elapsed=Math.max(0,Math.min(.08,dt)),t=elapsed;
   if(!dungeon&&!combat?.boss)farmElapsed+=elapsed;
   stageClock+=t;
@@ -2320,36 +2338,61 @@ function tick(dt){
  $('bossTimer').hidden=!combat?.boss;
  if(combat?.boss)setText($('bossCountdown'),Math.ceil(bossTime));
 }
-// Hidden combat uses exactly the live tick pipeline. No estimated loot or artificial wins.
-// Browser throttling can slow or pause this mode; bound each wake to avoid CPU spikes.
-function backgroundTick(now=performance.now()){
- const bg=backgroundSession;if(!bg||!document.hidden)return;
- const elapsed=Math.min(1,Math.max(0,(now-bg.last)/1000));bg.last=now;
- if(!studioMode&&!trial){
-  const steps=Math.ceil(elapsed*30);
-  for(let i=0;i<steps;i++)tick(elapsed/steps);
+// Keep elapsed time as in-memory debt, never estimate loot or outcomes.
+const BACKGROUND_STEP=1/30,BACKGROUND_MAX_STEPS=3600;
+function accrueBackground(bg,now,active){
+ const elapsed=Math.max(0,(now-bg.last)/1000);bg.last=Math.max(bg.last,now);
+ if(active)bg.debt+=elapsed;else bg.debt=0;
+}
+function drainBackground(bg,step,active,clock,budget,maxSteps=BACKGROUND_MAX_STEPS){
+ const deadline=clock()+budget;let steps=0;
+ while(bg.debt>1e-7&&steps<maxSteps&&active()&&(steps===0||clock()<deadline)){
+  const dt=Math.min(BACKGROUND_STEP,bg.debt);
+  step(dt);bg.debt=Math.max(0,bg.debt-dt);steps++;
  }
- if(now-lastSave>6000)save();
+ if(!active()||bg.debt<=1e-7)bg.debt=0;
+ return steps;
+}
+function advanceBackground(now,budget){
+ const bg=backgroundSession;if(!bg)return;
+ accrueBackground(bg,now,combatCanAdvance());
+ bg.batch=true;
+ try{drainBackground(bg,tick,combatCanAdvance,()=>performance.now(),budget);}
+ finally{bg.batch=false;if(bg.savePending||performance.now()-lastSave>6000){bg.savePending=false;save();}}
+}
+function backgroundTick(){
+ if(backgroundSession&&document.hidden)advanceBackground(performance.now(),80);
 }
 function scheduleFrame(){if(!document.hidden&&!frameRequest)frameRequest=requestAnimationFrame(frame)}
 function startBackground(){
- if(backgroundSession)return;
  if(frameRequest)cancelAnimationFrame(frameRequest);frameRequest=0;lastFrame=0;
- backgroundSession={last:performance.now()};
+ if(backgroundSession){
+  if(backgroundSession.resumeMessage!==undefined){$('battleMessage').textContent=backgroundSession.resumeMessage;delete backgroundSession.resumeMessage;}
+  if(!studioMode&&!backgroundTimer)backgroundTimer=setInterval(backgroundTick,250);
+  return;
+ }
+ backgroundSession={last:performance.now(),debt:0,batch:false,savePending:false};
  document.body.classList.add('background-idle');
  VFX?.cancelPreload?.();
- // Keep projectile/trail nodes alive for their real combat state; discard only transient decoration.
+ // Retain logical projectiles/trails but release all decorative nodes while hidden.
  for(const n of $('fxLayer').querySelectorAll('.image-vfx,.fx-number,.fx-ring,.fx-cloak,.fx-bolt'))disposeVisual(n);
  for(const n of document.querySelectorAll('.attached-susanoo,.system-status-vfx'))disposeVisual(n);
  for(const u of [...fighters,...enemies,...fallenEnemies])u.systemVfx?.clear();
- for(const b of shots)stopVisualAnimations(b.node);
- for(const f of fireTrails)stopVisualAnimations(f.node);
+ for(const b of shots){disposeVisual(b.node);b.node=null;}
+ for(const f of fireTrails){disposeVisual(f.node);f.node=null;}
  for(const u of [...fighters,...enemies,...fallenEnemies])if(u.img){u.img.removeAttribute('src');u.sprite='';}
  save();
  if(!studioMode)backgroundTimer=setInterval(backgroundTick,250);
 }
 function stopBackground(){
+ if(backgroundTimer){clearInterval(backgroundTimer);backgroundTimer=0;}
+ if(backgroundSession)accrueBackground(backgroundSession,performance.now(),combatCanAdvance());
+ scheduleFrame();
+}
+function finishBackground(){
  if(backgroundSession){
+  const bg=backgroundSession;
+  if(bg.resumeMessage!==undefined)$('battleMessage').textContent=bg.resumeMessage;
   backgroundSession=null;clearInterval(backgroundTimer);backgroundTimer=0;
   document.body.classList.remove('background-idle');
   lastFrame=0;lastHUD=0;
@@ -2359,8 +2402,8 @@ function stopBackground(){
    if(u.node)u.node.style.opacity=u.hp>0&&u.alive!==false?'1':'.2';
    position(u);
   }
-  for(const shot of shots)if(shot.node){imageProjectile(shot.node,shot.owner,!!shot.pierce||shot.visual==='skillHit');positionShot(shot);}
-  for(const f of fireTrails){const art=f.node?.querySelector('.fire-ground-art'),spec=VFX?.getSpec(HEROES[f.owner.id],'groundFire',costumeFxFor(f.owner),actorCostume(f.owner)?.id||'');if(art&&spec)VFX.paint(art,{...spec,delayMs:0,loopFrames:true},true);positionFireTrail(f);}
+  for(const shot of shots)restoreShotVisual(shot);
+  for(const f of fireTrails){if(!f.node)mountFireTrail(f);positionFireTrail(f);}
   $('battleLog').textContent=logLines.join('   ·   ');
   save();renderPanels();refreshArenaSize();if(trial)withTrial(warmActiveActors);else warmActiveActors();
  }
@@ -2369,6 +2412,18 @@ function stopBackground(){
 function frame(now){
  frameRequest=0;
  if(document.hidden){startBackground();return;}
+ if(backgroundSession){
+  const bg=backgroundSession;
+  if(bg.resumeMessage!==undefined)$('battleMessage').textContent=bg.resumeMessage;
+  delete bg.resumeMessage;
+  advanceBackground(performance.now(),6);
+  if(bg.debt>1e-7){
+   bg.resumeMessage=$('battleMessage').textContent;
+   $('battleMessage').textContent='⏩ กำลังประมวลผลการต่อสู้เบื้องหลัง · เหลือ '+Math.ceil(bg.debt)+' วิ';
+   scheduleFrame();return;
+  }
+  finishBackground();lastFrame=now;return;
+ }
  if(!lastFrame)lastFrame=now;
  const dt=(now-lastFrame)/1000;
  if(trial){try{if(!trial.error)tickTrial(dt)}catch(error){console.error('Hero Trial:',error);recoverTrial(error)}}else if(!studioMode)tick(dt);lastFrame=now;
