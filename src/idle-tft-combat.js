@@ -11,12 +11,12 @@
  function pursue(actor,target,hero,dt,side='ally'){
   if(!actor||!target||!hero||!Number.isFinite(dt))return {inRange:false,moved:false};
   const dx=(target.x-actor.x)*W/100,dy=(target.y-actor.y)*H/100,d=Math.hypot(dx,dy);
-  const range=attackRange(hero),ranged=isRanged(hero);
+  const range=attackRange(hero),ranged=isRanged(hero),tolerance=meiHumanActive(actor,hero)?0:3;
   const engage=side==='enemy'&&ranged&&!hero.globalRange?Math.min(range,Math.max(165,range*.72)):range;
   const safe=ranged?Math.min(140,Math.max(96,range*.32)):0;
   const maxStep=Math.max(0,Number(hero.move)||80)*Math.max(0,dt)*movementMultiplier(actor,hero);
   let step=0,mode='hold';
-  if(d>engage+3){step=Math.min(d-engage+3,maxStep);mode='approach'}
+  if(d>engage+tolerance+1e-8){step=Math.min(d-engage+3,maxStep);mode='approach'}
   else if(ranged&&d<safe-8&&d>.01){step=-Math.min(safe-d,maxStep*.80);mode='retreat'}
   if(Math.abs(step)>.03&&d>.01){
    const x=clamp(actor.x+dx/d*step/W*100,5.5,94.5);
@@ -25,7 +25,7 @@
    actor.x=x;actor.y=y;
   }else actor.walking=false;
   const after=pxDist(actor,target);
-  return {inRange:after<=range+3.05,moved:actor.walking,mode,distance:after,range};
+  return {inRange:after<=range+(tolerance===0?1e-8:3.05),moved:actor.walking,mode,distance:after,range};
  }
  function findTarget(actor,others,clock){
   let best=null,bestDist=Infinity,taunter=null,tauntDist=Infinity;
@@ -336,6 +336,20 @@
  }
  // One integer damage transaction supplies both HP/shield state and combat text.
  // Mei's rapid attacks are instantaneous DOT ticks, not queued per-hit timers.
+ // A finite straight strike, measured in the same logical pixels as attackRange.
+ function meiPierceLine(actor,target,hero,targets){
+  const ray=makePierce(actor,target),limit=Math.min(attackRange(hero),ray.limit),radius=hero.passive.humanPierceRadius||22;
+  const hits=[];
+  for(const u of new Set(targets)){
+   if(!u||u===actor||u.hp<=0||u.alive===false||u.side===actor.side)continue;
+   const dx=u.x*W/100-ray.x,dy=u.y*H/100-ray.y;
+   const along=dx*ray.dx+dy*ray.dy,across=Math.abs(dx*ray.dy-dy*ray.dx);
+   if(along< -1e-8||along>limit+1e-8||across>radius+1e-8||Math.hypot(dx,dy)>attackRange(hero)+1e-8)continue;
+   hits.push({unit:u,along});
+  }
+  hits.sort((a,b)=>a.along-b.along);
+  return {end:{x:(ray.x+ray.dx*limit)*100/W,y:(ray.y+ray.dy*limit)*100/H},hits:hits.map(h=>h.unit)};
+ }
  function meiHumanActive(actor,hero){return !!hero?.passive?.humanTickSeconds&&!actor?.tigerUntil;}
  function meiAttackBase(actor,hero,base){
   return meiHumanActive(actor,hero)?Math.max(.08,base*hero.passive.humanTickSeconds/hero.cool):base;
@@ -394,5 +408,5 @@ function resolveDamage(target,raw,pierceShield=false){
   if(!target.shield)target.shieldSource=null;
   return {damage,absorbed,total};
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
 })();

@@ -956,8 +956,8 @@ function starUpgradeHtml(hero,stars=1){
 }
 function skillDescription(t,enemy=false){
  if(t.passive?.tigerFormSeconds){const p=t.passive,n=CORE.skillAttackCount(t);return [
- 'ร่างมนุษย์: โจมตี DOT เวททุก '+p.humanTickSeconds+' วิ (ก่อนบัฟความเร็ว) ระยะ '+t.range+' ช่อง · ฮิตแรก '+Math.round(p.humanDotBase*100)+'% MATK · เพิ่ม '+Math.round(p.humanDotPerStack*100)+' จุด% ต่อสแต็ก สูงสุด '+p.humanStackCap+' สแต็ก',
- 'เมื่อโจมตีสำเร็จ สร้างโล่ '+(p.humanShieldRate*100).toFixed(1)+'% HP สูงสุดต่อฮิต · โล่จากการตีเพิ่มได้จนถึง '+Math.round(p.humanShieldCap*100)+'% HP สูงสุด · สแต็กสะสมข้ามเป้าหมายจนตายหรือจบเวฟ/บอส',
+ 'ร่างมนุษย์: โจมตี DOT เวททะลุศัตรูทุกตัวในแนวเส้นตรงทุก '+p.humanTickSeconds+' วิ (ก่อนบัฟความเร็ว) ระยะสูงสุด '+t.range+' ช่องจากตัวผู้โจมตี · ฮิตแรก '+Math.round(p.humanDotBase*100)+'% MATK · เพิ่ม '+Math.round(p.humanDotPerStack*100)+' จุด% ต่อสแต็ก สูงสุด '+p.humanStackCap+' สแต็ก',
+ 'แต่ละจังหวะที่โดนศัตรูอย่างน้อยหนึ่งตัว นับสแต็กและชาร์จเพียง 1 ครั้ง (ไม่คูณตามจำนวนเป้า) · สร้างโล่ '+(p.humanShieldRate*100).toFixed(1)+'% HP สูงสุดต่อฮิต · โล่จากการตีเพิ่มได้จนถึง '+Math.round(p.humanShieldCap*100)+'% HP สูงสุด · สแต็กสะสมข้ามเป้าหมายจนตายหรือจบเวฟ/บอส',
  'ครบ '+p.humanGuardHits+' ฮิต: ยั่วยุและลดดาเมจกายภาพ '+Math.round(p.humanPhysicalReduction*100)+'% นาน '+p.humanGuardSeconds+' วิ · ไม่ลดเวท · เริ่มนับฮิตใหม่แต่เก็บสแต็กดาเมจ',
  ...(p.meiPermanentPhysicalReduction?['ลดดาเมจกายภาพ '+Math.round(p.meiPermanentPhysicalReduction*100)+'% ตลอดเวลาทั้งสองร่าง · เมื่อบัฟยั่วยุร่างมนุษย์ทำงาน ใช้ค่าลด '+Math.round(p.humanPhysicalReduction*100)+'% แทน ไม่ซ้อนกัน · ไม่ลดเวท']:[]),
  'ตายครั้งแรกในเวฟ/บอส: บังคับคืนชีพเป็นพยัคฆ์ ไม่สนผนึกหรือเงื่อนไขคืนชีพ',
@@ -2239,7 +2239,14 @@ function tftAttack(attacker,target,forceSkill=false){
   const show=stageClock>=(attacker.meiVisualAt||0);
   attacker.attackUntil=stageClock+(hero.visual?.attackMs||460)/1000;pose(attacker,true);
   if(show){attacker.meiVisualAt=stageClock+.4;playAttackAnimation(attacker);}
-  const landed=tftDamage(attacker,target,attacker.atk*TFT.meiDotPower(attacker,hero)*(1+(attacker.dotDamage||0)),0,false,false,show?'dot':null,true);
+  const line=TFT.meiPierceLine(attacker,target,hero,attacker.side==='ally'?enemies:fighters);
+  const power=attacker.atk*TFT.meiDotPower(attacker,hero)*(1+(attacker.dotDamage||0));
+  if(show&&line.hits.length)visualEffect('humanPierce',attacker,line.end.x,line.end.y);
+  let landed=false;
+  for(const victim of line.hits){
+   if((!trialContext&&!combat)||attacker.tigerUntil||attacker.hp<=0||attacker.alive===false)break;
+   if(tftDamage(attacker,victim,power,0,false,false,show?'dot':null,true))landed=true;
+  }
   if(landed&&(trialContext||combat)&&!attacker.tigerUntil&&attacker.alive!==false&&attacker.hp>0){
    const r=TFT.meiHumanHit(attacker,hero,stageClock,forceSkill);
    if(r.gain){syncShieldBar(attacker);if(show)shieldEffect(attacker,attacker.id);}
@@ -2545,7 +2552,7 @@ function resetTrial(){
  const id=$('trialHero').value,stars=Number($('trialStars').value)||1,h=CORE.heroAtStars(HEROES[id],stars),bossTrial=$('trialCount').value==='boss',count=bossTrial?1:Number($('trialCount').value),st=CORE.stats(HEROES[id],{level:1,stars}),arena=$('trialArena');
  clearVisualChildren($('trialUnits'));clearVisualChildren($('trialFx'));clearVisualChildren($('trialArena').querySelector('.fire-ground-layer'));$('trialLog').replaceChildren();
  trial={id,costume:$('trialCostume').value,clock:0,size:{width:arena.clientWidth,height:arena.clientHeight},fighters:[],enemies:[],shots:[],fireTrails:[],revives:new Map(),events:[],queue:[],active:null,nextAt:0,lastLog:'',note:'พร้อมทดลอง'};
- trial.hero=trialUnit(id,'ally',50,78,st.hp,st.hp,undefined,stars);
+ trial.hero=trialUnit(id,'ally',50,h.passive?.humanTickSeconds?51:78,st.hp,st.hp,undefined,stars);
  trial.fighters.push(trial.hero);
  if(h.passive?.magicGuard){const max=CORE.stats(HEROES.aqua,{level:1,stars:1}).hp;trial.fighters.push(trialUnit('aqua','ally',25,82,max,max,HEROES.aqua.name));}
  if(h.passive?.aquaReviveHp){const max=CORE.stats(HEROES.aqua,{level:1,stars:1}).hp;trial.fighters.push(trialUnit('aqua','ally',25,82,max,max,HEROES.aqua.name));}
@@ -2556,7 +2563,7 @@ function resetTrial(){
    trial.fighters.push(trialUnit(other,'ally',x,82,Math.round(max*(h.support?ratio:1)),max,HEROES[other].name));
   }
  }
- const cells=h.passive?.tigerFormSeconds?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.effect==='totsuka'?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.debuff?.healDown?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.normalSpread?[[50,42],[50,35],[55,39],[45,39],[80,20]]:h.cleave?[[50,42],[50,27],[66,37],[25,25],[80,20]]:(h.effect==='pierce'||h.effect==='firetrail')?[[50,42],[50,25],[50,10],[24,30],[76,30]]:[[50,38],[33,32],[67,32],[18,15],[82,15]];
+ const cells=h.passive?.tigerFormSeconds?[[50,42],[50,38],[56,42],[44,42],[50,25]]:h.effect==='totsuka'?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.debuff?.healDown?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.normalSpread?[[50,42],[50,35],[55,39],[45,39],[80,20]]:h.cleave?[[50,42],[50,27],[66,37],[25,25],[80,20]]:(h.effect==='pierce'||h.effect==='firetrail')?[[50,42],[50,25],[50,10],[24,30],[76,30]]:[[50,38],[33,32],[67,32],[18,15],[82,15]];
  for(let i=0;i<count;i++){const [x,y]=cells[i];const dummy=trialUnit('__dummy','enemy',x,y,bossTrial?12000:3000,bossTrial?12000:3000,bossTrial?'👑 หุ่นบอส':'หุ่น '+(i+1));dummy.boss=bossTrial;trial.enemies.push(dummy)}
  $('trialSkillName').innerHTML=rarityBadge(h)+' '+escapeText(h.skill)+(trial.costume?' <span class="costume-rarity '+(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.rarity==='LEGENDARY'?'legendary':'epic')+'">'+escapeText(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.name||trial.costume)+'</span>':'');
  $('trialStats').textContent='HP '+fmt(st.hp)+' · '+attackTypeLabel(h)+' '+fmt(st.atk)+' · '+(h.globalRange?'ทั่วสนาม':h.range+' ช่อง');
