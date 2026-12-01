@@ -10,7 +10,7 @@ window.AUTOCHEST_CHARACTERS.registerHero({
  {star:2,label:'DOT เริ่มต้น 10% MATK ต่อฮิต',patch:{passive:{humanDotBase:.10}}},
  {star:3,label:'สร้างโล่ 1% HP สูงสุดต่อฮิต (เพดาน 40%)',patch:{passive:{humanShieldRate:.01}}},
  {star:4,label:'ยั่วยุและลดกายภาพเมื่อครบ 20 ฮิต · ร่างพยัคฆ์ลดจำนวนโจมตีสะสม 1 ครั้ง',patch:{triggerEvery:1,passive:{humanGuardHits:20}}},
- {star:5,label:'โจมตีปกติรอบตัวในร่างพยัคฆ์ 130% MATK',patch:{passive:{tigerNormalPower:1.3}}}],
+ {star:5,label:'โจมตีปกติรอบตัวในร่างพยัคฆ์ 130% MATK · ลดดาเมจกายภาพ 50% ตลอดเวลาทั้งสองร่าง (ช่วงยั่วยุใช้ 90% ไม่ซ้อนกัน)',patch:{passive:{tigerNormalPower:1.3,meiPermanentPhysicalReduction:.50}}}],
  col:'#9de7ef',e:'🐯',portrait:'./assets/heroes/mei/art.png',
  images:{art:'./assets/heroes/mei/art.png',idle:'./assets/heroes/mei/idle.png',attack:'./assets/heroes/mei/attack.png'},
  formImages:{idle:'./assets/heroes/mei/skill-idle.png',attack:'./assets/heroes/mei/skill-attack.png'},

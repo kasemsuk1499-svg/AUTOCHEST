@@ -345,7 +345,10 @@
  }
  function meiGuardActive(actor,clock){return !actor?.tigerUntil&&(actor?.meiGuardUntil||0)>clock;}
  function meiPhysicalMultiplier(actor,hero,damageType,clock){
-  return damageType==='physical'&&meiGuardActive(actor,clock)?1-clamp(hero?.passive?.humanPhysicalReduction||0,0,1):1;
+  if(damageType!=='physical')return 1;
+  const p=hero?.passive;
+  const permanent=p?.meiPermanentPhysicalReduction||0,guard=meiGuardActive(actor,clock)?p?.humanPhysicalReduction||0:0;
+  return 1-clamp(Math.max(permanent,guard),0,1);
  }
  function meiHumanHit(actor,hero,clock,force=false){
   const p=hero?.passive;if(!meiHumanActive(actor,hero)||actor.hp<=0||actor.alive===false)return {gain:0,activated:false};
