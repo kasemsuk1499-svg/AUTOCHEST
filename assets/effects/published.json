@@ -2624,6 +2624,16 @@
         "attackFlipX": false,
         "attackFlipY": false
       }
+    },
+    "mei": {
+      "original": {
+        "idle": 1.07,
+        "attack": 1.11,
+        "idleFlipX": false,
+        "idleFlipY": false,
+        "attackFlipX": false,
+        "attackFlipY": false
+      }
     }
   }
 }
