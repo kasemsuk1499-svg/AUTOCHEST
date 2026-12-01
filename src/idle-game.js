@@ -16,7 +16,8 @@ function combatHero(actor){
 const TFT=window.AUTOCHEST_TFT_COMBAT;
 const bearRage=(actor,hero=combatHero(actor))=>TFT.berserkActive(actor,hero);
 const bearSpeed=actor=>bearRage(actor)?1+(combatHero(actor).passive.berserkSpeed||0):1;
-const blessingFx=actor=>actor?.side==='ally'?CORE.blessingFor(actor.progress)?.effects||{}:{};
+const EMPTY_BLESSING_FX=Object.freeze({});
+const blessingFx=actor=>actor?.side==='ally'?CORE.blessingFor(actor.progress)?.effects||EMPTY_BLESSING_FX:EMPTY_BLESSING_FX;
 const VFX=window.AUTOCHEST_VFX;
 let assetWarmReady=false;
 function setText(node,value){const text=String(value);if(node&&node.textContent!==text)node.textContent=text;}
@@ -71,7 +72,7 @@ const run=()=>CORE.activeRun(state),night=()=>state.mode==='nightmare';
  function actorImages(actor){return actorCostume(actor)||HEROES[actor.id].images;}
  function costumeFxFor(actor){return actorCostume(actor)?.fx||null;}
  function warmActor(actor){
-  if(!assetWarmReady||document.hidden||!HEROES[actor?.id]||!VFX)return;
+  if(!assetWarmReady||document.hidden||backgroundSession||!HEROES[actor?.id]||!VFX)return;
   const costume=actorCostume(actor),images=costume||HEROES[actor.id].images;
   VFX.warmAssets([images.idle,images.attack]);VFX.preloadActor(HEROES[actor.id],costume?.fx||null,costume?.id||'');
  }
@@ -1374,7 +1375,8 @@ function stopVisualAnimations(node){
 }
 function disposeVisual(node){
  if(!node)return;
- for(const [visual,timer] of fxTimers)if(visual===node||node.contains(visual)){clearTimeout(timer);fxTimers.delete(visual);}
+ const timer=fxTimers.get(node);if(timer!==undefined){clearTimeout(timer);fxTimers.delete(node);}
+ if(node.childElementCount)for(const [visual,childTimer] of fxTimers)if(node.contains(visual)){clearTimeout(childTimer);fxTimers.delete(visual);}
  stopVisualAnimations(node);node.remove();
 }
 function clearVisualChildren(layer){
@@ -1385,10 +1387,7 @@ function expireVisual(node,duration){
  const timer=setTimeout(()=>{fxTimers.delete(node);disposeVisual(node);},Math.max(0,duration));
  fxTimers.set(node,timer);
 }
-function retireEnemyVisual(actor){
- if(!actor.node)return;
- disposeVisual(actor.node);if(actor.img){actor.img.removeAttribute('src');actor.sprite='';}
-}
+function retireEnemyVisual(actor){unmountCombatActor(actor);}
 function effectLayer(){return $(trialContext?'trialFx':'fxLayer')}
 function addTransientFx(node,duration){
  if(backgroundSession)return;
@@ -1502,6 +1501,7 @@ function imageProjectile(node,actor,special=false){
 function clearFx(){for(const node of Array.from($('fxLayer').children))if(!node.classList.contains('fx-number')&&!node.classList.contains('image-vfx'))disposeVisual(node);}
 function buildFighters(preserve=false){
  const previous=new Map(preserve?fighters.map(f=>[f.id,f]):[]),tags=CORE.teamSynergies(state,HEROES);
+ if(backgroundSession)for(const actor of fighters)if(actor.node)unmountCombatActor(actor);
  fighters=state.squad.filter(id=>state.owned[id]).map((id,i)=>{
   const old=previous.get(id),progress={...state.owned[id],blessings:CORE.blessingSlots(old?.progress||state.owned[id])};
   const stat=CORE.teamHeroStats(state,HEROES,id,progress,tags),openingStacks=CORE.openingSkillStacks(CORE.blessedHero(HEROES[id],progress));
@@ -1521,22 +1521,32 @@ function buildFighters(preserve=false){
    attackUntil:0,alive:hp>0&&(!old||old.alive),walking:false,progress,blessingSaved:!!old?.blessingSaved,blessingKills:old?.blessingKills||0,nextBlessingRegen:old?.nextBlessingRegen??stageClock+1};
  });
  if(preserve)for(const foe of enemies){const old=foe.lockedTarget;if(old?.side==='ally')foe.lockedTarget=fighters.find(f=>f.id===old.id&&f.alive&&f.hp>0)||null;}
- const layer=$('heroLayer');clearVisualChildren(layer);
- for(const hero of fighters){
-  const base=HEROES[hero.id],node=el('div',{class:'fighter party-fighter'});
-  node.dataset.inspectId=hero.id;node.dataset.inspectSide='ally';
-  node.tabIndex=0;node.setAttribute('role','button');node.setAttribute('aria-label','ดูสกิล '+base.name);
-  node.style.left=hero.x+'%';node.style.top=hero.y+'%';
-  node.innerHTML='<span class="mini-stars">'+'★'.repeat(hero.progress.stars)+' · Lv.'+hero.progress.level+'</span>'+
-   (backgroundSession?'<img alt="">':'<img src="'+heroImages(hero.id).idle+'" alt="">')+
-   '<div class="mini-hp"><i></i></div><span class="fighter-name">'+escapeText(base.name)+'</span>';
-  layer.appendChild(node);hero.node=node;hero.img=node.querySelector('img');
-  hero.hpbar=node.querySelector('.mini-hp i');hero.sprite=backgroundSession?'':heroImages(hero.id).idle;
-  hero.hpbar.style.width=Math.max(0,hero.hp/hero.maxHp*100)+'%';
-  pose(hero,false);position(hero);warmActor(hero);
-  if(!hero.alive)node.style.opacity='.2';
+ if(!backgroundSession){
+  clearVisualChildren($('heroLayer'));
+  for(const hero of fighters)mountCombatActor(hero);
  }
 }
+function mountCombatActor(actor){
+ if(backgroundSession||actor.node)return;
+ const ally=actor.side==='ally',base=HEROES[actor.id],node=el('div',{class:'fighter '+(ally?'party-fighter':'enemy-unit'+(actor.boss?' boss-unit':''))});
+ node.dataset.inspectId=actor.id;node.dataset.inspectSide=actor.side;
+ node.tabIndex=0;node.setAttribute('role','button');node.setAttribute('aria-label',(ally?'ดูสกิล ':'ดูสกิลศัตรู ')+base.name);
+ node.style.left=actor.x+'%';node.style.top=actor.y+'%';
+ const stars=ally?'★'.repeat(actor.progress.stars):actor.boss?'👑 '+'★'.repeat(actor.stars):night()?'⚔ '+'★'.repeat(actor.stars):'⚔';
+ const level=ally?actor.progress.level:actor.level;
+ node.innerHTML='<span class="mini-stars">'+stars+' · Lv.'+level+'</span><img alt=""><div class="mini-hp'+(ally?'':' enemy-hp')+'"><i></i></div><span class="fighter-name">'+(ally?'':actor.boss?'👑 ':'⚔ เงา')+escapeText(base.name)+'</span>';
+ $(ally?'heroLayer':'monsterLayer').appendChild(node);actor.node=node;actor.img=node.querySelector('img');
+ const bar=node.querySelector('.mini-hp i');if(ally)actor.hpbar=bar;else actor.bar=bar;
+ actor.sprite='';actor.shieldBarRatio=undefined;actor.renderedFacing=undefined;actor.modelScale=undefined;actor.strikeLocalX=undefined;
+ bar.style.width=Math.max(0,actor.hp/actor.maxHp*100)+'%';node.style.opacity=actor.alive!==false&&actor.hp>0?'1':'.2';
+ pose(actor,actor.attackUntil>stageClock);position(actor);warmActor(actor);
+}
+function unmountCombatActor(actor){
+ if(actor.node)disposeVisual(actor.node);
+ if(actor.img)actor.img.removeAttribute('src');
+ actor.systemVfx?.clear();actor.node=null;actor.img=null;actor.hpbar=null;actor.bar=null;actor.sprite='';
+}
+
 function beginTravel(seconds=1.6){
  bossTime=0;combat=null;enemies=[];fallenEnemies=[];respawn=seconds;travel=0;allyRevives.clear();farmWave=null;farmElapsed=0;
  clearTftShots();
@@ -1564,19 +1574,8 @@ function spawnMonster(boss=false,cell=null,quiet=false,forcedId=null){
   shield:0,attacks:openingStacks,crit:stat.crit,critDamage:stat.critDamage,
   cloakUntil:0,ambush:false,attackUntil:0,walking:false,alive:true,
   timeout:boss?35:0,x:entry.x,y:entry.y,strideSeed:encounters};
- const node=el('div',{class:'fighter enemy-unit'+(boss?' boss-unit':'')});
- node.dataset.inspectId=id;node.dataset.inspectSide='enemy';
- node.tabIndex=0;node.setAttribute('role','button');
- node.setAttribute('aria-label','ดูสกิลศัตรู '+hero.name);
- node.innerHTML='<span class="mini-stars">'+(boss?'👑 '+'★'.repeat(stat.stars):night()?'⚔ '+'★'.repeat(stat.stars):'⚔')+' · Lv.'+stat.level+'</span>'+
-  (backgroundSession?'<img alt="">':'<img src="'+hero.images.idle+'" alt="">')+
-  '<div class="mini-hp enemy-hp"><i></i></div>'+
-  '<span class="fighter-name">'+(boss?'👑 ':'⚔ เงา')+escapeText(hero.name)+'</span>';
- $('monsterLayer').appendChild(node);
- foe.node=node;foe.img=node.querySelector('img');foe.bar=node.querySelector('.enemy-hp i');
- foe.sprite=backgroundSession?'':hero.images.idle;pose(foe,false);
  enemies.push(foe);combat=enemies[0];
- position(foe);warmActor(foe);systemEffect(boss?'bossArrival':'spawn',foe);travelScene();
+ if(!backgroundSession){mountCombatActor(foe);systemEffect(boss?'bossArrival':'spawn',foe);travelScene();}
  if(!quiet){
   $('battleMessage').textContent=boss?'👑 บอส '+hero.name+' '+ '★'.repeat(stat.stars)+' ปรากฏตัว!':
    '⚔️ เวฟ '+waveCount+' · ศัตรู '+enemies.length+' ตัว';
@@ -2080,7 +2079,7 @@ function tftSkill(attacker,target){
     const revived=TFT.reviveAlly(attacker,candidates,hero.support,stageClock);
     if(revived){
      if(revived.side==='enemy'&&!trialContext){
-      fallenEnemies=fallenEnemies.filter(u=>u!==revived);enemies.push(revived);$('monsterLayer').appendChild(revived.node);
+      fallenEnemies=fallenEnemies.filter(u=>u!==revived);enemies.push(revived);if(!backgroundSession){if(revived.node)$('monsterLayer').appendChild(revived.node);else mountCombatActor(revived);}
      }
      if(revived.node)revived.node.style.opacity='1';
      const bar=revived.side==='enemy'?revived.bar:revived.hpbar;
@@ -2255,8 +2254,9 @@ function tftAttack(attacker,target,forceSkill=false){
 }
 function enemyAttack(enemy,target){tftAttack(enemy,target)}
 function heroAttack(hero,target){tftAttack(hero,target)}
+const combatRewardModal=$('rewardModal'),combatSkillModal=$('skillModal');
 function combatCanAdvance(){
- return !studioMode&&!trial&&$('rewardModal').hidden&&$('skillModal').hidden&&!formationMode&&!boardGesture?.active&&state.autoBattle&&!suppressSave;
+ return !studioMode&&!trial&&combatRewardModal.hidden&&combatSkillModal.hidden&&!formationMode&&!boardGesture?.active&&state.autoBattle&&!suppressSave;
 }
 function tick(dt){
  if(!combatCanAdvance())return;
@@ -2361,28 +2361,28 @@ function advanceBackground(now,budget){
  finally{bg.batch=false;if(bg.savePending||performance.now()-lastSave>6000){bg.savePending=false;save();}}
 }
 function backgroundTick(){
- if(backgroundSession&&document.hidden)advanceBackground(performance.now(),80);
+ try{if(backgroundSession&&document.hidden)advanceBackground(performance.now(),50);}
+ catch(error){pauseCombatOnError(error);}
 }
 function scheduleFrame(){if(!document.hidden&&!frameRequest)frameRequest=requestAnimationFrame(frame)}
-function startBackground(){
+function startBackground(from=performance.now()){
  if(frameRequest)cancelAnimationFrame(frameRequest);frameRequest=0;lastFrame=0;
  if(backgroundSession){
   if(backgroundSession.resumeMessage!==undefined){$('battleMessage').textContent=backgroundSession.resumeMessage;delete backgroundSession.resumeMessage;}
-  if(!studioMode&&!backgroundTimer)backgroundTimer=setInterval(backgroundTick,250);
+  if(!studioMode&&document.hidden&&!backgroundTimer)backgroundTimer=setInterval(backgroundTick,250);
   return;
  }
- backgroundSession={last:performance.now(),debt:0,batch:false,savePending:false};
+ backgroundSession={last:from,debt:0,batch:false,savePending:false};
  document.body.classList.add('background-idle');
  VFX?.cancelPreload?.();
  // Retain logical projectiles/trails but release all decorative nodes while hidden.
  for(const n of $('fxLayer').querySelectorAll('.image-vfx,.fx-number,.fx-ring,.fx-cloak,.fx-bolt'))disposeVisual(n);
  for(const n of document.querySelectorAll('.attached-susanoo,.system-status-vfx'))disposeVisual(n);
- for(const u of [...fighters,...enemies,...fallenEnemies])u.systemVfx?.clear();
+ for(const u of [...fighters,...enemies,...fallenEnemies])unmountCombatActor(u);
  for(const b of shots){disposeVisual(b.node);b.node=null;}
  for(const f of fireTrails){disposeVisual(f.node);f.node=null;}
- for(const u of [...fighters,...enemies,...fallenEnemies])if(u.img){u.img.removeAttribute('src');u.sprite='';}
  save();
- if(!studioMode)backgroundTimer=setInterval(backgroundTick,250);
+ if(!studioMode&&document.hidden)backgroundTimer=setInterval(backgroundTick,250);
 }
 function stopBackground(){
  if(backgroundTimer){clearInterval(backgroundTimer);backgroundTimer=0;}
@@ -2395,8 +2395,9 @@ function finishBackground(){
   if(bg.resumeMessage!==undefined)$('battleMessage').textContent=bg.resumeMessage;
   backgroundSession=null;clearInterval(backgroundTimer);backgroundTimer=0;
   document.body.classList.remove('background-idle');
-  lastFrame=0;lastHUD=0;
+  lastFrame=0;lastHUD=0;refreshArenaSize();
   for(const u of [...fighters,...enemies]){
+   if(!u.node)mountCombatActor(u);
    if(u.img){u.sprite='';pose(u,u.attackUntil>stageClock);}
    const bar=u.hpbar||u.bar;if(bar)bar.style.width=Math.max(0,u.hp/u.maxHp*100)+'%';
    if(u.node)u.node.style.opacity=u.hp>0&&u.alive!==false?'1':'.2';
@@ -2409,8 +2410,23 @@ function finishBackground(){
  }
  scheduleFrame();
 }
+function pauseCombatOnError(error){
+ console.error('AUTOCHEST combat paused:',error);
+ state.autoBattle=false;
+ if(backgroundSession){backgroundSession.debt=0;backgroundSession.batch=false;}
+ if(backgroundTimer){clearInterval(backgroundTimer);backgroundTimer=0;}
+ // Preserve the last valid progression and allow a manual reload; do not award fabricated wins.
+ safe(()=>save(),null);safe(()=>refreshFormationControls(),null);
+ const message='⚠ ระบบต่อสู้หยุดเพื่อความปลอดภัย · กรุณารีเฟรชหน้าเกม';
+ if(backgroundSession)backgroundSession.resumeMessage=message;
+ safe(()=>setText($('battleMessage'),message),null);
+}
 function frame(now){
  frameRequest=0;
+ try{runFrame(now)}catch(error){pauseCombatOnError(error);lastFrame=0;}
+ finally{scheduleFrame();}
+}
+function runFrame(now){
  if(document.hidden){startBackground();return;}
  if(backgroundSession){
   const bg=backgroundSession;
@@ -2425,8 +2441,13 @@ function frame(now){
   finishBackground();lastFrame=now;return;
  }
  if(!lastFrame)lastFrame=now;
- const dt=(now-lastFrame)/1000;
- if(trial){try{if(!trial.error)tickTrial(dt)}catch(error){console.error('Hero Trial:',error);recoverTrial(error)}}else if(!studioMode)tick(dt);lastFrame=now;
+ const dt=Math.max(0,(now-lastFrame)/1000);
+ if(dt>.25&&combatCanAdvance()){
+  startBackground(lastFrame);advanceBackground(performance.now(),6);
+  if(backgroundSession?.debt<=1e-7)finishBackground();
+  return;
+ }
+ if(trial){try{if(!trial.error)tickTrial(dt)}catch(error){console.error('Hero Trial:',error);recoverTrial(error)}}else if(!studioMode){const steps=Math.max(1,Math.ceil(dt/.08));for(let i=0;i<steps&&combatCanAdvance();i++)tick(dt/steps);}lastFrame=now;
  if(now-lastHUD>340){updateResources();lastHUD=now}
  if(now-lastSave>6000){save()}
  scheduleFrame();
