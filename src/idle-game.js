@@ -70,11 +70,80 @@ const run=()=>CORE.activeRun(state),night=()=>state.mode==='nightmare';
   return c&&CORE.ownsCostume(state,HEROES,actor.id,c)?costumeImages(actor.id,c)||null:null;
  }
  function actorImages(actor){return actorCostume(actor)||HEROES[actor.id].images;}
+ // Device-only rendering preference; never changes the combat/save model.
+ const GIF_MODE_KEY='autochest.gifMode.v1',GIF_MODES=['full','idle','static'];
+ let gifMode=safe(()=>localStorage.getItem(GIF_MODE_KEY),'full');
+ if(!GIF_MODES.includes(gifMode))gifMode='full';
+ const isGif=url=>typeof url==='string'&&/\.gif(?:[?#]|$)/i.test(url);
+ const freezeModelGif=(slot,mode)=>mode==='static'||(mode==='idle'&&slot==='idle');
+ const gifFrames=new Map(),gifPending=new Map(),gifQueue=[];
+ const MAX_GIF_CACHE=32,MAX_GIF_PENDING=32;
+ let gifDecoding=false;
+ function gifFrame(url){
+  if(gifFrames.has(url))return Promise.resolve(gifFrames.get(url));
+  if(gifPending.has(url))return gifPending.get(url);
+  if(gifPending.size>=MAX_GIF_PENDING)return Promise.resolve(null);
+  let resolve;const task=new Promise(r=>{resolve=r});gifPending.set(url,task);
+  gifQueue.push({url,resolve});pumpGifFrames();return task;
+ }
+ function pumpGifFrames(){
+  if(gifDecoding||document.hidden||!gifQueue.length)return;
+  const {url,resolve}=gifQueue.shift();gifDecoding=true;
+  const image=new Image();image.decoding='async';let done=false,timer=0;
+  const finish=result=>{
+   if(done)return;done=true;clearTimeout(timer);image.onload=image.onerror=null;image.removeAttribute('src');
+   gifFrames.set(url,result);if(gifFrames.size>MAX_GIF_CACHE)gifFrames.delete(gifFrames.keys().next().value);
+   gifPending.delete(url);gifDecoding=false;resolve(result);pumpGifFrames();
+  };
+  timer=setTimeout(()=>finish(null),12000);
+  image.onerror=()=>finish(null);
+  image.onload=()=>{
+   try{
+    const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h){finish(null);return;}
+    const scale=Math.min(1,384/Math.max(w,h)),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+    const ctx=canvas.getContext('2d');if(!ctx){finish(null);return;}
+    // Canvas draws the default/first frame of an animated image, not a looping GIF.
+    ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    const result=canvas.toDataURL('image/png');canvas.width=canvas.height=1;
+    finish(result.startsWith('data:image/png')?result:null);
+   }catch(error){console.warn('GIF static frame:',url,error);finish(null);}
+  };
+  image.src=url;
+ }
+ const gifImageRequests=new WeakMap();
+ function setModelImage(img,url,freeze){
+  if(!img||!url)return;
+  const request={url,freeze};gifImageRequests.set(img,request);
+  if(!freeze||!isGif(url)){if(img.getAttribute('src')!==url)img.src=url;return;}
+  const cached=gifFrames.get(url);
+  if(cached){if(img.getAttribute('src')!==cached)img.src=cached;return;}
+  if(gifFrames.has(url)){if(img.getAttribute('src')!==url)img.src=url;return;}
+  if(img.getAttribute('src')===url)img.removeAttribute('src');
+  gifFrame(url).then(frame=>{
+   if(gifImageRequests.get(img)!==request||!img.isConnected||document.hidden||backgroundSession)return;
+   img.src=frame||url;
+  });
+ }
+ function teamPreviewImage(url){
+  return isGif(url)?'<img loading="lazy" data-static-gif="'+escapeText(url)+'" alt="">':'<img loading="lazy" src="'+escapeText(url)+'" alt="">';
+ }
+ function refreshTeamGifPreviews(){
+  if(backgroundSession||document.hidden)return;
+  for(const img of $('teamSlots').querySelectorAll('img[data-static-gif]'))setModelImage(img,img.dataset.staticGif,true);
+ }
+ function syncGifMode(){
+  const control=$('gifRenderMode');if(control)control.value=gifMode;
+  pumpGifFrames();
+  for(const actor of [...fighters,...enemies])if(actor.img){actor.sprite='';pose(actor,actor.attackUntil>stageClock);}
+  refreshTeamGifPreviews();
+ }
  function costumeFxFor(actor){return actorCostume(actor)?.fx||null;}
  function warmActor(actor){
   if(!assetWarmReady||document.hidden||backgroundSession||!HEROES[actor?.id]||!VFX)return;
   const costume=actorCostume(actor),images=costume||HEROES[actor.id].images;
-  VFX.warmAssets([images.idle,images.attack]);VFX.preloadActor(HEROES[actor.id],costume?.fx||null,costume?.id||'');
+  const mode=studioMode||trial?'full':gifMode;
+  VFX.warmAssets(['idle','attack'].map(slot=>images[slot]).filter((url,i)=>!isGif(url)||!freezeModelGif(i?'attack':'idle',mode)));VFX.preloadActor(HEROES[actor.id],costume?.fx||null,costume?.id||'');
  }
  function warmActiveActors(){if(trial){for(const actor of [...trial.fighters,...trial.enemies])warmActor(actor);}else for(const actor of [...fighters,...enemies])warmActor(actor);}
  function probeCostumeFx(url){
@@ -295,7 +364,9 @@ function pose(actor,attack){
  // Explosion uses the attack artwork throughout casting, including paused/frozen casts.
  const casting=HEROES[actor.id]?.effect==='explosion'&&!!actor.castUntil&&!actor.exhausted&&actor.alive!==false&&actor.hp>0;
  const slot=attack||casting?'attack':'idle',image=actorImages(actor)[slot];
- if(actor.sprite!==image){actor.img.src=image;actor.sprite=image}
+ const mode=studioMode||trialContext||trial?'full':gifMode;
+ const freeze=freezeModelGif(slot,mode)&&isGif(image);
+ if(actor.sprite!==image||actor.spriteFrozen!==freeze){setModelImage(actor.img,image,freeze);actor.sprite=image;actor.spriteFrozen=freeze;}
  const scale=VFX?.modelScale(HEROES[actor.id],slot,actorCostume(actor)?.id||'')??1;
  const flip=VFX?.modelFlip?.(HEROES[actor.id],slot,actorCostume(actor)?.id||'')||{};
  actor.modelAppearance={scale,flip};applyModelFacing(actor);
@@ -704,11 +775,12 @@ function renderTeam(){
    rarityClass(t)+
    '" data-slot="'+id+'" aria-label="เลือก '+escapeText(t.name)+' เลเวล '+p.level+' '+p.stars+' ดาว">'+
    '<span class="team-level">'+(CORE.isMaxHero(p)?'MAX':'Lv.'+p.level)+'</span>'+rarityBadge(t)+
-   '<img loading="lazy" src="'+heroImages(id).idle+'" alt="">'+
+   teamPreviewImage(heroImages(id).idle)+
    '<strong title="'+escapeText(t.name)+'">'+heroNameMarks(t)+'</strong>'+
    '<span class="team-stars" title="'+p.stars+' ดาว'+(p.stars>=CORE.MAX_STARS?' · MAX':'')+'">'+'★'.repeat(p.stars)+'</span>'+
    '<span class="team-ready" title="'+(canStar(id)?starReadyLabel(id):'อัปเลเวลได้')+'">'+(canStar(id)?'★↑':'⬆')+'</span></button>';
  }).join('');
+ refreshTeamGifPreviews();
 }
 // Keep the collection at two rows on the standard four-column desktop grid.
 const heroPageSize=8;
@@ -1543,7 +1615,7 @@ function mountCombatActor(actor){
 }
 function unmountCombatActor(actor){
  if(actor.node)disposeVisual(actor.node);
- if(actor.img)actor.img.removeAttribute('src');
+ if(actor.img){gifImageRequests.delete(actor.img);actor.img.removeAttribute('src');}
  actor.systemVfx?.clear();actor.node=null;actor.img=null;actor.hpbar=null;actor.bar=null;actor.sprite='';
 }
 
@@ -2402,7 +2474,7 @@ function finishBackground(){
  if(backgroundSession){
   const bg=backgroundSession;
   if(bg.resumeMessage!==undefined)$('battleMessage').textContent=bg.resumeMessage;
-  backgroundSession=null;clearInterval(backgroundTimer);backgroundTimer=0;
+  backgroundSession=null;clearInterval(backgroundTimer);backgroundTimer=0;pumpGifFrames();
   document.body.classList.remove('background-idle');
   lastFrame=0;lastHUD=0;refreshArenaSize();
   for(const u of [...fighters,...enemies]){
@@ -2801,6 +2873,11 @@ $('formationBtn').addEventListener('click',()=>setFormationMode(!formationMode))
 $('formationQuickBtn').addEventListener('click',()=>setFormationMode(!formationMode));
 $('autoBattleBtn').addEventListener('click',toggleAutoBattle);
 $('autoQuickBtn').addEventListener('click',toggleAutoBattle);
+$('gifRenderMode')?.addEventListener('change',()=>{
+ const value=$('gifRenderMode').value;if(!GIF_MODES.includes(value))return;
+ gifMode=value;safe(()=>localStorage.setItem(GIF_MODE_KEY,value),null);syncGifMode();
+});
+if($('gifRenderMode'))$('gifRenderMode').value=gifMode;
 $('farmMode').addEventListener('change',()=>{
  if(dungeon||studioMode)return;
  state.farmMode=$('farmMode').value;
