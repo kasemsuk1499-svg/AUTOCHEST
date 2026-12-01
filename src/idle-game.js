@@ -1703,7 +1703,16 @@ function healingBonus(actor,includeSupport=false){
  function tftDamage(attacker,target,power,bonusCrit=0,forcedCrit=false,pierceShield=false,visual='hit',dot=false,skill=false,meleeSwing=null){
  if(!target||target.hp<=0||target.alive===false)return false;
  const hero=combatHero(attacker)||{};
- if(TFT.isImmortal(target,stageClock)&&!hero.passive?.pierceImmortal){statusFx(target,'immune','อมตะ · 0');return false}
+ if(TFT.isImmortal(target,stageClock)&&!hero.passive?.pierceImmortal){
+  // A blocked direct hit still plays its authored impact; never run damage/on-hit logic.
+  if(!backgroundSession&&!dot&&visual){
+   const meleeHit=visual==='hit'&&!skill&&!!HEROES[attacker.id]&&!TFT.isRanged(hero);
+   if(meleeHit){
+    if(!meleeSwing||!meleeSwing.shown){meleeHitEffect(attacker,meleeSwing?.target||target);if(meleeSwing)meleeSwing.shown=true;}
+   }else visualEffect(visual,attacker,target.x,target.y);
+  }
+  statusFx(target,'immune','อมตะ · 0');return false;
+ }
  if(TFT.blocksExplosion(hero,combatHero(target))){statusFx(target,'immune','กัน EXPLOSION · 0');return false}
  const dodge=Number(combatHero(target)?.passive?.dodgeChance)||0;
  if(!dot&&dodge>0&&Math.random()<Math.min(.75,dodge)){
