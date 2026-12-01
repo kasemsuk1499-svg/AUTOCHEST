@@ -335,10 +335,34 @@
   return {target:total-redirected,guard,redirected};
  }
  // One integer damage transaction supplies both HP/shield state and combat text.
+ // Mei's rapid attacks are instantaneous DOT ticks, not queued per-hit timers.
+ function meiHumanActive(actor,hero){return !!hero?.passive?.humanTickSeconds&&!actor?.tigerUntil;}
+ function meiAttackBase(actor,hero,base){
+  return meiHumanActive(actor,hero)?Math.max(.08,base*hero.passive.humanTickSeconds/hero.cool):base;
+ }
+ function meiDotPower(actor,hero){
+  const p=hero.passive;return p.humanDotBase+Math.min(p.humanStackCap,actor.meiStacks||0)*p.humanDotPerStack;
+ }
+ function meiGuardActive(actor,clock){return !actor?.tigerUntil&&(actor?.meiGuardUntil||0)>clock;}
+ function meiPhysicalMultiplier(actor,hero,damageType,clock){
+  return damageType==='physical'&&meiGuardActive(actor,clock)?1-clamp(hero?.passive?.humanPhysicalReduction||0,0,1):1;
+ }
+ function meiHumanHit(actor,hero,clock,force=false){
+  const p=hero?.passive;if(!meiHumanActive(actor,hero)||actor.hp<=0||actor.alive===false)return {gain:0,activated:false};
+  actor.meiStacks=Math.min(p.humanStackCap,(actor.meiStacks||0)+1);
+  actor.meiCharge=(actor.meiCharge||0)+1;
+  const shield=Math.max(0,actor.shield||0);
+  const gain=Math.max(0,Math.min(Math.round(actor.maxHp*p.humanShieldRate*(1-debuffValue(actor,'shieldDown',clock))),Math.round(actor.maxHp*p.humanShieldCap)-shield));
+  if(gain){actor.shield=shield+gain;actor.shieldSource=actor.id;}
+  const activated=force||actor.meiCharge>=p.humanGuardHits;
+  if(activated){actor.meiCharge=0;actor.meiGuardUntil=clock+p.humanGuardSeconds;actor.tauntUntil=Math.max(actor.tauntUntil||0,actor.meiGuardUntil);}
+  return {gain,activated};
+ }
+ function resetMeiHuman(actor){actor.meiStacks=0;actor.meiCharge=0;actor.meiGuardUntil=0;}
  function beginTigerForm(actor,hero,clock){
  const p=hero?.passive;
  if(!actor||actor.hp>0||actor.alive===false||actor.tigerUsed||!(p?.tigerFormSeconds>0))return false;
- actor.tigerUsed=true;actor.tigerUntil=clock+p.tigerFormSeconds;actor.tigerBaseHp=Math.max(1,actor.maxHp);
+ resetMeiHuman(actor);actor.tigerUsed=true;actor.tigerUntil=clock+p.tigerFormSeconds;actor.tigerBaseHp=Math.max(1,actor.maxHp);
  actor.maxHp=Math.round(actor.tigerBaseHp*(1+p.tigerHpBonus));actor.hp=actor.maxHp;
  actor.tigerTempShield=Math.round(actor.tigerBaseHp*p.tigerShieldRate);actor.shield=actor.tigerTempShield;actor.shieldSource=actor.id;actor.alive=true;
  actor.tauntUntil=actor.tigerUntil;actor.sealed=false;actor.immortalUntil=0;actor.finalFlameUntil=0;actor.finalFlameSpent=false;
@@ -367,5 +391,5 @@ function resolveDamage(target,raw,pierceShield=false){
   if(!target.shield)target.shieldSource=null;
   return {damage,absorbed,total};
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
 })();
