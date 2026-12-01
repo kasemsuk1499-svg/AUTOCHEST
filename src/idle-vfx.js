@@ -157,7 +157,7 @@
  }
  // Warm only assets requested by active fighters, with bounded parallel decoding.
  // No image objects are held after loading; the browser manages its own decoded cache.
- const warmQueue=new Set(),warming=new Set(),warmRecent=new Set();
+ const warmQueue=new Set(),warming=new Set(),warmRecent=new Set(),warmFailed=new Map();
  const MAX_WARM_QUEUE=48,MAX_WARM_RECENT=96,MAX_WARM_PARALLEL=2;
  let warmScheduled=false;
  function pumpWarm(){
@@ -165,11 +165,13 @@
   if(document.hidden){warmQueue.clear();return;}
   while(warming.size<MAX_WARM_PARALLEL&&warmQueue.size){
    const url=warmQueue.values().next().value;warmQueue.delete(url);warming.add(url);
-   const img=new Image();img.decoding='async';let done=false;
-   const finish=ok=>{if(done)return;done=true;img.onload=img.onerror=null;warming.delete(url);
-    if(ok){warmRecent.add(url);if(warmRecent.size>MAX_WARM_RECENT)warmRecent.delete(warmRecent.values().next().value);}
+   const img=new Image();img.decoding='async';let done=false,timeout=0;
+   const finish=ok=>{if(done)return;done=true;clearTimeout(timeout);img.onload=img.onerror=null;warming.delete(url);
+    if(ok){warmFailed.delete(url);warmRecent.add(url);if(warmRecent.size>MAX_WARM_RECENT)warmRecent.delete(warmRecent.values().next().value);}
+    else{warmFailed.set(url,Date.now()+60000);if(warmFailed.size>MAX_WARM_RECENT)warmFailed.delete(warmFailed.keys().next().value);}
     scheduleWarm();
    };
+   timeout=setTimeout(()=>{finish(false);img.removeAttribute('src');},15000);
    img.onerror=()=>finish(false);
    img.onload=()=>{if(img.decode&&!/\.gif(?:[?#]|$)/i.test(url))img.decode().then(()=>finish(true),()=>finish(true));else finish(true);};
    img.src=url;
@@ -183,7 +185,7 @@
  }
  function warmAssets(urls){
   if(document.hidden)return;
-  for(const url of urls){if(typeof url!=='string'||!url||url.startsWith('data:')||warming.has(url)||warmRecent.has(url)||warmQueue.has(url))continue;
+  for(const url of urls){if(typeof url!=='string'||!url||url.startsWith('data:')||warming.has(url)||warmRecent.has(url)||warmQueue.has(url)||(warmFailed.get(url)||0)>Date.now())continue;
    if(warmQueue.size>=MAX_WARM_QUEUE)break;warmQueue.add(url);}
   scheduleWarm();
  }
