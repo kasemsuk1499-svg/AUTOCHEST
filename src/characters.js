@@ -9,7 +9,7 @@
   // Every asset slot accepts PNG or animated GIF. Allow local project paths only.
   const validAsset=p=>typeof p==='string'&&/^\.\/assets\/heroes\/[a-z0-9_-]+\/[a-zA-Z0-9_-]+\.(?:png|gif)$/i.test(p);
   const images={art:unit.images?.art||unit.portrait,idle:unit.images?.idle||unit.portrait,attack:unit.images?.attack||unit.images?.idle||unit.portrait};
-  if(!validAsset(unit.portrait)||Object.values(images).some(p=>!validAsset(p)))throw Error('Use local PNG/GIF images for '+unit.id);
+  if(!validAsset(unit.portrait)||Object.values(images).some(p=>!validAsset(p))||(unit.formImages&&(!validAsset(unit.formImages.idle)||!validAsset(unit.formImages.attack))))throw Error('Use local PNG/GIF images for '+unit.id);
   if(unit.visual?.attackMs!==undefined && !(Number.isFinite(unit.visual.attackMs)&&unit.visual.attackMs>=100&&unit.visual.attackMs<=5000))throw Error('attackMs must be 100-5000ms');
   if(unit.critChance!==undefined&&(!Number.isFinite(unit.critChance)||unit.critChance<0||unit.critChance>1))throw Error('Invalid critChance for '+unit.id);
   if(unit.critDamage!==undefined&&(!Number.isFinite(unit.critDamage)||unit.critDamage<1||unit.critDamage>5))throw Error('Invalid critDamage for '+unit.id);

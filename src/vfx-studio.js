@@ -11,6 +11,7 @@ function eventsFor(h){
  if(h.id==='system')return [...Object.keys(V.systemStatuses),...Object.keys(V.systemEvents)];
  if(Object.hasOwn(V.scopeHeroes,h.id))return Object.keys(V.scopeCatalog(h.id));
  const ranged=h.melee!==true&&Number(h.range)>=1.8,events=['hit'];
+ if(h.passive?.tigerFormSeconds)return ['hit','skillHit','cleave','revive','shield','debuff'];
  if(h.effect==='totsuka')return ['hit','sharingan','tsukuyomi','susanoo','totsuka','totsukaSeal'];
  if(h.effect==='explosion')return ['hit','projectile','cast','area','aftermath'];
  const direct=!['heal','shield','slam','chain'].includes(h.effect);

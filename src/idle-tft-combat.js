@@ -278,7 +278,7 @@
   }
   return true;
  }
- const debuffValue=(actor,key,clock)=>actor?.[key]?.until>clock?actor[key].amount:0;
+ const debuffValue=(actor,key,clock)=>key==='healDown'&&actor?.healLockUntil>clock?1:actor?.[key]?.until>clock?actor[key].amount:0;
  const attackBuff=(actor,clock)=>debuffValue(actor,'attackUp',clock)+debuffValue(actor,actor?.damageType==='magic'?'magicAttackUp':'physicalAttackUp',clock);
  const outgoingMultiplier=(actor,clock)=>(1-debuffValue(actor,'attackDown',clock))*(1+attackBuff(actor,clock));
  const attackInterval=(actor,base,clock)=>base/(1+debuffValue(actor,'speedUp',clock));
@@ -335,15 +335,37 @@
   return {target:total-redirected,guard,redirected};
  }
  // One integer damage transaction supplies both HP/shield state and combat text.
- function resolveDamage(target,raw,pierceShield=false){
+ function beginTigerForm(actor,hero,clock){
+ const p=hero?.passive;
+ if(!actor||actor.hp>0||actor.alive===false||actor.tigerUsed||!(p?.tigerFormSeconds>0))return false;
+ actor.tigerUsed=true;actor.tigerUntil=clock+p.tigerFormSeconds;actor.tigerBaseHp=Math.max(1,actor.maxHp);
+ actor.maxHp=Math.round(actor.tigerBaseHp*(1+p.tigerHpBonus));actor.hp=actor.maxHp;
+ actor.tigerTempShield=Math.round(actor.tigerBaseHp*p.tigerShieldRate);actor.shield=actor.tigerTempShield;actor.shieldSource=actor.id;actor.alive=true;
+ actor.tauntUntil=actor.tigerUntil;actor.sealed=false;actor.immortalUntil=0;actor.finalFlameUntil=0;actor.finalFlameSpent=false;
+ actor.castUntil=0;actor.exhausted=false;actor.attackUntil=0;actor.attacks=0;actor.remaining=0;actor.healLockUntil=0;return true;
+}
+function endTigerForm(actor){
+ if(!actor?.tigerUntil)return false;
+ const base=Math.max(1,actor.tigerBaseHp||actor.maxHp);
+ actor.hp=actor.hp>0?Math.max(1,Math.min(base,Math.round(actor.hp/actor.maxHp*base))):0;
+ actor.maxHp=base;actor.shield=Math.max(0,(actor.shield||0)-(actor.tigerTempShield||0));if(!actor.shield)actor.shieldSource=null;
+ actor.tigerUntil=0;actor.tigerBaseHp=0;actor.tigerTempShield=0;actor.tauntUntil=0;actor.attackUntil=0;return true;
+}
+function prepareTigerBite(target,hero,clock){
+ const p=hero?.passive;if(!target||target.hp<=0||target.alive===false||!p?.tigerBiteHp||isImmortal(target,clock))return 0;
+ const before=target.hp;target.hp=Math.min(before,Math.max(1,Math.floor(target.maxHp*p.tigerBiteHp)));
+ target.healLockUntil=Math.max(target.healLockUntil||0,clock+p.tigerHealLockSeconds);return before-target.hp;
+}
+function resolveDamage(target,raw,pierceShield=false){
   const total=Math.max(0,Math.round(raw)),hpBefore=Math.max(0,Math.round(target.hp||0));
   const shieldBefore=Math.max(0,Math.round(target.shield||0));
   const bypass=pierceShield===true?total:Math.round(total*clamp(Number(pierceShield)||0,0,1));
   const absorbed=Math.min(shieldBefore,total-bypass);
   const damage=Math.min(hpBefore,total-absorbed);
   target.shield=shieldBefore-absorbed;target.hp=hpBefore-damage;
+ if(target.tigerUntil)target.tigerTempShield=Math.max(0,(target.tigerTempShield||0)-absorbed);
   if(!target.shield)target.shieldSource=null;
   return {damage,absorbed,total};
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,resolveDamage});
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
 })();
