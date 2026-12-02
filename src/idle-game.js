@@ -1908,23 +1908,58 @@ function fireLayer(){
   if(!node){node=el('div',{class:'fire-ground-layer'});arena.appendChild(node)}
   return node;
  }
+ // Ground sprite sheets use one cropped frame per trail, rather than scaling
+ // the entire multi-frame atlas to the size of each overlapping fire strip.
+ const fireSpriteImages=new Map(),fireStripVisuals=new WeakMap();
+ function fireSpriteImage(src){
+  if(fireSpriteImages.has(src))return fireSpriteImages.get(src);
+  const image=new Image();image.decoding='async';image.src=src;
+  fireSpriteImages.set(src,image);
+  if(fireSpriteImages.size>4)fireSpriteImages.delete(fireSpriteImages.keys().next().value);
+  return image;
+ }
+ function drawFireSprite(v,f){
+  const s=v.sprite;if(!s||!s.image.complete||!s.image.naturalWidth||!s.image.naturalHeight)return;
+  const spec=s.spec,age=Math.max(0,(stageClock-f.started)*1000);
+  const frame=s.reduced?0:Math.min(spec.frames-1,Math.floor((age%spec.ms)*spec.frames/spec.ms));
+  if(frame===s.frame)return;
+  const cellW=s.image.naturalWidth/spec.cols,cellH=s.image.naturalHeight/spec.rows;
+  const w=Math.ceil(cellW),h=Math.ceil(cellH),j=frame+(spec.col||0);
+  if(s.canvas.width!==w)s.canvas.width=w;
+  if(s.canvas.height!==h)s.canvas.height=h;
+  s.ctx.clearRect(0,0,w,h);
+  s.ctx.drawImage(s.image,(j%spec.cols)*cellW,(spec.row+Math.floor(j/spec.cols))*cellH,cellW,cellH,0,0,w,h);
+  s.frame=frame;
+ }
  function positionFireTrail(f){
   if(backgroundSession)return;
   const b=TFT.fireBounds(f,stageClock),node=f.node;
   if(!node)return;
-  if(!b.active){node.style.display='none';return}
-  node.style.display='';
+  const v=fireStripVisuals.get(node);
+  if(!v)return;
+  if(!b.active){if(v.active){node.style.display='none';v.active=false;}return}
+  if(!v.active){node.style.display='';v.active=true;}
   const sx=arenaSize.width/TFT.W,sy=arenaSize.height/TFT.H,dx=f.dx*sx,dy=f.dy*sy;
-  const mid=(b.head+b.tail)/2,len=(b.head-b.tail)*Math.hypot(dx,dy);
-  const width=f.width*sx*sy/Math.max(1e-6,Math.hypot(dx,dy));
-  node.style.left=(f.x+f.dx*mid)*sx+'px';node.style.top=(f.y+f.dy*mid)*sy+'px';
-  node.style.width=len+'px';node.style.height=width+'px';
-  node.style.transform='translate(-50%,-50%) rotate('+Math.atan2(dy,dx)+'rad)';
-  const fade=Math.min(len,Math.max(0,(stageClock-f.started-(f.duration-1.25))*f.speed-b.tail)*Math.hypot(dx,dy));
-  const startAlpha=b.tail>0?0:Math.max(0,1-Math.max(0,stageClock-f.started-(f.duration-1.25))/1.25);
-  const endAlpha=Math.max(0,Math.min(1,startAlpha+(len/Math.max(1e-6,1.25*f.speed*Math.hypot(dx,dy)))));
-  node.style.maskImage='linear-gradient(to right,rgba(0,0,0,'+startAlpha+') 0px,rgba(0,0,0,'+(fade>=len?endAlpha:1)+') '+fade.toFixed(1)+'px,rgba(0,0,0,'+(fade>=len?endAlpha:1)+') 100%)';
-  node.style.webkitMaskImage=node.style.maskImage;
+  const axis=Math.hypot(dx,dy),mid=(b.head+b.tail)/2,len=(b.head-b.tail)*axis;
+  if(v.head!==b.head||v.tail!==b.tail||v.sx!==sx||v.sy!==sy){
+   const width=f.width*sx*sy/Math.max(1e-6,axis);
+   node.style.left=(f.x+f.dx*mid)*sx+'px';node.style.top=(f.y+f.dy*mid)*sy+'px';
+   node.style.width=len+'px';node.style.height=width+'px';
+   node.style.transform='translate(-50%,-50%) rotate('+Math.atan2(dy,dx)+'rad)';
+   v.head=b.head;v.tail=b.tail;v.sx=sx;v.sy=sy;
+  }
+  // The mask is entirely opaque until the directional fade begins.
+  const fadeAge=Math.max(0,stageClock-f.started-(f.duration-1.25));
+  let mask='none';
+  if(fadeAge>0||b.tail>0){
+   const fade=Math.min(len,Math.max(0,fadeAge*f.speed-b.tail)*axis);
+   const startAlpha=b.tail>0?0:Math.max(0,1-fadeAge/1.25);
+   const endAlpha=Math.max(0,Math.min(1,startAlpha+(len/Math.max(1e-6,1.25*f.speed*axis))));
+   const stopAlpha=fade>=len?endAlpha:1;
+   mask='linear-gradient(to right,rgba(0,0,0,'+startAlpha+') 0px,rgba(0,0,0,'+stopAlpha+') '+fade.toFixed(1)+'px,rgba(0,0,0,'+stopAlpha+') 100%)';
+  }
+  if(v.mask!==mask){node.style.maskImage=mask;node.style.webkitMaskImage=mask;v.mask=mask;}
+  drawFireSprite(v,f);
  }
  function addFireTrail(attacker,ray,hero,speed){
   const f=TFT.makeFireTrail(ray,hero.fireTrail,speed,stageClock,attacker.dotDamage||0);
@@ -1934,9 +1969,24 @@ function fireLayer(){
  }
  function mountFireTrail(f){
   const attacker=f.owner,node=el('div',{class:'fire-ground-strip '+(f.side==='enemy'?'hostile-fire':'ally-fire')});
-  const art=el('span',{class:'fire-ground-art'}),spec=VFX?.getSpec(HEROES[attacker.id],'groundFire',costumeFxFor(attacker),actorCostume(attacker)?.id||'');
-  if(spec)VFX.paint(art,{...spec,delayMs:0,loopFrames:true},true);
-  node.appendChild(art);f.node=node;node.style.display='none';fireLayer().appendChild(node);
+  const spec=VFX?.getSpec(HEROES[attacker.id],'groundFire',costumeFxFor(attacker),actorCostume(attacker)?.id||'');
+  const v={active:false,mask:null,sprite:null};
+  let art;
+  // Keep single-frame and native GIF artwork on the existing Studio path.
+  const src=spec?.src.toLowerCase()||'';
+  const gif=src.split('?')[0].split('#')[0].endsWith('.gif')||src.startsWith('data:image/gif;');
+  if(spec&&spec.frames>1&&!gif){
+   const canvas=el('canvas',{class:'fire-ground-art'}),ctx=canvas.getContext('2d');
+   if(ctx){
+    canvas.style.width='100%';canvas.style.height='100%';canvas.style.display='block';
+    canvas.style.filter=VFX.colorFilter(spec);
+    canvas.style.transform=VFX.flipTransform(spec).trim();
+    v.sprite={canvas,ctx,spec,image:fireSpriteImage(spec.src),frame:-1,reduced:!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches};
+    art=canvas;
+   }
+  }
+  if(!art){art=el('span',{class:'fire-ground-art'});if(spec)VFX.paint(art,{...spec,delayMs:0,loopFrames:true},true);}
+  node.appendChild(art);f.node=node;fireStripVisuals.set(node,v);node.style.display='none';fireLayer().appendChild(node);
  }
  function restoreShotVisual(shot){
   if(shot.node||shot.pierce?.sectorCos!==undefined)return;
@@ -2452,6 +2502,7 @@ function startBackground(from=performance.now()){
  for(const u of [...fighters,...enemies,...fallenEnemies])unmountCombatActor(u);
  for(const b of shots){disposeVisual(b.node);b.node=null;}
  for(const f of fireTrails){disposeVisual(f.node);f.node=null;}
+ fireSpriteImages.clear();
  save();
  if(!studioMode&&document.hidden)backgroundTimer=setInterval(backgroundTick,250);
 }
