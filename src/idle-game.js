@@ -632,17 +632,20 @@ function swapSquadMember(oldId,newId){
  return true;
 }
 function canLevel(id){
- const p=state.owned[id];if(!p||p.level>=CORE.MAX_LEVEL)return false;
+ const p=state.owned[id];if(!p||p.level>=CORE.levelCap(p))return false;
  const need=CORE.levelCost(p.level);
  return state.gold>=need.gold&&state.heroExp>=need.exp;
 }
 function canStar(id){
- const p=state.owned[id];return !!p&&p.stars<CORE.MAX_STARS&&
-  p.shards>=CORE.shardsNeeded(p.stars)&&state.gold>=CORE.ascendCost(p.stars);
+ const p=state.owned[id];return !!p&&(p.stars<CORE.MAX_STARS?p.shards>=CORE.shardsNeeded(p.stars)&&state.gold>=CORE.ascendCost(p.stars):CORE.canLimitBreak(state,id,HEROES[id]));
 }
 function readyUpgrade(id){return canLevel(id)||canStar(id)}
 function starReadyLabel(id){
- const p=state.owned[id];return canStar(id)?'★ อัป '+(p.stars+1)+' ดาว':'';
+ const p=state.owned[id];return canStar(id)?p.stars>=CORE.MAX_STARS?'✦ ปลดดาวม่วง '+(CORE.limitStars(p)+1):'★ อัป '+(p.stars+1)+' ดาว':'';
+}
+function progressStars(p,empty=false){
+ if(!p)return empty?'☆'.repeat(CORE.MAX_STARS):'';
+ const purple=CORE.limitStars(p);return (purple?'<b class="limit-stars">'+'★'.repeat(purple)+'</b>':'')+'★'.repeat(p.stars-purple)+(empty?'☆'.repeat(CORE.MAX_STARS-p.stars):'');
 }
 function upgradeOptionLabel(id){
  const p=state.owned[id];
@@ -663,7 +666,7 @@ function syncReadyMark(node,id,team=false){
 function levelBatch(id,maximum=5){
  const p=state.owned[id];if(!p)return {count:0,gold:0,exp:0};
  let gold=state.gold,exp=state.heroExp,paidGold=0,paidExp=0,lvl=p.level,count=0;
- while(count<maximum&&lvl<CORE.MAX_LEVEL){
+ while(count<maximum&&lvl<CORE.levelCap(p)){
   const cost=CORE.levelCost(lvl);
   if(gold<cost.gold||exp<cost.exp)break;
   gold-=cost.gold;exp-=cost.exp;paidGold+=cost.gold;paidExp+=cost.exp;lvl++;count++;
@@ -707,7 +710,7 @@ function renderTeam(){
    '<span class="team-level">'+(CORE.isMaxHero(p)?'MAX':'Lv.'+p.level)+'</span>'+rarityBadge(t)+
    '<img loading="lazy" src="'+heroImages(id).idle+'" alt="">'+
    '<strong title="'+escapeText(t.name)+'">'+heroNameMarks(t)+'</strong>'+
-   '<span class="team-stars" title="'+p.stars+' ดาว'+(p.stars>=CORE.MAX_STARS?' · MAX':'')+'">'+'★'.repeat(p.stars)+'</span>'+
+   '<span class="team-stars" title="'+p.stars+' ดาว'+(CORE.limitStars(p)?' · ดาวม่วง '+CORE.limitStars(p):'')+'">'+progressStars(p)+'</span>'+
    '<span class="team-ready" title="'+(canStar(id)?starReadyLabel(id):'อัปเลเวลได้')+'">'+(canStar(id)?'★↑':'⬆')+'</span></button>';
  }).join('');
 }
@@ -767,8 +770,8 @@ function renderHeroes(){
    (selected===id?'active ':'')+(ready?'is-upgrade-ready ':'')+(canStar(id)?'is-star-ready ':'')+rarityClass(t)+'" data-hero="'+id+'">'+rarityBadge(t)+
    '<img loading="lazy" src="'+heroImages(id).art+'" alt="">'+
    '<strong>'+heroNameMarks(t)+'</strong>'+
-   '<span class="collection-level">'+(p?(CORE.isMaxHero(p)?'✓ MAX':'LEVEL '+p.level+(p.level>=CORE.MAX_LEVEL?' MAX':'')):'🔒 ไม่ได้ปลดล็อก')+'</span>'+
-   '<span class="collection-stars">'+(p?'★'.repeat(p.stars)+'☆'.repeat(CORE.MAX_STARS-p.stars)+(p.stars>=CORE.MAX_STARS?' MAX':''):'☆☆☆☆☆')+'</span>'+
+   '<span class="collection-level">'+(p?(CORE.isMaxHero(p)?'✓ MAX':'LEVEL '+p.level+(p.level>=CORE.levelCap(p)?' / '+CORE.levelCap(p):'')):'🔒 ไม่ได้ปลดล็อก')+'</span>'+
+   '<span class="collection-stars">'+progressStars(p,true)+'</span>'+
    '<span class="collection-ready" title="'+(canStar(id)?starReadyLabel(id):'อัปเลเวลได้')+'">'+(canStar(id)?starReadyLabel(id):'⬆ อัปเลเวล')+'</span></button>'+
    '<button type="button" class="hero-info-btn" data-skill-hero="'+id+'" aria-label="ดูสกิล '+escapeText(t.name)+'">ⓘ</button>'+
    '<button type="button" class="hero-favorite-btn '+(state.favorites.includes(id)?'is-favorite':'')+'" data-favorite-hero="'+id+'" aria-pressed="'+state.favorites.includes(id)+'" title="'+(state.favorites.includes(id)?'นำออกจากตัวโปรด':'ตั้งเป็นตัวโปรด')+'" aria-label="ตัวโปรด '+escapeText(t.name)+'">'+(state.favorites.includes(id)?'★':'☆')+'</button></div>';
@@ -819,7 +822,7 @@ function syncBlessingView(){
  if(stats){
   const cells=$('heroDetails').querySelectorAll('.upgrade-stat-row strong');
   [fmt(stats.hp),fmt(stats.atk),Math.round(stats.crit*100)+'%'].forEach((v,i)=>setText(cells[i],v));
-  for(const [step,next] of [[p.level<CORE.MAX_LEVEL?'level':null,{...p,level:p.level+1}],[p.stars<CORE.MAX_STARS?'star':null,{...p,stars:p.stars+1}]]){
+  for(const [step,next] of [[p.level<CORE.levelCap(p)?'level':null,{...p,level:p.level+1}],[p.stars<CORE.MAX_STARS?'star':null,{...p,stars:p.stars+1}]]){
    if(!step)continue;
    const n=CORE.teamHeroStats(state,HEROES,selected,next),fields=$('heroDetails').querySelectorAll('[data-blessing-stat-preview="'+step+'"] b');
    if(n){setText(fields[0],'+'+fmt(n.hp-stats.hp));setText(fields[1],'+'+fmt(n.atk-stats.atk));}
@@ -882,24 +885,24 @@ function renderSelected(){
    starUpgradeHtml(hero,1)+'<button type="button" id="openSkillBtn" class="inspect-skill-btn">ⓘ ดูสกิลฮีโร่คนนี้</button>';
   return;
  }
- const tags=CORE.teamSynergies(state,HEROES),stats=CORE.teamHeroStats(state,HEROES,id,p,tags),nextLv=p.level<CORE.MAX_LEVEL?
+ const tags=CORE.teamSynergies(state,HEROES),stats=CORE.teamHeroStats(state,HEROES,id,p,tags),nextLv=p.level<CORE.levelCap(p)?
   CORE.teamHeroStats(state,HEROES,id,{...p,level:p.level+1},tags):stats;
  const nextStar=p.stars<CORE.MAX_STARS?
   CORE.teamHeroStats(state,HEROES,id,{...p,stars:p.stars+1},tags):stats;
  const activeTags=tags.filter(t=>t.active&&t.recipients.includes(id));
  const rowBlockedTags=tags.filter(t=>t.active&&t.members.includes(id)&&!t.eligible.includes(id));
- const atMax=p.level>=CORE.MAX_LEVEL,atStarMax=p.stars>=CORE.MAX_STARS;
+ const atMax=p.level>=CORE.levelCap(p),atStarMax=p.stars>=CORE.MAX_STARS;
  const cost=CORE.levelCost(p.level),starNeed=CORE.shardsNeeded(p.stars),starGold=CORE.ascendCost(p.stars);
  const lvGood=canLevel(id),starGood=canStar(id),batch=levelBatch(id,5);
  const inTeam=state.squad.includes(id),full=state.squad.length>=CORE.maxSquad(state.stage);
- const lvPct=Math.round((p.level-1)/(CORE.MAX_LEVEL-1)*100);
+ const lvPct=Math.round((p.level-1)/(CORE.levelCap(p)-1)*100);
  const starPct=atStarMax?100:Math.min(100,Math.round(p.shards/starNeed*100));
  const shardMissing=Math.max(0,starNeed-p.shards);
  box.innerHTML='<div class="upgrade-hero-header"><img src="'+heroImages(id).art+'" alt=""><div class="upgrade-identity">'+
   '<span class="upgrade-kicker">HERO PROGRESSION</span><h4>'+escapeText(hero.name)+' '+rarityBadge(hero)+'</h4>'+
   '<p>'+escapeText(hero.team)+' · '+attackTypeName(hero)+' · '+escapeText(hero.skill)+'</p>'+
-  '<div class="upgrade-badges"><span>Lv.'+p.level+' / '+CORE.MAX_LEVEL+'</span>'+
-  '<span class="gold-stars">'+'★'.repeat(p.stars)+'☆'.repeat(CORE.MAX_STARS-p.stars)+'</span>'+
+  '<div class="upgrade-badges"><span>Lv.'+p.level+' / '+CORE.levelCap(p)+'</span>'+
+  '<span class="gold-stars">'+progressStars(p,true)+'</span>'+
   (inTeam?'<span class="equipped-tag">⚔️ ในทีม</span>':'<span class="reserve-tag">สำรอง</span>')+'</div>'+
   '</div></div>'+
   (activeTags.length?'<div class="hero-synergy-note">✦ โบนัสแท็ก: '+activeTags.map(t=>escapeText(t.name+' ('+synergyEffect(t.active)+')')).join(' · ')+'</div>':'')+
@@ -907,9 +910,9 @@ function renderSelected(){
   '<div class="detail-stats upgrade-stat-row"><div><small>❤️ HP</small><strong>'+fmt(stats.hp)+'</strong></div>'+
   '<div><small>'+attackTypeLabel(hero)+'</small><strong>'+fmt(stats.atk)+'</strong></div>'+
   '<div><small>🎯 CRIT</small><strong>'+Math.round(stats.crit*100)+'%</strong></div></div>'+
-  (atMax?'<div class="upgrade-max-notice">✓ LEVEL MAX · Lv.'+CORE.MAX_LEVEL+'</div>':'<section class="upgrade-step">'+
+  (atMax?'<div class="upgrade-max-notice">✓ LEVEL MAX · Lv.'+CORE.levelCap(p)+'</div>':'<section class="upgrade-step">'+
    '<div class="upgrade-step-heading"><div><span class="step-num">1</span><strong>เพิ่มเลเวล</strong></div>'+
-   '<span class="upgrade-current">Lv.'+p.level+' / '+CORE.MAX_LEVEL+'</span></div>'+
+   '<span class="upgrade-current">Lv.'+p.level+' / '+CORE.levelCap(p)+'</span></div>'+
    '<div class="upgrade-progress"><i style="width:'+lvPct+'%"></i></div>'+
    '<p class="upgrade-benefit" data-blessing-stat-preview="level">'+(atMax?'🏅 เลเวลสูงสุดแล้ว':
      'เลเวลถัดไป: HP <b>+'+fmt(nextLv.hp-stats.hp)+'</b> · '+attackTypeLabel(hero)+' <b>+'+fmt(nextLv.atk-stats.atk)+'</b>')+'</p>'+
@@ -923,9 +926,9 @@ function renderSelected(){
    '<button type="button" id="levelFiveBtn" class="upgrade-secondary"'+(!batch.count?' disabled':'')+'>'+
    (atMax?'MAX':'อัปต่อเนื่อง ×'+batch.count+'/5')+'</button></div>'+
   '</section>')+
-  (atStarMax?'<div class="upgrade-max-notice">✓ STAR MAX · ★★★★★</div>':'<section class="upgrade-step star-step">'+
+  (atStarMax?limitBreakHtml(id,p):'<section class="upgrade-step star-step">'+
    '<div class="upgrade-step-heading"><div><span class="step-num">2</span><strong>เพิ่มดาวฮีโร่</strong></div>'+
-   '<span class="upgrade-current gold-stars">'+'★'.repeat(p.stars)+'☆'.repeat(CORE.MAX_STARS-p.stars)+'</span></div>'+
+   '<span class="upgrade-current gold-stars">'+progressStars(p,true)+'</span></div>'+
    '<div class="upgrade-progress star-progress"><i style="width:'+starPct+'%"></i></div>'+
    '<p class="upgrade-benefit" data-blessing-stat-preview="star">'+(atStarMax?'🌟 ดาวสูงสุดแล้ว':
      'ดาวถัดไป: HP <b>+'+fmt(nextStar.hp-stats.hp)+'</b> · '+attackTypeLabel(hero)+' <b>+'+fmt(nextStar.atk-stats.atk)+'</b>')+'</p>'+
@@ -942,6 +945,20 @@ function renderSelected(){
    (inTeam?'↩ ถอนเข้าตัวสำรอง':full?'↔️ ลากทับฮีโร่ในทีม':'⚔️ เพิ่มเข้าทีม')+'</button>'+
    '<button type="button" id="openSkillBtn" class="inspect-skill-btn">ⓘ ดูสกิลทั้งหมด</button></div>'+blessingHtml(id)+costumeHtml(id);
  const targetList=$('blessingFilter')?.querySelector('.blessing-targets');if(targetList)targetList.scrollTop=blessingScroll;
+}
+function limitBreakHtml(id,p){
+ const n=CORE.limitStars(p),cap=CORE.levelCap(p),max=n>=CORE.MAX_LIMIT_STARS;
+ const c=CORE.limitCost(p,HEROES[id]),ready=CORE.canLimitBreak(state,id,HEROES[id]),atCap=p.level>=cap;
+ return '<section class="upgrade-step limit-step"><div class="upgrade-step-heading"><div><span class="step-num">2</span><strong>ปลดขีดจำกัด · ดาวม่วง</strong></div><span class="upgrade-current">'+progressStars(p,true)+'</span></div>'+
+ '<div class="upgrade-progress limit-progress"><i style="width:'+(n/CORE.MAX_LIMIT_STARS*100)+'%"></i></div>'+
+ '<p class="upgrade-benefit">ดาวม่วง '+n+' / '+CORE.MAX_LIMIT_STARS+' · เพดาน Lv.'+cap+(max?'':' → Lv.'+(cap+CORE.LIMIT_LEVEL_STEP))+' · สกิล 5 ดาวคงเดิม</p>'+
+ (max?'<div class="upgrade-max-notice">✓ ปลดขีดจำกัดครบ 5 ขั้น · Lv.'+cap+'</div>':
+ '<div class="upgrade-materials"><span id="limitLevelStatus" class="'+(atCap?'enough':'missing')+'">Lv.'+p.level+' / '+cap+'</span>'+
+ '<span id="limitShardStatus" class="'+(state.universalShards>=c.shards?'enough':'missing')+'">🧩 เศษรวม '+fmt(state.universalShards)+' / '+fmt(c.shards)+'</span>'+
+ '<span id="limitGoldStatus" class="'+(state.gold>=c.gold?'enough':'missing')+'">🪙 Gold '+fmt(state.gold)+' / '+fmt(c.gold)+'</span></div>'+
+ '<p id="limitResourceHint" class="upgrade-hint">'+(ready?'พร้อมปลดเพดาน':!atCap?'เพิ่มเลเวลให้ถึง '+cap+' ก่อน':'ต้องมีเศษรวมและ Gold ครบ')+'</p>'+
+ '<button type="button" id="rankHeroBtn" class="star-upgrade-button limit-upgrade-button"'+(!ready?' disabled':'')+'>✦ ดาวม่วง '+(n+1)+' · ปลด Lv.'+(cap+CORE.LIMIT_LEVEL_STEP)+'</button>')+
+ '</section>';
 }
 function starPerkLabel(step){
  let label=step.label.replace(/\bSPD\b/g,'ความเร็วโจมตี').replace(/\bMOVE\b/g,'ความเร็วเคลื่อนที่');
@@ -1088,7 +1105,7 @@ function openSkill(id,source='hero',unit=null){
   ['ความถี่สกิล',h.passive?.humanGuardHits?'มนุษย์ '+h.passive.humanGuardHits+' ฮิต · พยัคฆ์ '+CORE.skillAttackCount(h)+' ครั้ง':h.effect==='explosion'?'ร่าย '+CORE.explosionCastSeconds(h)+' วินาที':'ทุก '+CORE.skillAttackCount(h)+' ครั้ง']
  ];
  const label=enemy?(active?.boss?'👑 บอสประจำชั้น · '+'★'.repeat(stars):'👹 ฮีโร่เงาศัตรู · '+'★'.repeat(stars))+' · Lv.'+(active?.level||1)+' · ด่าน '+(dungeon?.stage||battleStage()):progress?
-  '⭐ Lv.'+progress.level+' · '+progress.stars+' ดาว':'🔒 ยังไม่อัญเชิญ · ค่าสถานะพื้นฐาน';
+  '⭐ Lv.'+progress.level+' / '+CORE.levelCap(progress)+' · '+progress.stars+' ดาว'+(CORE.limitStars(progress)?' · ดาวม่วง '+CORE.limitStars(progress):''):'🔒 ยังไม่อัญเชิญ · ค่าสถานะพื้นฐาน';
  $('skillModalTitle').textContent=h.name+' — '+h.skill;
  $('skillModalContent').innerHTML=
   '<div class="skill-modal-layout"><div class="skill-portrait"><img loading="lazy" src="'+escapeText(enemy?h.images.art:heroImages(id).art)+'" alt="'+escapeText(h.name)+'"></div>'+
@@ -1156,18 +1173,25 @@ function refreshUpgradeAvailability(){
  const lv=canLevel(selected),star=canStar(selected),batch=levelBatch(selected,5);
  const btn=$('levelHeroBtn'),five=$('levelFiveBtn'),rank=$('rankHeroBtn');
  if(btn)btn.disabled=!lv;
- if(five){five.disabled=!batch.count;five.textContent=p.level>=CORE.MAX_LEVEL?'MAX':'อัปต่อเนื่อง ×'+batch.count+'/5'}
+ if(five){five.disabled=!batch.count;five.textContent=p.level>=CORE.levelCap(p)?'MAX':'อัปต่อเนื่อง ×'+batch.count+'/5'}
  if(rank)rank.disabled=!star;
  const update=(id,good,message)=>{
   const node=$(id);if(!node)return;
   node.textContent=message;node.classList.toggle('enough',good);node.classList.toggle('missing',!good);
  };
- if(p.level<CORE.MAX_LEVEL){
+ if(p.level<CORE.levelCap(p)){
   update('levelGoldStatus',state.gold>=c.gold,'🪙 Gold '+fmt(state.gold)+' / '+fmt(c.gold));
   update('levelExpStatus',state.heroExp>=c.exp,'🔹 EXP '+fmt(state.heroExp)+' / '+fmt(c.exp));
   if($('levelResourceHint'))$('levelResourceHint').textContent=lv?'✅ วัตถุดิบครบ กดเพิ่มเลเวลได้เลย':
    'ยังขาด '+[state.gold<c.gold?fmt(c.gold-state.gold)+' Gold':null,
                state.heroExp<c.exp?fmt(c.exp-state.heroExp)+' EXP':null].filter(Boolean).join(' และ ');
+ }
+ if(p.stars>=CORE.MAX_STARS&&CORE.limitStars(p)<CORE.MAX_LIMIT_STARS){
+  const c=CORE.limitCost(p,HEROES[selected]),cap=CORE.levelCap(p),atCap=p.level>=cap;
+  update('limitLevelStatus',atCap,'Lv.'+p.level+' / '+cap);
+  update('limitShardStatus',state.universalShards>=c.shards,'🧩 เศษรวม '+fmt(state.universalShards)+' / '+fmt(c.shards));
+  update('limitGoldStatus',state.gold>=c.gold,'🪙 Gold '+fmt(state.gold)+' / '+fmt(c.gold));
+  if($('limitResourceHint'))$('limitResourceHint').textContent=star?'พร้อมปลดเพดาน':!atCap?'เพิ่มเลเวลให้ถึง '+cap+' ก่อน':'ต้องมีเศษรวมและ Gold ครบ';
  }
  if(p.stars<CORE.MAX_STARS){
   update('starShardStatus',p.shards>=need,'🧩 ชิ้นส่วน '+fmt(p.shards)+' / '+fmt(need));
@@ -1187,7 +1211,7 @@ function applyLiveHeroStats(id){
  actor.maxHp=liveMax;actor.atk=stat.atk;actor.supportHeal=stat.supportHeal||0;actor.dotRecoveryDown=stat.dotRecoveryDown||0;actor.phoenixRebirth=!!stat.phoenixRebirth;actor.dotDamage=stat.dotDamage||0;actor.cool=stat.cool;actor.progress=progress;
  actor.crit=stat.crit;actor.critDamage=stat.critDamage;
  const stars=actor.node?.querySelector('.mini-stars');
- if(stars)stars.textContent='★'.repeat(state.owned[id].stars)+' · Lv.'+state.owned[id].level;
+ if(stars)stars.innerHTML=progressStars(state.owned[id])+' · Lv.'+state.owned[id].level;
  if(actor.hpbar)actor.hpbar.style.width=actor.hp/actor.maxHp*100+'%';
  syncShieldBar(actor);
 }
@@ -1208,6 +1232,11 @@ function upgrade(count=1){
  movePastMax();
 }
 function rankUp(){
+ const p=state.owned[selected];if(!p)return;
+ if(p.stars>=CORE.MAX_STARS){
+  if(!CORE.limitBreak(state,selected,HEROES[selected])){toast('ต้องถึงเพดานเลเวลและมีเศษรวม / Gold ครบ');return;}
+  applyLiveHeroStats(selected);renderPanels();save();toast('✦ '+HEROES[selected].name+' ดาวม่วง '+CORE.limitStars(p)+' · ปลด Lv.'+CORE.levelCap(p));movePastMax();return;
+ }
  const before=CORE.power(state,HEROES);
  if(!CORE.ascend(state,selected)){toast('ยังขาดชิ้นส่วนหรือ Gold สำหรับเพิ่มดาว');return}
  applyLiveHeroStats(selected);renderPanels();save();
@@ -1334,7 +1363,7 @@ function showSummonOutcome(){
  $('summonResults').innerHTML=rewards.map((reward,i)=>{
   const h=HEROES[reward.id];
   return '<article class="summon-result-card tier-'+h.cost+' '+rarityClass(h)+(reward.isNew?' new-hero':'')+'" style="--delay:'+Math.min(i*65,550)+'ms">'+
-   '<div class="summon-result-art">'+rarityBadge(h)+'<img loading="lazy" src="'+h.images.art+'" alt="'+escapeText(h.name)+'"><span class="result-tag">'+(reward.isNew?'NEW':reward.universal?'ครบเศษ 5★ · +'+fmt(reward.universal)+' เศษรวม':'+1 ชิ้นส่วน')+'</span></div>'+
+   '<div class="summon-result-art">'+rarityBadge(h)+'<img loading="lazy" src="'+h.images.art+'" alt="'+escapeText(h.name)+'"><span class="result-tag">'+(reward.isNew?'NEW':reward.universal?'ตัวซ้ำ 5★ · +'+fmt(reward.universal)+' เศษรวม':'+1 ชิ้นส่วน')+'</span></div>'+
    '<strong>'+escapeText(h.name)+'</strong><small>'+escapeText(h.role||h.team)+'</small></article>';
  }).join('');
  $('summonReceipt').textContent='ใช้ '+summonCostLabel(cost)+' · อัญเชิญ '+count+' ครั้ง';
@@ -1547,7 +1576,7 @@ function mountCombatActor(actor){
  node.dataset.inspectId=actor.id;node.dataset.inspectSide=actor.side;
  node.tabIndex=0;node.setAttribute('role','button');node.setAttribute('aria-label',(ally?'ดูสกิล ':'ดูสกิลศัตรู ')+base.name);
  node.style.left=actor.x+'%';node.style.top=actor.y+'%';
- const stars=ally?'★'.repeat(actor.progress.stars):actor.boss?'👑 '+'★'.repeat(actor.stars):night()?'⚔ '+'★'.repeat(actor.stars):'⚔';
+ const stars=ally?progressStars(actor.progress):actor.boss?'👑 '+'★'.repeat(actor.stars):night()?'⚔ '+'★'.repeat(actor.stars):'⚔';
  const level=ally?actor.progress.level:actor.level;
  node.innerHTML='<span class="mini-stars">'+stars+' · Lv.'+level+'</span><img alt=""><div class="mini-hp'+(ally?'':' enemy-hp')+'"><i></i></div><span class="fighter-name">'+(ally?'':actor.boss?'👑 ':'⚔ เงา')+escapeText(base.name)+'</span>';
  $(ally?'heroLayer':'monsterLayer').appendChild(node);actor.node=node;actor.img=node.querySelector('img');
