@@ -410,7 +410,8 @@
  }
  function enemyStats(hero,stage,boss=false,mode='normal',randomStars=1){
   const night=mode==='nightmare',stars=boss?bossStars(stage):night?clamp(Math.floor(randomStars),1,MAX_STARS):1,h=enemyHero(hero,stars,boss),base=monster(stage,boss);
-  const hpScale=night?(boss?1.35/nightmareBossCount(stage):1.15):1,atkScale=night?(boss?1.30/nightmareBossCount(stage):1.10):1;
+  // Nightmare bosses each retain full boss stats plus their difficulty bonus.
+  const hpScale=night?(boss?1.35:1.15):1,atkScale=night?(boss?1.30:1.10):1;
   return {stars,level:base.level,hp:Math.max(1,Math.round(base.hp*clamp(.8+hero.hp/3000,.8,1.3)*(1+(stars-1)*.03)*hpScale)),
    atk:Math.round(base.atk*clamp(.9+hero.dmg/900,.9,1.1)*(1+(stars-1)*.02)*atkScale),
    delay:Math.max(.75,h.cool*1.2),crit:h.critChance||.05,critDamage:h.critDamage||1.5};
