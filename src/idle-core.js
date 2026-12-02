@@ -1,7 +1,9 @@
 /* AUTOCHEST Idle Adventure rules — standalone, deterministic state helpers. */
 (function(){'use strict';
  const KEY='AUTOCHEST_SAO_IDLE_V1';
- const MAX_LEVEL=100,MAX_STARS=5,OFFLINE_CAP_MS=8*60*60*1000;
+ const MAX_LEVEL=100,MAX_STARS=5,MAX_LIMIT_STARS=5,LIMIT_LEVEL_STEP=20,OFFLINE_CAP_MS=8*60*60*1000;
+ const limitStars=p=>number(p?.stars,1)>=MAX_STARS?Math.floor(clamp(number(p?.limitStars,0),0,MAX_LIMIT_STARS)):0;
+ const levelCap=p=>MAX_LEVEL+limitStars(p)*LIMIT_LEVEL_STEP;
  const FLOOR_RESET_EVENT=1,START_TICKETS=100,DUNGEON_REWARD_MULT=10,DUNGEON_ENTRY_COST=1000;
  const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
  const number=(n,fallback=0)=>Number.isFinite(Number(n))?Number(n):fallback;
@@ -239,7 +241,7 @@
   state.owned={};
   if(raw.owned&&typeof raw.owned==='object')for(const id of ids){
    const hero=raw.owned[id];if(!hero||typeof hero!=='object')continue;
-   state.owned[id]={level:Math.floor(clamp(number(hero.level,1),1,MAX_LEVEL)),
+   state.owned[id]={level:Math.floor(clamp(number(hero.level,1),1,levelCap(hero))),limitStars:limitStars(hero),
     stars:Math.floor(clamp(number(hero.stars,1),1,MAX_STARS)),
     shards:Math.floor(clamp(number(hero.shards,0),0,999999)),blessings:blessingSlots(hero)};
   }
@@ -468,15 +470,25 @@
   return {...reward,tickets};
  }
  function spendLevel(state,id){
-  const h=state.owned[id];if(!h||h.level>=MAX_LEVEL)return false;
+  const h=state.owned[id];if(!h||h.level>=levelCap(h))return false;
   const cost=levelCost(h.level);if(state.gold<cost.gold||state.heroExp<cost.exp)return false;
   state.gold-=cost.gold;state.heroExp-=cost.exp;h.level++;return true;
  }
- const isMaxHero=p=>!!p&&p.level>=MAX_LEVEL&&p.stars>=MAX_STARS;
+ const isMaxHero=p=>!!p&&p.stars>=MAX_STARS&&limitStars(p)>=MAX_LIMIT_STARS&&p.level>=levelCap(p);
  // Overflow currency is a long-term targeted reward, not a cheap replacement for summons.
  const shardExchangeRate=hero=>[0,3,6,15,40][hero?.cost]||0;
  const heroExchangeCost=hero=>shardExchangeRate(hero)*10;
  const universalShardYield=hero=>[0,1,2,5,20][hero?.cost]||1;
+ // Preserve 5-star duplicate conversion; universal shards fund limit breaks.
+ function limitCost(p,hero){const n=limitStars(p);return {shards:(15+5*n)*universalShardYield(hero),gold:ascendCost(MAX_STARS+n)};}
+ function canLimitBreak(state,id,hero=window.AUTOCHEST_CHARACTERS?.HEROES?.[id]){
+  const p=state.owned[id];if(!p||!hero||p.stars<MAX_STARS||limitStars(p)>=MAX_LIMIT_STARS||p.level<levelCap(p))return false;
+  const c=limitCost(p,hero);return state.universalShards>=c.shards&&state.gold>=c.gold;
+ }
+ function limitBreak(state,id,hero=window.AUTOCHEST_CHARACTERS?.HEROES?.[id]){
+  if(!canLimitBreak(state,id,hero))return false;
+  const p=state.owned[id],c=limitCost(p,hero);state.universalShards-=c.shards;state.gold-=c.gold;p.limitStars=limitStars(p)+1;return true;
+ }
  function convertMaxShards(state,id,hero=window.AUTOCHEST_CHARACTERS?.HEROES?.[id]){
   const p=state.owned[id];if(!p)return 0;
   const n=Math.max(0,p.shards-shardsToMax(p.stars));
@@ -539,7 +551,7 @@
  function draw(state,roster,count,rng=Math.random){
   return drawDetailed(state,roster,count,rng)?.rewards.map(u=>u.id)||null;
  }
- window.AUTOCHEST_IDLE_CORE=Object.freeze({tagVfxCatalog,blessingVfxCatalog,tagVfxTriggers,blessingVfxTriggers,BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,ENEMY_LEVEL_CAP,MAX_STARS,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
+ window.AUTOCHEST_IDLE_CORE=Object.freeze({tagVfxCatalog,blessingVfxCatalog,tagVfxTriggers,blessingVfxTriggers,BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,ENEMY_LEVEL_CAP,MAX_STARS,MAX_LIMIT_STARS,LIMIT_LEVEL_STEP,limitStars,levelCap,limitCost,canLimitBreak,limitBreak,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
   initial,maxSquad,defaultCells,fillPlacements,killsNeeded,waveSize,nextEncounter,bossDefeated,waveCleared,stageName,STAGES_PER_FLOOR,floorNumber,bossStars,floorCount,maxStage,floorBossId,nightmareUnlocked,activeRun,nightmareBossCount,nightmareStars,nightmareBossIds,enemySpawnRates,pickEnemyId,canChallengeStage,clearStage,levelCost,shardsNeeded,shardsToMax,ascendCost,
   normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,teamTagsAllowed,teamSynergies,synergyBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
 })();
