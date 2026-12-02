@@ -168,11 +168,11 @@
  };
  // Floor titles follow boss identity rather than a fixed floor index.
  const FLOOR_NAMES=Object.freeze({
-  "asuna": "ทุ่งหญ้าแห่งการเริ่มต้น",
-  "kirito": "ป่าแห่งความทรงจำ",
-  "sinon": "หุบเขาเหล็ก",
-  "lisbeth": "วิหารรัตติกาล",
-  "deathgun": "ปราสาทลอยฟ้า",
+  "asuna": "ทุ่งหญ้าแห่งประกายแสง",
+  "kirito": "ป่าเงาดาบดำ",
+  "sinon": "หุบเขากระสุนพิฆาต",
+  "lisbeth": "วิหารช่างตีเหล็ก",
+  "deathgun": "ปราการลอยฟ้าแห่งเงามรณะ",
   "heathcliff": "ป้อมปราการอัศวินศักดิ์สิทธิ์",
   "silica": "สวนแห่งมังกรน้อย",
   "megumin": "ลานอาคมระเบิดเพลิง",
