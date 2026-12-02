@@ -977,8 +977,9 @@ function skillDescription(t,enemy=false){
  'แต่ละจังหวะที่โดนศัตรูอย่างน้อยหนึ่งตัว นับสแต็กและชาร์จเพียง 1 ครั้ง (ไม่คูณตามจำนวนเป้า) · สร้างโล่ '+(p.humanShieldRate*100).toFixed(1)+'% HP สูงสุดต่อฮิต · โล่จากการตีเพิ่มได้จนถึง '+Math.round(p.humanShieldCap*100)+'% HP สูงสุด · สแต็กสะสมข้ามเป้าหมายจนตายหรือจบเวฟ/บอส',
  'ครบ '+p.humanGuardHits+' ฮิต: ยั่วยุและลดดาเมจกายภาพ '+Math.round(p.humanPhysicalReduction*100)+'% นาน '+p.humanGuardSeconds+' วิ · ไม่ลดเวท · เริ่มนับฮิตใหม่แต่เก็บสแต็กดาเมจ',
  ...(p.meiPermanentPhysicalReduction?['ลดดาเมจกายภาพ '+Math.round(p.meiPermanentPhysicalReduction*100)+'% ตลอดเวลาทั้งสองร่าง · เมื่อบัฟยั่วยุร่างมนุษย์ทำงาน ใช้ค่าลด '+Math.round(p.humanPhysicalReduction*100)+'% แทน ไม่ซ้อนกัน · ไม่ลดเวท']:[]),
- 'ตายครั้งแรกในเวฟ/บอส: บังคับคืนชีพเป็นพยัคฆ์ ไม่สนผนึกหรือเงื่อนไขคืนชีพ',
- 'ร่างพยัคฆ์ '+p.tigerFormSeconds+' วิ: ฟื้นเต็ม HP สูงสุด +200% · โล่ 200% ของ HP เดิม · MOVE '+p.tigerMove+' พิกเซล/วิ · ยั่วยุตลอดเวลา',
+ 'สกิลยั่วยุร่างมนุษย์ครบ '+p.humanTransformSkills+' ครั้ง: แปลงร่างพยัคฆ์ทันที '+p.tigerFormSeconds+' วิ · ไม่ฟื้น HP ไม่เพิ่ม HP สูงสุด · เพิ่มโล่ '+Math.round(p.humanTransformShieldRate*100)+'% HP สูงสุด (ถูกลดได้ด้วยดีบัฟลดโล่) · กลับร่างแล้วเริ่มสะสมใหม่ได้',
+ 'ตายครั้งแรกในเวฟ/บอส: บังคับคืนชีพเป็นพยัคฆ์ ไม่สนผนึกหรือเงื่อนไขคืนชีพ · ฟื้นเต็ม HP สูงสุด +200% · โล่ 200% ของ HP เดิม · สิทธิ์แยกจากการแปลงร่างด้วยสกิล',
+ 'ร่างพยัคฆ์ '+p.tigerFormSeconds+' วิ: MOVE '+p.tigerMove+' พิกเซล/วิ · ยั่วยุตลอดเวลา',
  'โจมตีปกติรอบตัวในระยะ '+t.range+' ช่อง '+Math.round(p.tigerNormalPower*100)+'% MATK ต่อศัตรู',
  'สกิลขย้ำทุก '+n+' ครั้ง: ปรับ HP เป้าหมายลงเหลือ 50% ถ้าสูงกว่า (ไม่ผ่านโล่และไม่ปรับขึ้น) แล้วโจมตี 120% MATK ×2 · ห้ามฟื้นฟู 100% 5 วิ · เคารพอมตะ',
  'ครบเวลา: กลับร่างมนุษย์โดยคงเปอร์เซ็นต์ HP และลบโล่ชั่วคราวที่เหลือ · ไม่เป็นอมตะระหว่างแปลงร่าง'];}
@@ -1102,7 +1103,7 @@ function openSkill(id,source='hero',unit=null){
   ['โอกาสคริ',Math.round((active?active.crit:stat.crit)*100)+'%'],
   ['ความแรงคริ','×'+Number(enemy?(active?.critDamage||h.critDamage||1.5):stat.critDamage).toFixed(2)],
   ...(!enemy&&stat.dotDamage>0&&(h.passive?.dotPower||h.fireTrail)?[['โบนัส DOT','+'+Math.round(stat.dotDamage*100)+'%']]:[]),
-  ['ความถี่สกิล',h.passive?.humanGuardHits?'มนุษย์ '+h.passive.humanGuardHits+' ฮิต · พยัคฆ์ '+CORE.skillAttackCount(h)+' ครั้ง':h.effect==='explosion'?'ร่าย '+CORE.explosionCastSeconds(h)+' วินาที':'ทุก '+CORE.skillAttackCount(h)+' ครั้ง']
+  ['ความถี่สกิล',h.passive?.humanGuardHits?'มนุษย์ '+h.passive.humanGuardHits+' ฮิต/สกิล · '+h.passive.humanTransformSkills+' สกิลแปลงร่าง · พยัคฆ์ '+CORE.skillAttackCount(h)+' ครั้ง':h.effect==='explosion'?'ร่าย '+CORE.explosionCastSeconds(h)+' วินาที':'ทุก '+CORE.skillAttackCount(h)+' ครั้ง']
  ];
  const label=enemy?(active?.boss?'👑 บอสประจำชั้น · '+'★'.repeat(stars):'👹 ฮีโร่เงาศัตรู · '+'★'.repeat(stars))+' · Lv.'+(active?.level||1)+' · ด่าน '+(dungeon?.stage||battleStage()):progress?
   '⭐ Lv.'+progress.level+' / '+CORE.levelCap(progress)+' · '+progress.stars+' ดาว'+(CORE.limitStars(progress)?' · ดาวม่วง '+CORE.limitStars(progress):''):'🔒 ยังไม่อัญเชิญ · ค่าสถานะพื้นฐาน';
@@ -1205,7 +1206,7 @@ function applyLiveHeroStats(id){
  const actor=fighters.find(f=>f.id===id&&f.alive);
  if(!actor)return;
  const progress={...state.owned[id],blessings:CORE.blessingSlots(actor.progress)},tags=CORE.teamSynergies(state,HEROES),stat=CORE.teamHeroStats(state,HEROES,id,progress,tags),old=actor.maxHp;actor.vfxTags=tagVfxFor(id,tags);
- const liveMax=actor.tigerUntil?Math.round(stat.hp*(1+HEROES[id].passive.tigerHpBonus)):stat.hp;
+ const liveMax=actor.tigerUntil&&!actor.tigerFromSkill?Math.round(stat.hp*(1+HEROES[id].passive.tigerHpBonus)):stat.hp;
  actor.hp=actor.finalFlameUntil?1:Math.max(1,Math.round(actor.hp/old*liveMax));
  if(actor.tigerUntil)actor.tigerBaseHp=stat.hp;
  actor.maxHp=liveMax;actor.atk=stat.atk;actor.supportHeal=stat.supportHeal||0;actor.dotRecoveryDown=stat.dotRecoveryDown||0;actor.phoenixRebirth=!!stat.phoenixRebirth;actor.dotDamage=stat.dotDamage||0;actor.cool=stat.cool;actor.progress=progress;
@@ -1551,10 +1552,10 @@ function buildFighters(preserve=false){
   const place=state.placements?.[id]||CORE.defaultCells[i],point=boardPoint(place.col,place.row);
   const revive=allyRevives.get(id);
   const finalFlameUntil=old?.finalFlameUntil||revive?.finalFlameUntil||0,finalFlameSpent=!!(old?.finalFlameSpent||revive?.finalFlameSpent);
-   const tigerUntil=old?.tigerUntil||0,liveMax=tigerUntil?Math.round(stat.hp*(1+HEROES[id].passive.tigerHpBonus)):stat.hp;
+   const tigerUntil=old?.tigerUntil||0,tigerFromSkill=!!(tigerUntil&&old?.tigerFromSkill),liveMax=tigerUntil&&!tigerFromSkill?Math.round(stat.hp*(1+HEROES[id].passive.tigerHpBonus)):stat.hp;
  const hp=finalFlameSpent?0:finalFlameUntil?1:old?Math.max(0,Math.min(liveMax,Math.round(old.hp/Math.max(1,old.maxHp)*liveMax))):liveMax;
   return {id,side:'ally',vfxTags:tagVfxFor(id,tags),facing:old?.facing||1,damageType:CORE.damageType(HEROES[id]),x:point.x,y:point.y,startX:point.x,move:HEROES[id].move,
-   hp,maxHp:liveMax,tigerUntil,tigerUsed:!!(old?.tigerUsed||revive?.tigerUsed),tigerBaseHp:tigerUntil?stat.hp:0,tigerTempShield:old?.tigerTempShield||0,meiStacks:old?.meiStacks||0,meiCharge:old?.meiCharge||0,meiGuardUntil:old?.meiGuardUntil||0,atk:stat.atk,supportHeal:stat.supportHeal||0,dotRecoveryDown:stat.dotRecoveryDown||0,phoenixRebirth:!!stat.phoenixRebirth,dotDamage:stat.dotDamage||0,cool:stat.cool,remaining:old?.remaining??(openingStacks?0:i*.12),
+   hp,maxHp:liveMax,tigerUntil,tigerFromSkill,tigerUsed:!!(old?.tigerUsed||revive?.tigerUsed),tigerBaseHp:tigerUntil?stat.hp:0,tigerTempShield:old?.tigerTempShield||0,meiStacks:old?.meiStacks||0,meiCharge:old?.meiCharge||0,meiSkillStacks:old?.meiSkillStacks||0,meiGuardUntil:old?.meiGuardUntil||0,atk:stat.atk,supportHeal:stat.supportHeal||0,dotRecoveryDown:stat.dotRecoveryDown||0,phoenixRebirth:!!stat.phoenixRebirth,dotDamage:stat.dotDamage||0,cool:stat.cool,remaining:old?.remaining??(openingStacks?0:i*.12),
    castUntil:old?.castUntil||0,totsukaCast:old?.totsukaCast?{...old.totsukaCast}:null,exhausted:!!old?.exhausted,explosionCount:old?.explosionCount||0,explosionReadyAt:old?.explosionReadyAt||0,attacks:old?.attacks??(preserve&&combat?0:openingStacks),nextSkillAt:old?.nextSkillAt||0,shield:preserve&&combat?(old?.shield||0):Math.max(old?.shield||0,Math.round(stat.hp*(stat.openingShield||0))),shieldSource:old?.shield>0?old.shieldSource||null:null,tauntUntil:old?.tauntUntil||0,
    attackDown:old?.attackDown||null,vulnerability:old?.vulnerability||null,healDown:old?.healDown||null,healLockUntil:old?.healLockUntil||0,shieldDown:old?.shieldDown||null,
    dots:old?.dots||[],freezeUntil:old?.freezeUntil||0,attackUp:old?.attackUp||null,physicalAttackUp:old?.physicalAttackUp||null,magicAttackUp:old?.magicAttackUp||null,speedUp:old?.speedUp||null,critUp:old?.critUp||null,critDamageUp:old?.critDamageUp||null,
@@ -2329,7 +2330,11 @@ function tftAttack(attacker,target,forceSkill=false){
   if(landed&&(trialContext||combat)&&!attacker.tigerUntil&&attacker.alive!==false&&attacker.hp>0){
    const r=TFT.meiHumanHit(attacker,hero,stageClock,forceSkill);
    if(r.gain){syncShieldBar(attacker);if(show)shieldEffect(attacker,attacker.id);}
-   if(r.activated){position(attacker);visualEffect('buff',attacker);statusFx(attacker,'taunt','ยั่วยุ · ลดกายภาพ 90%');}
+   if(r.activated){
+    if(r.transformReady&&TFT.beginTigerForm(attacker,hero,stageClock,true)){
+     pose(attacker,false);position(attacker);shieldEffect(attacker,attacker.id);visualEffect('buff',attacker);unitFx(attacker,'🐯 แปลงร่าง · โล่ +'+fmt(attacker.tigerTempShield),'buff');
+    }else{position(attacker);visualEffect('buff',attacker);statusFx(attacker,'taunt','ยั่วยุ · ลดกายภาพ 90%');}
+   }
   }
   return;
  }
@@ -2648,7 +2653,7 @@ function resetTrial(){
  $('trialSkillName').innerHTML=rarityBadge(h)+' '+escapeText(h.skill)+(trial.costume?' <span class="costume-rarity '+(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.rarity==='LEGENDARY'?'legendary':'epic')+'">'+escapeText(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.name||trial.costume)+'</span>':'');
  $('trialStats').textContent='HP '+fmt(st.hp)+' · '+attackTypeLabel(h)+' '+fmt(st.atk)+' · '+(h.globalRange?'ทั่วสนาม':h.range+' ช่อง');
  $('trialPassive').disabled=!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
- $('trialPassive').textContent=h.passive?.tigerFormSeconds?'ทดสอบ DOT / สะสมโล่ / ยั่วยุ':h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบต้านเวท / Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
+ $('trialPassive').textContent=h.passive?.tigerFormSeconds?'ทดสอบสะสม 2 สกิล / แปลงร่าง':h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบต้านเวท / Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
  withTrial(()=>{applyOpeningCritBuff(fighters);renderTrial();warmActiveActors();});
 }
 // Keep the whole delayed skill sequence visible in Hero Trial.
@@ -2666,7 +2671,7 @@ function renderTrial(){
   const dotLeft=u.hp>0?Math.max(0,...(u.dots||[]).map(d=>d.left)):0;
   const frozen=u.hp>0&&TFT.isFrozen(u,stageClock);
   const critBuff=TFT.debuffValue(u,'critUp',stageClock),critDmgBuff=TFT.debuffValue(u,'critDamageUp',stageClock),damageDown=TFT.debuffValue(u,'attackDown',stageClock),antiHeal=TFT.debuffValue(u,'healDown',stageClock),burn=fireTrails.filter(f=>f.side!==u.side&&TFT.fireContains(f,u,stageClock)).length;
-  const value=fmt(u.hp)+' / '+fmt(u.maxHp)+(bearRage(u)?' · Berserk · ตีเร็ว +'+Math.round((combatHero(u).passive.berserkSpeed||0)*100)+'% · วิ่งเร็ว +'+Math.round((combatHero(u).passive.berserkMove||0)*100)+'%':'')+(critBuff?' · CRIT +'+Math.round(critBuff*100)+'%':'')+(critDmgBuff?' · CDMG +'+Math.round(critDmgBuff*100)+'%':'')+(damageDown?' · DMG −'+Math.round(damageDown*100)+'%':'')+(u.sealed?' · ผนึกคืนชีพ':'')+(u.sharinganStacks?' · เนตร '+u.sharinganStacks+'/5':'')+(HEROES[u.id]?.passive?.humanTickSeconds&&!u.tigerUntil?' · STACK '+(u.meiStacks||0)+'/'+HEROES[u.id].passive.humanStackCap+' · ชาร์จ '+(u.meiCharge||0)+'/'+combatHero(u).passive.humanGuardHits :'')+(HEROES[u.id]?.passive?.humanTickSeconds&&TFT.meiPhysicalMultiplier(u,combatHero(u),'physical',stageClock)<1?' · ลดกายภาพ '+Math.round((1-TFT.meiPhysicalMultiplier(u,combatHero(u),'physical',stageClock))*100)+'%':'')+(u.finalFlameUntil?' · 🔥 อมตะ '+Math.max(0,u.finalFlameUntil-stageClock).toFixed(1)+'s':'')+(burn?' · 🔥 ×'+burn:'')+(antiHeal?' · ฮีล −'+Math.round(antiHeal*100)+'%':'')+(u.shield?' · โล่ '+fmt(u.shield):'')+(frozen?' · '+(u.tsukuyomiUntil>stageClock?'อ่านจันทรา ':'❄ ')+(Math.ceil((u.freezeUntil-stageClock)*10)/10).toFixed(1)+'s':dotLeft?' · DOT '+dotLeft+' ครั้ง':'');
+  const value=fmt(u.hp)+' / '+fmt(u.maxHp)+(bearRage(u)?' · Berserk · ตีเร็ว +'+Math.round((combatHero(u).passive.berserkSpeed||0)*100)+'% · วิ่งเร็ว +'+Math.round((combatHero(u).passive.berserkMove||0)*100)+'%':'')+(critBuff?' · CRIT +'+Math.round(critBuff*100)+'%':'')+(critDmgBuff?' · CDMG +'+Math.round(critDmgBuff*100)+'%':'')+(damageDown?' · DMG −'+Math.round(damageDown*100)+'%':'')+(u.sealed?' · ผนึกคืนชีพ':'')+(u.sharinganStacks?' · เนตร '+u.sharinganStacks+'/5':'')+(HEROES[u.id]?.passive?.humanTickSeconds&&!u.tigerUntil?' · STACK '+(u.meiStacks||0)+'/'+HEROES[u.id].passive.humanStackCap+' · ชาร์จ '+(u.meiCharge||0)+'/'+combatHero(u).passive.humanGuardHits+' · สกิล '+(u.meiSkillStacks||0)+'/'+combatHero(u).passive.humanTransformSkills :'')+(HEROES[u.id]?.passive?.humanTickSeconds&&TFT.meiPhysicalMultiplier(u,combatHero(u),'physical',stageClock)<1?' · ลดกายภาพ '+Math.round((1-TFT.meiPhysicalMultiplier(u,combatHero(u),'physical',stageClock))*100)+'%':'')+(u.finalFlameUntil?' · 🔥 อมตะ '+Math.max(0,u.finalFlameUntil-stageClock).toFixed(1)+'s':'')+(burn?' · 🔥 ×'+burn:'')+(antiHeal?' · ฮีล −'+Math.round(antiHeal*100)+'%':'')+(u.shield?' · โล่ '+fmt(u.shield):'')+(frozen?' · '+(u.tsukuyomiUntil>stageClock?'อ่านจันทรา ':'❄ ')+(Math.ceil((u.freezeUntil-stageClock)*10)/10).toFixed(1)+'s':dotLeft?' · DOT '+dotLeft+' ครั้ง':'');
   if(u.values.textContent!==value)u.values.textContent=value;
  }
  const scene=trialContext;
@@ -2677,8 +2682,8 @@ function renderTrial(){
  $('trialHit').disabled=busy||!scene.hero.alive||!!scene.hero.exhausted;
  const h=combatHero(scene.hero);
  $('trialPassive').disabled=busy||!scene.hero.alive||!!scene.hero.exhausted||!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
- if($('trialRevive')){$('trialRevive').hidden=!(h.passive?.finalFlameSeconds||h.passive?.tigerFormSeconds);$('trialRevive').disabled=busy||!scene.hero.alive||!!scene.hero.finalFlameUntil||!!scene.hero.tigerUsed;$('trialRevive').textContent=h.passive?.tigerFormSeconds?'🐯 ทดสอบแปลงร่าง '+(scene.hero.tigerUsed?1:0)+'/1':(h.id==='sarah'?'❄ ทดสอบอมตะ ':'🔥 ทดสอบคืนชีพ ')+(scene.hero.reviveCount||0)+'/'+(h.passive.reviveLimit||1);}
- $('trialNote').textContent=scene.hero.tigerUntil?'🐯 ร่างพยัคฆ์ · ยั่วยุ · เหลือ '+Math.max(0,scene.hero.tigerUntil-stageClock).toFixed(1)+' วิ':scene.hero.totsukaCast?'ซูซาโนะโอะ · ฮิต '+scene.hero.totsukaCast.hits+'/2 · เหลือ '+Math.max(0,scene.hero.castUntil-stageClock).toFixed(1)+' วิ':scene.hero.finalFlameSpent?'🔥 เพลิงสุดท้ายดับ · ตายถาวร':scene.hero.finalFlameUntil?'🔥 อมตะ '+Math.max(0,scene.hero.finalFlameUntil-stageClock).toFixed(1)+' วินาที · โจมตีและใช้สกิลได้':fireTrails.length?'🔥 ทางไฟ '+fireTrails.length+' เส้น · ซ้อนทับได้ · จางตามแนวบิน':progress.frozen?'❄ แช่แข็ง '+progress.frozen+' เป้าหมาย · เหลือ '+(Math.ceil(progress.seconds*10)/10).toFixed(1)+' วินาที':progress.pending?'คำสาปกำลังทำงาน · เหลือ '+progress.left+' ครั้งก่อนจบ'+(h.passive?.dotFreezeSeconds?'และแช่แข็ง':''):scene.note;
+ if($('trialRevive')){$('trialRevive').hidden=!(h.passive?.finalFlameSeconds||h.passive?.tigerFormSeconds);$('trialRevive').disabled=busy||!scene.hero.alive||!!scene.hero.finalFlameUntil||!!scene.hero.tigerUsed;$('trialRevive').textContent=h.passive?.tigerFormSeconds?'🐯 ทดสอบคืนชีพ '+(scene.hero.tigerUsed?1:0)+'/1':(h.id==='sarah'?'❄ ทดสอบอมตะ ':'🔥 ทดสอบคืนชีพ ')+(scene.hero.reviveCount||0)+'/'+(h.passive.reviveLimit||1);}
+ $('trialNote').textContent=scene.hero.tigerUntil?'🐯 ร่างพยัคฆ์ ('+(scene.hero.tigerFromSkill?'จากสกิล':'จากคืนชีพ')+') · ยั่วยุ · เหลือ '+Math.max(0,scene.hero.tigerUntil-stageClock).toFixed(1)+' วิ':scene.hero.totsukaCast?'ซูซาโนะโอะ · ฮิต '+scene.hero.totsukaCast.hits+'/2 · เหลือ '+Math.max(0,scene.hero.castUntil-stageClock).toFixed(1)+' วิ':scene.hero.finalFlameSpent?'🔥 เพลิงสุดท้ายดับ · ตายถาวร':scene.hero.finalFlameUntil?'🔥 อมตะ '+Math.max(0,scene.hero.finalFlameUntil-stageClock).toFixed(1)+' วินาที · โจมตีและใช้สกิลได้':fireTrails.length?'🔥 ทางไฟ '+fireTrails.length+' เส้น · ซ้อนทับได้ · จางตามแนวบิน':progress.frozen?'❄ แช่แข็ง '+progress.frozen+' เป้าหมาย · เหลือ '+(Math.ceil(progress.seconds*10)/10).toFixed(1)+' วินาที':progress.pending?'คำสาปกำลังทำงาน · เหลือ '+progress.left+' ครั้งก่อนจบ'+(h.passive?.dotFreezeSeconds?'และแช่แข็ง':''):scene.note;
  const key=JSON.stringify(scene.events);
  if(scene.lastLog!==key){
   scene.lastLog=key;$('trialLog').innerHTML=scene.events.map(e=>'<div class="trial-event '+e.kind+'"><span>'+escapeText(e.name)+'</span><b>'+escapeText(e.label)+'</b></div>').join('');
@@ -2690,7 +2695,7 @@ function queueTrial(mode){
  if(mode==='reviveTest'&&h.passive?.tigerFormSeconds){if(trial.hero.tigerUsed)return;trial.queue=['lethal'];}
  else if(mode==='reviveTest'&&h.passive?.finalFlameSeconds){trial.queue=Array(Math.max(1,(h.passive.reviveLimit||1)-(trial.hero.reviveCount||0))).fill('lethal');}
  else if(mode==='passive'){
-  if(h.passive?.tigerFormSeconds){trial.queue=trial.hero.tigerUntil?['normal','skill','healTest']:[...Array(h.passive.humanGuardHits-(trial.hero.meiCharge||0)).fill('normal'),'hit','magicHit'];}
+  if(h.passive?.tigerFormSeconds){trial.queue=trial.hero.tigerUntil?['normal','skill','healTest']:Array(Math.max(1,h.passive.humanGuardHits*(h.passive.humanTransformSkills-(trial.hero.meiSkillStacks||0))-(trial.hero.meiCharge||0))).fill('normal');}
  else if(h.effect==='explosion')trial.queue=['skill'];
   else if(h.passive?.reviveHp&&h.support?.reviveHp)trial.queue=['lethal','hit'];
   else if(h.support?.reviveHp){

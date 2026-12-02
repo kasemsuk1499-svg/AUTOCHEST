@@ -372,13 +372,23 @@
   const gain=Math.max(0,Math.min(Math.round(actor.maxHp*p.humanShieldRate*(1-debuffValue(actor,'shieldDown',clock))),Math.round(actor.maxHp*p.humanShieldCap)-shield));
   if(gain){actor.shield=shield+gain;actor.shieldSource=actor.id;}
   const activated=force||actor.meiCharge>=p.humanGuardHits;
-  if(activated){actor.meiCharge=0;actor.meiGuardUntil=clock+p.humanGuardSeconds;actor.tauntUntil=Math.max(actor.tauntUntil||0,actor.meiGuardUntil);}
-  return {gain,activated};
+  if(activated){actor.meiCharge=0;actor.meiGuardUntil=clock+p.humanGuardSeconds;actor.tauntUntil=Math.max(actor.tauntUntil||0,actor.meiGuardUntil);if(p.humanTransformSkills>0)actor.meiSkillStacks=Math.min(p.humanTransformSkills,(actor.meiSkillStacks||0)+1);}
+  return {gain,activated,transformReady:p.humanTransformSkills>0&&(actor.meiSkillStacks||0)>=p.humanTransformSkills};
  }
- function resetMeiHuman(actor){actor.meiStacks=0;actor.meiCharge=0;actor.meiGuardUntil=0;}
- function beginTigerForm(actor,hero,clock){
+ function resetMeiHuman(actor){actor.meiStacks=0;actor.meiCharge=0;actor.meiGuardUntil=0;actor.meiSkillStacks=0;}
+ function beginTigerForm(actor,hero,clock,fromSkill=false){
  const p=hero?.passive;
- if(!actor||actor.hp>0||actor.alive===false||actor.tigerUsed||!(p?.tigerFormSeconds>0))return false;
+ if(!actor||actor.tigerUntil||actor.alive===false||!(p?.tigerFormSeconds>0))return false;
+ if(fromSkill){
+  if(actor.hp<=0||!(p.humanTransformSkills>0)||(actor.meiSkillStacks||0)<p.humanTransformSkills)return false;
+  resetMeiHuman(actor);actor.tigerFromSkill=true;actor.tigerUntil=clock+p.tigerFormSeconds;actor.tigerBaseHp=actor.maxHp;
+  // Active shift keeps current/max HP, debuffs and the independent death-revive charge.
+  const gain=Math.max(0,Math.round(actor.maxHp*p.humanTransformShieldRate*(1-debuffValue(actor,'shieldDown',clock))));
+  actor.tigerTempShield=gain;actor.shield=Math.max(0,actor.shield||0)+gain;if(gain)actor.shieldSource=actor.id;
+  actor.tauntUntil=actor.tigerUntil;actor.attackUntil=0;actor.attacks=0;actor.remaining=0;return true;
+ }
+ if(actor.hp>0||actor.tigerUsed)return false;
+ actor.tigerFromSkill=false;
  resetMeiHuman(actor);actor.tigerUsed=true;actor.tigerUntil=clock+p.tigerFormSeconds;actor.tigerBaseHp=Math.max(1,actor.maxHp);
  actor.maxHp=Math.round(actor.tigerBaseHp*(1+p.tigerHpBonus));actor.hp=actor.maxHp;
  actor.tigerTempShield=Math.round(actor.tigerBaseHp*p.tigerShieldRate);actor.shield=actor.tigerTempShield;actor.shieldSource=actor.id;actor.alive=true;
@@ -390,7 +400,7 @@ function endTigerForm(actor){
  const base=Math.max(1,actor.tigerBaseHp||actor.maxHp);
  actor.hp=actor.hp>0?Math.max(1,Math.min(base,Math.round(actor.hp/actor.maxHp*base))):0;
  actor.maxHp=base;actor.shield=Math.max(0,(actor.shield||0)-(actor.tigerTempShield||0));if(!actor.shield)actor.shieldSource=null;
- actor.tigerUntil=0;actor.tigerBaseHp=0;actor.tigerTempShield=0;actor.tauntUntil=0;actor.attackUntil=0;return true;
+ actor.tigerUntil=0;actor.tigerFromSkill=false;actor.tigerBaseHp=0;actor.tigerTempShield=0;actor.tauntUntil=0;actor.attackUntil=0;return true;
 }
 function prepareTigerBite(target,hero,clock){
  const p=hero?.passive;if(!target||target.hp<=0||target.alive===false||!p?.tigerBiteHp||isImmortal(target,clock))return 0;
