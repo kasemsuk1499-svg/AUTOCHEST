@@ -908,3 +908,10 @@ body.background-idle #heroLayer,body.background-idle #monsterLayer,body.backgrou
 .fighter .mini-hp.shield-visible i{position:absolute;left:0;bottom:0;height:6px}
 .fighter .mini-hp.shield-visible::before{content:'';position:absolute;left:0;right:0;top:0;height:7px;background:#344657;border-bottom:1px solid #10151e;pointer-events:none}
 .fighter .mini-hp.shield-visible::after{content:'';position:absolute;left:0;top:0;height:6px;width:var(--shield-width,0%);background:#fff;pointer-events:none;z-index:1}
+
+/* Purple limit stars replace gold stars visually; normal skill stars remain five. */
+.limit-stars{color:#c084fc!important;font-weight:inherit;text-shadow:0 0 4px #9333ea66}
+.upgrade-step.limit-step{border-color:#9d6bdb;background:linear-gradient(150deg,#34224b70,#151e31)}
+.limit-step .step-num{color:#e9d5ff;background:#6639a1}
+.limit-step .limit-progress i{background:linear-gradient(90deg,#8153d0,#d8b4fe)}
+.limit-step .limit-upgrade-button{background:linear-gradient(120deg,#7544bc,#b47ce8);color:#fff}
