@@ -166,7 +166,33 @@
   if(state.bossRetryWaves>0)state.bossRetryWaves--;
   return state.bossRetryWaves;
  };
- const stageName=stage=>['ทุ่งหญ้าแห่งการเริ่มต้น','ป่าแห่งความทรงจำ','หุบเขาเหล็ก','วิหารรัตติกาล','ปราสาทลอยฟ้า'][floorNumber(stage)-1]||('ชั้นที่ '+floorNumber(stage));
+ // Floor titles follow boss identity rather than a fixed floor index.
+ const FLOOR_NAMES=Object.freeze({
+  "asuna": "ทุ่งหญ้าแห่งการเริ่มต้น",
+  "kirito": "ป่าแห่งความทรงจำ",
+  "sinon": "หุบเขาเหล็ก",
+  "lisbeth": "วิหารรัตติกาล",
+  "deathgun": "ปราสาทลอยฟ้า",
+  "heathcliff": "ป้อมปราการอัศวินศักดิ์สิทธิ์",
+  "silica": "สวนแห่งมังกรน้อย",
+  "megumin": "ลานอาคมระเบิดเพลิง",
+  "artoria": "ราชธานีแห่งดาบศักดิ์สิทธิ์",
+  "aqua": "วิหารวารีศักดิ์สิทธิ์",
+  "kazuma": "ลานผจญภัยแห่งโชคชะตา",
+  "maruko": "อาณาเขตจิ้งจอกมายา",
+  "mamon": "ป่าพฤกษาอลเวง",
+  "qingmei": "แดนเพลิงนิรันดร์",
+  "minato": "ลานแห่งประกายแสงสีเหลือง",
+  "itachi": "จันทราโลหิตแห่งภาพลวง",
+  "valle": "วิหารมหาสมุทรสีคราม",
+  "sarah": "แดนธารน้ำแข็งนิรันดร์",
+  "daisy": "ยอดผาแห่งการพิพากษา",
+  "mei": "หุบเขาพยัคฆ์ขาว"
+});
+ function stageName(stage,roster=window.AUTOCHEST_CHARACTERS?.HEROES){
+  const id=floorBossId(stage,roster),hero=id&&roster?.[id];
+  return (id&&Object.hasOwn(FLOOR_NAMES,id)?FLOOR_NAMES[id]:null)|| (hero?.name?'อาณาเขตแห่ง'+hero.name:'ดินแดนที่ '+floorNumber(stage));
+ }
  // Gold grows at the same rate as EXP; spare farming gold covers stars and other sinks.
  const levelCost=level=>({gold:Math.round(52.5*Math.pow(level,1.25)),exp:Math.round(32*Math.pow(level,1.25)*1.15)});
  const shardsNeeded=stars=>stars>=MAX_STARS?0:stars===1?3:stars===2?6:stars===3?10:15;
