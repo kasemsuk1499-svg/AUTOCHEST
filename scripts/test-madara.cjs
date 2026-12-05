@@ -1,0 +1,20 @@
+/* Regression: Madara's charge, star upgrades, cone and temporary shield. */
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),ctx=vm.createContext({window:{},Math,Date});
+for(const file of ['src/characters.js','src/characters/heroes/madara.js','src/characters/heroes/itachi.js','src/idle-core.js','src/idle-tft-combat.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
+const {AUTOCHEST_CHARACTERS:{HEROES},AUTOCHEST_IDLE_CORE:C,AUTOCHEST_TFT_COMBAT:T}=ctx.window;
+const h=HEROES.madara,star=C.heroAtStars(h,5),actor={attacks:0};
+assert.equal(h.damageType,'magic');assert.equal(h.team,'ป้องกัน');assert.equal(C.skillAttackCount(h),5);
+for(let i=0;i<5;i++)assert.equal(C.consumeSkillAttack(actor,h,i),false);
+assert.equal(C.consumeSkillAttack(actor,h,5),true);assert.equal(actor.attacks,0);
+assert.equal(C.skillAttackCount(star),4);assert.equal(star.skillPower,5.5);assert.equal(star.passive.warAtk,.05);assert.equal(star.passive.warShield,.3);assert.equal(star.passive.meteorPower,3.5);
+assert.equal(C.skillAttackCount(HEROES.itachi),HEROES.itachi.triggerEvery+5);
+assert.equal(C.skillAttackCount({...star,blessingCharge:2}),2);
+const source={x:50,y:65},front={x:50,y:42,hp:100},side={x:54,y:42,hp:100},back={x:50,y:80,hp:100};
+const hit=T.normalSpreadTargets(source,front,[front,side,back,front],h.normalSpread);
+assert.equal(hit.length,2);assert(hit.includes(front)&&hit.includes(side)&&!hit.includes(back));
+const shielded={hp:1000,shield:250,madaraShield:200};
+T.resolveDamage(shielded,100);assert.equal(shielded.shield,150);assert.equal(shielded.madaraShield,100);
+T.resolveDamage(shielded,300,true);assert.equal(shielded.hp,700);assert.equal(shielded.madaraShield,100);
+for(const slot of ['idle','attack','art'])assert(fs.existsSync(path.join(root,h.images[slot])));
+console.log('Madara regression: charge, stars, cone, temporary shield and PNG assets passed');

@@ -414,6 +414,7 @@ function resolveDamage(target,raw,pierceShield=false){
   const absorbed=Math.min(shieldBefore,total-bypass);
   const damage=Math.min(hpBefore,total-absorbed);
   target.shield=shieldBefore-absorbed;target.hp=hpBefore-damage;
+ if(target.madaraShield)target.madaraShield=Math.max(0,target.madaraShield-absorbed);
  if(target.tigerUntil)target.tigerTempShield=Math.max(0,(target.tigerTempShield||0)-absorbed);
   if(!target.shield)target.shieldSource=null;
   return {damage,absorbed,total};

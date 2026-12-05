@@ -962,7 +962,7 @@ function limitBreakHtml(id,p){
 }
 function starPerkLabel(step){
  let label=step.label.replace(/\bSPD\b/g,'ความเร็วโจมตี').replace(/\bMOVE\b/g,'ความเร็วเคลื่อนที่');
- if(step.patch?.triggerEvery)label=label.replace(/ทุก\s*\d+\s*ครั้ง/g,'ทุก '+CORE.skillAttackCount(step.patch)+' ครั้ง');
+ if(step.patch?.triggerEvery&&!step.patch?.passive?.warShield)label=label.replace(/ทุก\s*\d+\s*ครั้ง/g,'ทุก '+CORE.skillAttackCount(step.patch)+' ครั้ง');
  if(step.patch?.castSeconds)label=label.replace(/ร่าย(เวท)?\s*[\d.]+\s*วินาที/g,(_,v)=>'ร่าย'+(v||'')+' '+CORE.explosionCastSeconds(step.patch)+' วินาที');
  if(step.patch?.passive?.explosionRestSeconds)label=label.replace(/พัก\s*[\d.]+\s*วินาที/g,'พัก '+CORE.explosionRestSeconds(step.patch.passive.explosionRestSeconds)+' วินาที');
  return label;
@@ -986,8 +986,9 @@ function skillDescription(t,enemy=false){
 
  const n=CORE.skillAttackCount(t),lines=['โจมตีปกติ 100% ATK เมื่อเป้าหมายอยู่ในระยะ TFT จริง • มีโอกาสคริติคอล'];
  if(t.passive?.lowestHpTarget)lines[0]='ยิงทั่วสนาม · เลือกศัตรูที่ %HP ต่ำสุดแล้วล็อกจนตาย ไม่สนยั่วยุ · หากเป้าหมายพรางตัวให้รอ ไม่เปลี่ยนเป้า';
- if(t.normalSpread)lines[0]='โจมตีปกติหมู่รูป V ด้านหน้า ระยะ '+t.normalSpread.rangeCells+' ช่อง · '+Math.round(t.normalSpread.power*100)+'% PATK ต่อศัตรูทุกตัวในพื้นที่ · คริติคอลแยกต่อตัว · ระยะเข้าประชิดเดิม';
+ if(t.normalSpread&&t.effect!=='madara')lines[0]='โจมตีปกติหมู่รูป V ด้านหน้า ระยะ '+t.normalSpread.rangeCells+' ช่อง · '+Math.round(t.normalSpread.power*100)+'% PATK ต่อศัตรูทุกตัวในพื้นที่ · คริติคอลแยกต่อตัว · ระยะเข้าประชิดเดิม';
  switch(t.effect){
+  case 'madara': {const p=t.passive;lines[0]='โจมตีปกติคาถาไฟรูป V ระยะ 2.5 ช่อง · 100% MATK ต่อเป้าหมาย';lines.push('พลังสงคราม: โจมตีปกติโดนอย่างน้อยหนึ่งเป้าหมาย +1 ชั้น สูงสุด '+p.warMax+' · ต่อชั้น MATK +'+Math.round(p.warAtk*100)+'% และลดดาเมจที่ได้รับ '+Math.round(p.warReduction*100)+'% · จนจบเวฟ/บอส','โจมตีปกติ '+n+' ครั้งแล้วใช้ซูซาโนะโอะในจังหวะถัดไป · ร่าย 1.5 วิ · รูป V 6 ช่อง '+Math.round(t.skillPower*100)+'% MATK · สตัน 1.5 วิ (บอสครึ่งเวลา) · โล่ '+Math.round(p.warShield*100)+'% HP สูงสุด 5 วิ ไม่ซ้อนโล่สกิลเดิม');if(p.meteorPower)lines.push('5★: ครบ 20 ชั้น เรียกอุกกาบาตทั่วสนาม 350% MATK ×2 ห่าง 1.5 วิ · สตัน 2 วิหลังลูกที่สอง (บอส 1 วิ) · ครั้งเดียวต่อการต่อสู้ · ยกเลิกลูกที่เหลือหากผู้ร่ายตาย');break;}
   case 'explosion':
    lines[0]='เริ่มร่ายเวทเมื่อเข้าสู่การต่อสู้โดยอัตโนมัติ';
    lines.push('ร่าย '+CORE.explosionCastSeconds(t)+' วินาที · ระเบิดศัตรูทั้งหมด '+Math.round(t.skillPower*100)+'% ATK · ร่ายไม่สำเร็จหากตายก่อนครบเวลา');
@@ -1556,7 +1557,7 @@ function buildFighters(preserve=false){
  const hp=finalFlameSpent?0:finalFlameUntil?1:old?Math.max(0,Math.min(liveMax,Math.round(old.hp/Math.max(1,old.maxHp)*liveMax))):liveMax;
   return {id,side:'ally',vfxTags:tagVfxFor(id,tags),facing:old?.facing||1,damageType:CORE.damageType(HEROES[id]),x:point.x,y:point.y,startX:point.x,move:HEROES[id].move,
    hp,maxHp:liveMax,tigerUntil,tigerFromSkill,tigerUsed:!!(old?.tigerUsed||revive?.tigerUsed),tigerBaseHp:tigerUntil?stat.hp:0,tigerTempShield:old?.tigerTempShield||0,meiStacks:old?.meiStacks||0,meiCharge:old?.meiCharge||0,meiSkillStacks:old?.meiSkillStacks||0,meiGuardUntil:old?.meiGuardUntil||0,atk:stat.atk,supportHeal:stat.supportHeal||0,dotRecoveryDown:stat.dotRecoveryDown||0,phoenixRebirth:!!stat.phoenixRebirth,dotDamage:stat.dotDamage||0,cool:stat.cool,remaining:old?.remaining??(openingStacks?0:i*.12),
-   castUntil:old?.castUntil||0,totsukaCast:old?.totsukaCast?{...old.totsukaCast}:null,exhausted:!!old?.exhausted,explosionCount:old?.explosionCount||0,explosionReadyAt:old?.explosionReadyAt||0,attacks:old?.attacks??(preserve&&combat?0:openingStacks),nextSkillAt:old?.nextSkillAt||0,shield:preserve&&combat?(old?.shield||0):Math.max(old?.shield||0,Math.round(stat.hp*(stat.openingShield||0))),shieldSource:old?.shield>0?old.shieldSource||null:null,tauntUntil:old?.tauntUntil||0,
+   warStacks:old?.warStacks||0,madaraCast:old?.madaraCast?{...old.madaraCast}:null,madaraShield:old?.madaraShield||0,madaraShieldUntil:old?.madaraShieldUntil||0,meteorUsed:!!old?.meteorUsed,meteorAt:old?.meteorAt||0,castUntil:old?.castUntil||0,totsukaCast:old?.totsukaCast?{...old.totsukaCast}:null,exhausted:!!old?.exhausted,explosionCount:old?.explosionCount||0,explosionReadyAt:old?.explosionReadyAt||0,attacks:old?.attacks??(preserve&&combat?0:openingStacks),nextSkillAt:old?.nextSkillAt||0,shield:preserve&&combat?(old?.shield||0):Math.max(old?.shield||0,Math.round(stat.hp*(stat.openingShield||0))),shieldSource:old?.shield>0?old.shieldSource||null:null,tauntUntil:old?.tauntUntil||0,
    attackDown:old?.attackDown||null,vulnerability:old?.vulnerability||null,healDown:old?.healDown||null,healLockUntil:old?.healLockUntil||0,shieldDown:old?.shieldDown||null,
    dots:old?.dots||[],freezeUntil:old?.freezeUntil||0,attackUp:old?.attackUp||null,physicalAttackUp:old?.physicalAttackUp||null,magicAttackUp:old?.magicAttackUp||null,speedUp:old?.speedUp||null,critUp:old?.critUp||null,critDamageUp:old?.critDamageUp||null,
    focusTarget:old?.focusTarget||null,focusHits:old?.focusHits||0,sharinganStacks:old?.sharinganStacks||0,sharinganSeen:old?.sharinganSeen||new Set(),sealed:!!old?.sealed,tsukuyomiUntil:old?.tsukuyomiUntil||0,lockedTarget:old?.lockedTarget||null,assassinAcquired:!!(old?.assassinAcquired||old?.lockedTarget),
@@ -1765,13 +1766,13 @@ function healingBonus(actor,includeSupport=false){
  }
  const sharingan=TFT.sharinganBonus(attacker,hero);
  const chance=Math.min(1,Math.max(0,(attacker.crit||0)+bonusCrit+sharingan.crit+TFT.debuffValue(attacker,'critUp',stageClock)));
- power*=(1+sharingan.atk)*(bearRage(attacker,hero)?1+(hero.passive.berserkAtk||0):1);
+ power*=(1+(attacker.warStacks||0)*(hero.passive?.warAtk||0))*(1+sharingan.atk)*(bearRage(attacker,hero)?1+(hero.passive.berserkAtk||0):1);
  const b=blessingFx(attacker),tb=blessingFx(target);
  const critical=(!dot||b.dotCrit)&&(forcedCrit||(chance>0&&Math.random()<chance));
  power*= (1+(target.boss?b.boss||0:b.mob||0))*(1+(dot?b.dot||0:0))*(1+(!dot&&(skill||visual==='skillHit')?b.skill||0:0))*(1+(target.hp/target.maxHp<.3?b.lowTarget||0:0))*(1+(attacker.hp/attacker.maxHp<.5?b.lowSelf||0:0))*(1+Math.min(1,(attacker.blessingKills||0)*(b.killStack||0)));
  if(!dot&&!pierceShield&&b.pierce)pierceShield=b.pierce;
  const raw=TFT.incomingDamage(power*TFT.healDownDamageMultiplier(hero,target,stageClock)*TFT.bossDamageMultiplier(hero,target)*TFT.outgoingMultiplier(attacker,stageClock)*TFT.vulnerabilityMultiplier(target,stageClock)*(critical?((attacker.critDamage||hero.critDamage||1.5)+TFT.debuffValue(attacker,'critDamageUp',stageClock)):1),combatHero(target),attacker.damageType||hero.damageType)*TFT.cloakDamageMultiplier(target,combatHero(target),stageClock)*TFT.meiPhysicalMultiplier(target,combatHero(target),attacker.damageType||hero.damageType||'physical',stageClock);
- const split=TFT.splitMagicDamage(target,target.side==='ally'?fighters:enemies,combatHero,stageClock,raw);
+ const split=TFT.splitMagicDamage(target,target.side==='ally'?fighters:enemies,combatHero,stageClock,raw*(1-Math.min(.95,(target.warStacks||0)*(combatHero(target)?.passive?.warReduction||0))));
  if(dot&&teamTagsEnabled(attacker)&&attacker.dotRecoveryDown>0&&raw>0){TFT.applyDebuff(target,{healDown:attacker.dotRecoveryDown,shieldDown:attacker.dotRecoveryDown,duration:1.1},stageClock);tagVfx(attacker,'dotRecovery',target);}
  const shieldSource=target.shieldSource;
   const hit=TFT.resolveDamage(target,split.target,pierceShield);
@@ -1847,7 +1848,8 @@ function finishDamage(target){
   // Every lethal event counts once, even if a resurrection immediately follows.
   healOnEnemyDeath(target);
   disposeVisual(target.node?.querySelector('.attached-susanoo'));
-  if(target.totsukaCast){target.totsukaCast=null;target.castUntil=0;target.attackUntil=0;}
+  if(target.totsukaCast||target.madaraCast){target.totsukaCast=null;target.madaraCast=null;target.castUntil=0;target.attackUntil=0;}
+ if(target.id==='madara'){target.meteorAt=0;clearMadaraShield(target);}
   target.dots=[];target.freezeUntil=0;target.tsukuyomiUntil=0;target.healDown=null;target.healLockUntil=0;target.shieldDown=null;
  if(target.tigerUntil)TFT.endTigerForm(target);
  if(HEROES[target.id]?.passive?.humanTickSeconds){TFT.resetMeiHuman(target);target.tauntUntil=0;}
@@ -2169,10 +2171,57 @@ function advanceTotsuka(actor){
  else if(actor.attackUntil<=stageClock)pose(actor,false);
  position(actor);return true;
 }
+// Madara uses simulation time; no per-target timers or permanent visual nodes.
+function clearMadaraShield(actor){
+ if(actor.madaraShield){actor.shield=Math.max(0,(actor.shield||0)-actor.madaraShield);if(!actor.shield)actor.shieldSource=null;}
+ actor.madaraShield=0;actor.madaraShieldUntil=0;syncShieldBar(actor);
+}
+function expireMadaraShield(actor){if(actor.madaraShieldUntil&&stageClock>=actor.madaraShieldUntil)clearMadaraShield(actor);}
+function madaraStun(source,target,seconds){
+ if(TFT.applyFreeze(target,seconds*(target.boss?.5:1),stageClock)){position(target);statusFx(target,'madaraStun','สตัน');visualEffect('debuff',source,target.x,target.y);}
+}
+function startMadara(actor,target){
+ if(!actor.alive||actor.hp<=0||actor.castUntil)return false;
+ const p=combatHero(actor).passive;faceTarget(actor,target);
+ actor.madaraCast={x:target.x,y:target.y};actor.castUntil=stageClock+p.warCastSeconds;actor.walking=false;
+ clearMadaraShield(actor);
+ const gain=Math.round(actor.maxHp*p.warShield*(1+(blessingFx(actor).shield||0))*(1-TFT.debuffValue(actor,'shieldDown',stageClock)));
+ actor.madaraShield=gain;actor.madaraShieldUntil=stageClock+p.warShieldSeconds;
+ actor.shield=(actor.shield||0)+gain;if(gain){actor.shieldSource=actor.id;shieldEffect(actor,actor.id);}
+ visualEffect('susanoo',actor);pose(actor,true);position(actor);return true;
+}
+function advanceMadara(actor){
+ const cast=actor.madaraCast;if(!cast)return false;
+ if(!actor.alive||actor.hp<=0){actor.madaraCast=null;actor.castUntil=0;return true;}
+ if(stageClock+1e-9<actor.castUntil)return true;
+ const h=combatHero(actor),p=h.passive;actor.madaraCast=null;actor.castUntil=0;
+ faceTarget(actor,cast);actor.attackUntil=stageClock+(h.visual?.attackMs||450)/1000;
+ pose(actor,true);playAttackAnimation(actor);
+ visualEffect('madaraSlash',actor,cast.x,cast.y);
+ const targets=TFT.normalSpreadTargets(actor,cast,actor.side==='ally'?enemies:fighters,{rangeCells:p.warRange,angleDeg:p.warAngle});
+ for(const u of targets){if((!trialContext&&!combat)||actor.hp<=0||actor.alive===false)break;if(tftDamage(actor,u,actor.atk*h.skillPower,0,false,false,'skillHit',false,true))madaraStun(actor,u,p.warStun);}
+ return true;
+}
+function madaraMeteor(actor,second){
+ const h=combatHero(actor),p=h.passive;
+ visualEffect('madaraMeteor',actor,50,50);visualEffect('madaraImpact',actor,50,50);
+ const targets=(actor.side==='ally'?enemies:fighters).slice();
+ for(const u of targets){if((!trialContext&&!combat)||actor.hp<=0||actor.alive===false)break;if(tftDamage(actor,u,actor.atk*p.meteorPower,0,false,false,null,false,true)&&second)madaraStun(actor,u,p.meteorStun);}
+}
+function advanceMadaraMeteor(actor){
+ if(!actor.meteorAt||stageClock+1e-9<actor.meteorAt)return;
+ actor.meteorAt=0;if(actor.alive!==false&&actor.hp>0)madaraMeteor(actor,true);
+}
+function gainWarStack(actor,h){
+ const p=h.passive,old=actor.warStacks||0;actor.warStacks=Math.min(p.warMax,old+1);
+ if(actor.warStacks>old)visualEffect('madaraWar',actor);
+ if(p.meteorPower&&actor.warStacks===p.warMax&&!actor.meteorUsed){actor.meteorUsed=true;actor.meteorAt=stageClock+p.meteorGap;madaraMeteor(actor,false);}
+}
 function tftSkill(attacker,target){
  const hero=combatHero(attacker),effect=hero.effect;
  const foes=()=>attacker.side==='ally'?enemies.filter(x=>x.hp>0):fighters.filter(x=>x.alive);
  switch(effect){
+  case 'madara':return startMadara(attacker,target);
   case 'totsuka':return startTotsuka(attacker,target);
   case 'dot':{
    const targets=foes().sort((a,b)=>TFT.pxDist(a,target)-TFT.pxDist(b,target)).slice(0,hero.passive.dotTargets);
@@ -2359,7 +2408,7 @@ function tftAttack(attacker,target,forceSkill=false){
   if(blessingFx(attacker).charge)blessingVfx(attacker,'skill');
   if(effect!=='cloakshot')mul*=hero.skillPower||2;
   if(tftSkill(attacker,target)){
-   if(attacker.totsukaCast)return;
+   if(attacker.totsukaCast||attacker.madaraCast)return;
    attacker.attackUntil=stageClock+(hero.visual?.attackMs||360)/1000;
    pose(attacker,true);
    playAttackAnimation(attacker);
@@ -2393,11 +2442,13 @@ function tftAttack(attacker,target,forceSkill=false){
    actual*=hero.executeMultiplier||1.2;
   if(!special&&hero.normalSpread){
    const targets=TFT.normalSpreadTargets(attacker,target,attacker.side==='ally'?enemies:fighters,hero.normalSpread);
-   const meleeSwing={target,shown:false};
+   const meleeSwing={target,shown:false};let landed=false;
+   if(hero.effect==='madara')visualEffect('madaraFire',attacker,target.x,target.y);
    for(const u of targets){
     if(!trialContext&&!combat||attacker.hp<=0||attacker.alive===false)break;
-    tftDamage(attacker,u,attacker.atk*actual*hero.normalSpread.power,bonusCrit,false,false,'hit',false,false,meleeSwing);
+    if(tftDamage(attacker,u,attacker.atk*actual*hero.normalSpread.power,bonusCrit,false,false,hero.effect==='madara'?null:'hit',false,false,meleeSwing))landed=true;
    }
+   if(landed&&hero.effect==='madara'&&(trialContext||combat)&&attacker.hp>0&&attacker.alive!==false)gainWarStack(attacker,hero);
    return;
   }
   const extra=!special&&hero.cleave?TFT.cleaveTargets(target,attacker.side==='ally'?enemies:fighters,hero.cleave.radius):[];
@@ -2439,8 +2490,9 @@ function tick(dt){
   revealUnsupportedCloaks(fighters);revealUnsupportedCloaks(enemies);
   for(const f of fighters){
   if(!f.alive)continue;
-  if(TFT.isFrozen(f,stageClock)){f.walking=false;if(f.castUntil)f.castUntil+=t;position(f);continue;}
-  if(advanceTotsuka(f)||advanceExplosion(f,true)){if(!combat)return;continue}
+ if(f.id==='madara'){expireMadaraShield(f);advanceMadaraMeteor(f);if(!combat)return;}
+ if(TFT.isFrozen(f,stageClock)){f.walking=false;if(f.castUntil)f.castUntil+=t;position(f);continue;}
+  if(advanceMadara(f)||advanceTotsuka(f)||advanceExplosion(f,true)){if(!combat)return;continue}
   f.remaining-=t;
   if(!backgroundSession&&f.attackUntil<stageClock&&f.sprite!==actorImages(f).idle){
    pose(f,false);f.node.classList.remove('burst');
@@ -2459,8 +2511,9 @@ function tick(dt){
  }
  for(const foe of enemies.slice()){
   if(foe.hp<=0)continue;
-  if(TFT.isFrozen(foe,stageClock)){foe.walking=false;if(foe.castUntil)foe.castUntil+=t;position(foe);continue;}
-  if(advanceTotsuka(foe)||advanceExplosion(foe,true)){if(!combat)return;continue}
+ if(foe.id==='madara'){expireMadaraShield(foe);advanceMadaraMeteor(foe);if(!combat)return;}
+ if(TFT.isFrozen(foe,stageClock)){foe.walking=false;if(foe.castUntil)foe.castUntil+=t;position(foe);continue;}
+  if(advanceMadara(foe)||advanceTotsuka(foe)||advanceExplosion(foe,true)){if(!combat)return;continue}
   if(!backgroundSession&&foe.attackUntil<stageClock&&foe.sprite!==actorImages(foe).idle){
    pose(foe,false);foe.node.classList.remove('burst');
   }
@@ -2649,11 +2702,11 @@ function resetTrial(){
   }
  }
  const cells=h.passive?.tigerFormSeconds?[[50,42],[50,38],[56,42],[44,42],[50,25]]:h.effect==='totsuka'?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.debuff?.healDown?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.normalSpread?[[50,42],[50,35],[55,39],[45,39],[80,20]]:h.cleave?[[50,42],[50,27],[66,37],[25,25],[80,20]]:(h.effect==='pierce'||h.effect==='firetrail')?[[50,42],[50,25],[50,10],[24,30],[76,30]]:[[50,38],[33,32],[67,32],[18,15],[82,15]];
- for(let i=0;i<count;i++){const [x,y]=cells[i];const dummy=trialUnit('__dummy','enemy',x,y,bossTrial?12000:3000,bossTrial?12000:3000,bossTrial?'👑 หุ่นบอส':'หุ่น '+(i+1));dummy.boss=bossTrial;trial.enemies.push(dummy)}
+ for(let i=0;i<count;i++){const [x,y]=cells[i];const dummy=trialUnit('__dummy','enemy',x,y,h.effect==='madara'?100000:bossTrial?12000:3000,h.effect==='madara'?100000:bossTrial?12000:3000,bossTrial?'👑 หุ่นบอส':'หุ่น '+(i+1));dummy.boss=bossTrial;trial.enemies.push(dummy)}
  $('trialSkillName').innerHTML=rarityBadge(h)+' '+escapeText(h.skill)+(trial.costume?' <span class="costume-rarity '+(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.rarity==='LEGENDARY'?'legendary':'epic')+'">'+escapeText(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.name||trial.costume)+'</span>':'');
  $('trialStats').textContent='HP '+fmt(st.hp)+' · '+attackTypeLabel(h)+' '+fmt(st.atk)+' · '+(h.globalRange?'ทั่วสนาม':h.range+' ช่อง');
  $('trialPassive').disabled=!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
- $('trialPassive').textContent=h.passive?.tigerFormSeconds?'ทดสอบสะสม 2 สกิล / แปลงร่าง':h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบต้านเวท / Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
+ $('trialPassive').textContent=h.effect==='madara'?'ทดสอบพลังสงคราม ×20':h.passive?.tigerFormSeconds?'ทดสอบสะสม 2 สกิล / แปลงร่าง':h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบต้านเวท / Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
  withTrial(()=>{applyOpeningCritBuff(fighters);renderTrial();warmActiveActors();});
 }
 // Keep the whole delayed skill sequence visible in Hero Trial.
@@ -2696,6 +2749,7 @@ function queueTrial(mode){
  else if(mode==='reviveTest'&&h.passive?.finalFlameSeconds){trial.queue=Array(Math.max(1,(h.passive.reviveLimit||1)-(trial.hero.reviveCount||0))).fill('lethal');}
  else if(mode==='passive'){
   if(h.passive?.tigerFormSeconds){trial.queue=trial.hero.tigerUntil?['normal','skill','healTest']:Array(Math.max(1,h.passive.humanGuardHits*(h.passive.humanTransformSkills-(trial.hero.meiSkillStacks||0))-(trial.hero.meiCharge||0))).fill('normal');}
+ else if(h.effect==='madara')trial.queue=Array(Math.max(1,h.passive.warMax-(trial.hero.warStacks||0))).fill('normal');
  else if(h.effect==='explosion')trial.queue=['skill'];
   else if(h.passive?.reviveHp&&h.support?.reviveHp)trial.queue=['lethal','hit'];
   else if(h.support?.reviveHp){
@@ -2718,7 +2772,7 @@ function queueTrial(mode){
   else if(h.passive?.healOnAttack)trial.queue=['normal'];
   else trial.queue=['hit'];
  }else trial.queue=[mode];
- trial.note='กำลังทดลอง...';trial.deadline=trial.clock+(h.passive?.humanTickSeconds?25:12);
+ trial.note='กำลังทดลอง...';trial.deadline=trial.clock+(h.effect==='madara'?60:h.passive?.humanTickSeconds?25:12);
  withTrial(renderTrial);
 }
 function tickTrial(dt){
@@ -2732,8 +2786,9 @@ function tickTrial(dt){
   if(actor.attackUntil<=stageClock){pose(actor,false);actor.node.classList.remove('burst')}
   advanceTigerForms();advanceFinalFlames();advanceTftShots(t);advanceDots();advanceFireTrails();
   revealUnsupportedCloaks(fighters);revealUnsupportedCloaks(enemies);
-  if(TFT.isFrozen(actor,stageClock)){actor.walking=false;if(actor.castUntil)actor.castUntil+=t;renderTrial();return;}
-  if(actor.castUntil){if(!advanceTotsuka(actor))advanceExplosion(actor,false);renderTrial();return}
+ if(actor.id==='madara'){expireMadaraShield(actor);advanceMadaraMeteor(actor);}
+ if(TFT.isFrozen(actor,stageClock)){actor.walking=false;if(actor.castUntil)actor.castUntil+=t;renderTrial();return;}
+  if(actor.castUntil){if(!advanceMadara(actor)&&!advanceTotsuka(actor))advanceExplosion(actor,false);renderTrial();return}
   if(!scene.active&&scene.queue.length&&stageClock>=scene.nextAt&&!shots.length)scene.active=scene.queue.shift();
   if(scene.active){
    const cmd=scene.active,target=h.passive?.approachDash&&!['hit','lethal','taunt','protect','healTest'].includes(cmd)?selectAssassinTarget(actor,enemies,h,cmd==='skill'):(h.passive?.lockTarget||h.passive?.lowestHpTarget)?TFT.selectCombatTarget(actor,enemies,stageClock,h):enemies.find(u=>u.hp>0);
@@ -2765,7 +2820,9 @@ function tickTrial(dt){
      actor.walking=false;
      actor.attacks=0;
      tftAttack(actor,target,cmd==='skill');
-     if(actor.totsukaCast)scene.note='เรียกซูซาโนะโอะ · เตรียมฟันที่ 1.25 และ 1.75 วิ';
+     if(actor.madaraCast)scene.note='ซูซาโนะโอะ · ร่าย 1.5 วิ';
+     else if(h.effect==='madara')scene.note='พลังสงคราม '+(actor.warStacks||0)+'/'+h.passive.warMax;
+     else if(actor.totsukaCast)scene.note='เรียกซูซาโนะโอะ · เตรียมฟันที่ 1.25 และ 1.75 วิ';
      else if(h.passive?.sharinganMax)scene.note='เนตรวงแหวน '+(actor.sharinganStacks||0)+'/'+h.passive.sharinganMax+' · PATK +'+Math.round(TFT.sharinganBonus(actor,h).atk*100)+'% · CRIT +'+Math.round(TFT.sharinganBonus(actor,h).crit*100)+' จุด%';
      else if(h.passive?.focusCritStep)scene.note='โอกาสคริติคอลปกติ '+Math.round((actor.crit+Math.min(h.passive.focusCritMax,(actor.focusHits||0)*h.passive.focusCritStep))*100)+'%';
      else scene.note=cmd==='skill'?'ใช้ '+h.skill:cmd==='ambush'?'โจมตีหลังหมดพรางตัว':'โจมตีปกติ';

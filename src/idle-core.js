@@ -187,7 +187,8 @@
   "valle": "วิหารมหาสมุทรสีคราม",
   "sarah": "แดนธารน้ำแข็งนิรันดร์",
   "daisy": "ยอดผาแห่งการพิพากษา",
-  "mei": "หุบเขาพยัคฆ์ขาว"
+  "mei": "หุบเขาพยัคฆ์ขาว",
+  "madara": "สมรภูมิเทพสงครามอุจิวะ"
 });
  function stageName(stage,roster=window.AUTOCHEST_CHARACTERS?.HEROES){
   const id=floorBossId(stage,roster),hero=id&&roster?.[id];
@@ -294,12 +295,13 @@
  // No universal skill cooldown; attack charge and each skill's own cast/rest govern cadence.
  const SKILL_MIN_INTERVAL=0;
  // Compensate for removing the universal cooldown with two more charge actions.
- const skillAttackCount=hero=>Math.max(1,Math.max(1,Math.floor(number(hero?.triggerEvery,4)))+5-(hero?.blessingCharge||0));
+ const skillAttackCount=hero=>Math.max(1,Math.max(1,Math.floor(number(hero?.triggerEvery,4)))+(hero?.effect==='madara'?0:5)-(hero?.blessingCharge||0));
  const openingSkillStacks=hero=>hero?.effect==='dash'&&hero.passive?.openingDash?skillAttackCount(hero):0;
  const explosionCastSeconds=hero=>Math.max(1,number(hero?.castSeconds,5))+1;
  const explosionRestSeconds=rest=>Math.max(0,number(rest,2))+2;
  function consumeSkillAttack(actor,hero,clock,force=false){
   const need=skillAttackCount(hero);
+  if(hero.effect==='madara'){if(!force&&(actor.attacks||0)<need){actor.attacks=(actor.attacks||0)+1;return false;}actor.attacks=0;actor.nextSkillAt=clock;return true;}
   actor.attacks=Math.min(need,(actor.attacks||0)+1);
   if(!force&&(actor.attacks<need||(SKILL_MIN_INTERVAL>0&&clock+1e-9<(actor.nextSkillAt||0))))return false;
   actor.attacks=0;actor.nextSkillAt=clock+SKILL_MIN_INTERVAL;return true;

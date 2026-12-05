@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),V=window.AUTOCHEST_VFX,roster=window.AUTOCHEST_CHARACTERS.HEROES,previewImages=roster.kirito?.images||Object.values(roster)[0].images,H={system:{...V.systemHero,images:previewImages},...Object.fromEntries(Object.entries(V.scopeHeroes).map(([k,h])=>[k,{...h,images:previewImages}])),...roster};
 const repo='kasemsuk1499-svg/AUTOCHEST',base='https://api.github.com/repos/'+repo,manifestPath='assets/effects/published.json',draftKey='AUTOCHEST_VFX_DRAFT';
-const labels={humanPierce:'กรงเล็บ DOT · ทะลุแนว 1.25 ช่อง',execute:'เนตรพิพากษา · สังหารทันที',sharingan:'เนตรวงแหวน · สะสมสแต็ก',tsukuyomi:'อ่านจันทรา · Tsukuyomi',susanoo:'ซูซาโนะโอะ · ติดหลังอิทาจิ',totsuka:'ดาบโทสึกะ · ฟันโดน',totsukaSeal:'ผนึกวิญญาณ · ห้ามคืนชีพ',rasengan:'กระสุนวงจักร · Rasengan',dash:'แดช · เส้นทางวาร์ป',dodge:'หลบหลีก · เมื่อหลบสำเร็จ',freeze:'แช่แข็ง · เมื่อคำสาปครบ',dot:'คำสาป · ดาเมจต่อเนื่อง',hit:'โจมตีปกติ · ตอนโดน',skillHit:'สกิล · ตอนโดน',projectile:'กระสุนปกติ',skillProjectile:'กระสุนสกิล',area:'กระแทกวงกว้าง',heal:'ฟื้นฟู HP',buff:'บัฟทีม',debuff:'ดีบัฟศัตรู',shield:'โล่',revive:'คืนชีพ',cloak:'พรางตัว',cast:'วงเวทขณะร่าย',aftermath:'ควันหลังระเบิด',cleave:'ฟันหมู่ปกติ',groundFire:'ทางไฟ · พื้นสนาม'};
+const labels={madaraFire:'คาถาไฟรูป V',madaraWar:'พลังสงคราม',madaraSlash:'ฟาดดาบรูป V',madaraMeteor:'อุกกาบาตกลางสนาม',madaraImpact:'อุกกาบาตกระทบ',humanPierce:'กรงเล็บ DOT · ทะลุแนว 1.25 ช่อง',execute:'เนตรพิพากษา · สังหารทันที',sharingan:'เนตรวงแหวน · สะสมสแต็ก',tsukuyomi:'อ่านจันทรา · Tsukuyomi',susanoo:'ซูซาโนะโอะ · ติดหลังผู้ร่าย',totsuka:'ดาบโทสึกะ · ฟันโดน',totsukaSeal:'ผนึกวิญญาณ · ห้ามคืนชีพ',rasengan:'กระสุนวงจักร · Rasengan',dash:'แดช · เส้นทางวาร์ป',dodge:'หลบหลีก · เมื่อหลบสำเร็จ',freeze:'แช่แข็ง · เมื่อคำสาปครบ',dot:'คำสาป · ดาเมจต่อเนื่อง',hit:'โจมตีปกติ · ตอนโดน',skillHit:'สกิล · ตอนโดน',projectile:'กระสุนปกติ',skillProjectile:'กระสุนสกิล',area:'กระแทกวงกว้าง',heal:'ฟื้นฟู HP',buff:'บัฟทีม',debuff:'ดีบัฟศัตรู',shield:'โล่',revive:'คืนชีพ',cloak:'พรางตัว',cast:'วงเวทขณะร่าย',aftermath:'ควันหลังระเบิด',cleave:'ฟันหมู่ปกติ',groundFire:'ทางไฟ · พื้นสนาม'};
 Object.assign(labels,V.systemStatuses,V.systemEvents,V.scopeCatalog('tag'),V.scopeCatalog('blessing'));
 const isSystem=()=>!Object.hasOwn(roster,$('hero').value),isPersistent=()=>$('hero').value==='system'&&Object.hasOwn(V.systemStatuses,$('event').value);
 let file=null,dataURL='',ext='',busy=false,sequence=0,sheet=null,pick='start',loop=false,loopTimer=0;
@@ -12,6 +12,7 @@ function eventsFor(h){
  if(Object.hasOwn(V.scopeHeroes,h.id))return Object.keys(V.scopeCatalog(h.id));
  const ranged=h.melee!==true&&Number(h.range)>=1.8,events=['hit'];
  if(h.passive?.tigerFormSeconds)return ['humanPierce','dot','buff','shield','skillHit','cleave','revive','debuff'];
+ if(h.effect==='madara')return ['hit','madaraFire','madaraWar','susanoo','madaraSlash','skillHit','shield','debuff','madaraMeteor','madaraImpact'];
  if(h.effect==='totsuka')return ['hit','sharingan','tsukuyomi','susanoo','totsuka','totsukaSeal'];
  if(h.effect==='explosion')return ['hit','projectile','cast','area','aftermath'];
  const direct=!['heal','shield','slam','chain'].includes(h.effect);
