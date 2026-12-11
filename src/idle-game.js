@@ -1504,6 +1504,10 @@ function visualEffect(event,actor,x=actor.x,y=actor.y,scale=1){
  if(backgroundSession)return;
  const spec=VFX?.getSpec(HEROES[actor.id],event,costumeFxFor(actor),actorCostume(actor)?.id||'');if(!spec)return;
  if(event==='susanoo'&&actor.node){renderAttachedSusanoo(actor,spec,scale);return;}
+ if(actor.id==='madara'&&spec.mode==='point'&&(event==='madaraSlash'||event==='madaraFire')){
+  const target={x,y};
+  renderVfxRegion(spec,target,null,scale,VFX.aimedPointGeometry(spec,arenaSize,actor,target,scale));return;
+ }
  renderVfxRegion(VFX.forSide(spec,event,actor.side),spec.mode==='beam'?actor:{x,y},spec.mode==='beam'?{x,y}:null,scale);
 }
 function meleeHitGeometry(spec,area,actor,target,scale=1){

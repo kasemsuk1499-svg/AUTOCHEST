@@ -107,6 +107,17 @@
   if(spec.mode==='field')return {left:w/2+offset.x,top:h/2+offset.y,width:w*spec.scaleX,height:h*spec.scaleY,angle:spec.rotation};
   return {left:sx+offset.x,top:sy+offset.y,width:spec.size*factor*spec.scaleX,height:spec.size*factor*spec.scaleY,angle:spec.rotation};
  }
+ // Directional point artwork is authored aiming up (after Studio rotation).
+ // Rotate the authored offset with the same heading; leave beam/field geometry intact.
+ function aimedPointGeometry(spec,area,from,to,scale=1){
+  const region=geometry(spec,area,to,null,scale);
+  if(spec.mode!=='point')return region;
+  const w=Math.max(1,area.width),h=Math.max(1,area.height);
+  const dx=(to.x-from.x)*w/100,dy=(to.y-from.y)*h/100;
+  if(Math.hypot(dx,dy)<.001)return region;
+  const angle=Math.atan2(dx,-dy),c=Math.cos(angle),s=Math.sin(angle),offset=visualOffset(spec,area);
+  return {...region,left:to.x*w/100+offset.x*c-offset.y*s,top:to.y*h/100+offset.x*s+offset.y*c,angle:region.angle+angle*180/Math.PI};
+ }
  function placeRegion(node,spec,region){
   node.style.left=region.left+'px';node.style.top=region.top+'px';node.style.width=region.width+'px';node.style.height=region.height+'px';
   node.style.setProperty('--vfx-angle',region.angle+'deg');
@@ -197,5 +208,5 @@
   warmAssets(urls);
  }
  function preload(heroes){for(const hero of Object.values(heroes))preloadActor(hero);}
- window.AUTOCHEST_VFX=Object.freeze({scopeHeroes,scopeCatalog,scopeSpec,hasScope,systemHero,systemStatuses,systemEvents,systemSpec,activeSystemStatuses,modelScale,modelFlip,flipTransform,forSide,getSpec,paint,preload,preloadActor,warmAssets,cancelPreload,loadPublished,slotLayout,appearance,colorFilter,rayEnd,visualOffset,geometry,placeRegion,timing,lifetime,animateLifetime});
+ window.AUTOCHEST_VFX=Object.freeze({scopeHeroes,scopeCatalog,scopeSpec,hasScope,systemHero,systemStatuses,systemEvents,systemSpec,activeSystemStatuses,modelScale,modelFlip,flipTransform,forSide,getSpec,paint,preload,preloadActor,warmAssets,cancelPreload,loadPublished,slotLayout,appearance,colorFilter,rayEnd,visualOffset,geometry,aimedPointGeometry,placeRegion,timing,lifetime,animateLifetime});
 })();

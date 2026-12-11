@@ -17,4 +17,20 @@ const shielded={hp:1000,shield:250,madaraShield:200};
 T.resolveDamage(shielded,100);assert.equal(shielded.shield,150);assert.equal(shielded.madaraShield,100);
 T.resolveDamage(shielded,300,true);assert.equal(shielded.hp,700);assert.equal(shielded.madaraShield,100);
 for(const slot of ['idle','attack','art'])assert(fs.existsSync(path.join(root,h.images[slot])));
+// Directional art uses screen-space heading, preserving Studio rotation and local offsets.
+const vfxCtx=vm.createContext({window:{},URLSearchParams});
+vm.runInContext(fs.readFileSync(path.join(root,'src/idle-vfx.js'),'utf8'),vfxCtx);
+const V=vfxCtx.window.AUTOCHEST_VFX,area={width:540,height:1080},origin={x:50,y:50};
+for(const rotation of [-90,-45]){
+ const spec={mode:'point',size:105,scaleX:2,scaleY:2,rotation,offsetX:-35,offsetY:0};
+ for(const [target,heading] of [[{x:50,y:40},0],[{x:60,y:50},90],[{x:50,y:60},180],[{x:40,y:50},-90],[{x:60,y:45},45]]){
+  const region=V.aimedPointGeometry(spec,area,origin,target);
+  assert(Math.abs(region.angle-(rotation+heading))<1e-8);
+  assert(Math.abs(region.left-(target.x*5.4-35*Math.cos(heading*Math.PI/180)))<1e-8);
+  assert(Math.abs(region.top-(target.y*10.8-35*Math.sin(heading*Math.PI/180)))<1e-8);
+  assert.equal(region.width,210);assert.equal(region.height,210);
+ }
+ assert.deepEqual(V.aimedPointGeometry(spec,area,origin,origin),V.geometry(spec,area,origin,null));
+}
+console.log('Madara directional VFX geometry passed');
 console.log('Madara regression: charge, stars, cone, temporary shield and PNG assets passed');
