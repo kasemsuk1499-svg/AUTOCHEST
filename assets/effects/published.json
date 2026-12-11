@@ -2897,6 +2897,16 @@
         "attackFlipX": false,
         "attackFlipY": false
       }
+    },
+    "madara": {
+      "original": {
+        "idle": 1.41,
+        "attack": 1.91,
+        "idleFlipX": false,
+        "idleFlipY": false,
+        "attackFlipX": false,
+        "attackFlipY": false
+      }
     }
   }
 }
