@@ -948,10 +948,13 @@ function renderSelected(){
 }
 function limitBreakHtml(id,p){
  const n=CORE.limitStars(p),cap=CORE.levelCap(p),max=n>=CORE.MAX_LIMIT_STARS;
+ const bonus=CORE.limitBonusPct(p),nextBonus=CORE.limitBonusPct({...p,limitStars:n+1});
+ const attack=CORE.damageType(HEROES[id])==='magic'?'พลังโจมตีเวท':'พลังโจมตีกายภาพ';
  const c=CORE.limitCost(p,HEROES[id]),ready=CORE.canLimitBreak(state,id,HEROES[id]),atCap=p.level>=cap;
  return '<section class="upgrade-step limit-step"><div class="upgrade-step-heading"><div><span class="step-num">2</span><strong>ปลดขีดจำกัด · ดาวม่วง</strong></div><span class="upgrade-current">'+progressStars(p,true)+'</span></div>'+
  '<div class="upgrade-progress limit-progress"><i style="width:'+(n/CORE.MAX_LIMIT_STARS*100)+'%"></i></div>'+
  '<p class="upgrade-benefit">ดาวม่วง '+n+' / '+CORE.MAX_LIMIT_STARS+' · เพดาน Lv.'+cap+(max?'':' → Lv.'+(cap+CORE.LIMIT_LEVEL_STEP))+' · สกิล 5 ดาวคงเดิม</p>'+
+ '<p class="upgrade-benefit">โบนัสสะสม HP สูงสุดและ'+attack+' +'+bonus+'%'+(max?'':' → +'+nextBonus+'%')+'</p>'+
  (max?'<div class="upgrade-max-notice">✓ ปลดขีดจำกัดครบ 5 ขั้น · Lv.'+cap+'</div>':
  '<div class="upgrade-materials"><span id="limitLevelStatus" class="'+(atCap?'enough':'missing')+'">Lv.'+p.level+' / '+cap+'</span>'+
  '<span id="limitShardStatus" class="'+(state.universalShards>=c.shards?'enough':'missing')+'">🧩 เศษรวม '+fmt(state.universalShards)+' / '+fmt(c.shards)+'</span>'+
@@ -1237,7 +1240,7 @@ function rankUp(){
  const p=state.owned[selected];if(!p)return;
  if(p.stars>=CORE.MAX_STARS){
   if(!CORE.limitBreak(state,selected,HEROES[selected])){toast('ต้องถึงเพดานเลเวลและมีเศษรวม / Gold ครบ');return;}
-  applyLiveHeroStats(selected);renderPanels();save();toast('✦ '+HEROES[selected].name+' ดาวม่วง '+CORE.limitStars(p)+' · ปลด Lv.'+CORE.levelCap(p));movePastMax();return;
+  applyLiveHeroStats(selected);renderPanels();save();toast('✦ '+HEROES[selected].name+' ดาวม่วง '+CORE.limitStars(p)+' · HP และพลังโจมตีรวม +'+CORE.limitBonusPct(p)+'% · ปลด Lv.'+CORE.levelCap(p));movePastMax();return;
  }
  const before=CORE.power(state,HEROES);
  if(!CORE.ascend(state,selected)){toast('ยังขาดชิ้นส่วนหรือ Gold สำหรับเพิ่มดาว');return}

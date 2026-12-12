@@ -3,6 +3,9 @@
  const KEY='AUTOCHEST_SAO_IDLE_V1';
  const MAX_LEVEL=100,MAX_STARS=5,MAX_LIMIT_STARS=5,LIMIT_LEVEL_STEP=20,OFFLINE_CAP_MS=8*60*60*1000;
  const limitStars=p=>number(p?.stars,1)>=MAX_STARS?Math.floor(clamp(number(p?.limitStars,0),0,MAX_LIMIT_STARS)):0;
+ // Cumulative HP and attack bonus at the same level, before team synergies.
+ const limitBonuses=[0,20,40,65,95,130];
+ const limitBonusPct=p=>limitBonuses[limitStars(p)];
  const levelCap=p=>MAX_LEVEL+limitStars(p)*LIMIT_LEVEL_STEP;
  const FLOOR_RESET_EVENT=1,START_TICKETS=100,DUNGEON_REWARD_MULT=10,DUNGEON_ENTRY_COST=1000;
  const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -329,10 +332,11 @@
   if(!hero||!progress)return null;
   const level=Math.max(1,progress.level),star=clamp(Math.floor(number(progress.stars,1)),1,MAX_STARS);
   hero=heroAtStars(hero,star);
+  const limitMultiplier=1+limitBonusPct(progress)/100;
   const b=blessingFor(progress)?.effects||{};
   return {
-   hp:Math.round(hero.hp*(1+(level-1)*.11)*(1+(star-1)*.32)*(1+(b.hp||0))),
-   atk:Math.round(hero.dmg*(1+(level-1)*.09)*(1+(star-1)*.26)*(1+(damageType(hero)==='magic'?b.matk||0:b.patk||0))),
+   hp:Math.round(hero.hp*(1+(level-1)*.11)*(1+(star-1)*.32)*(1+(b.hp||0))*limitMultiplier),
+   atk:Math.round(hero.dmg*(1+(level-1)*.09)*(1+(star-1)*.26)*(1+(damageType(hero)==='magic'?b.matk||0:b.patk||0))*limitMultiplier),
    cool:Math.max(.28,hero.cool/(1+(b.speed||0))),range:hero.range,crit:Math.min(1,(hero.critChance||.05)+(b.crit||0)),
    critDamage:(hero.critDamage||1.5)+(b.critDamage||0)
   };
@@ -579,7 +583,7 @@
  function draw(state,roster,count,rng=Math.random){
   return drawDetailed(state,roster,count,rng)?.rewards.map(u=>u.id)||null;
  }
- window.AUTOCHEST_IDLE_CORE=Object.freeze({tagVfxCatalog,blessingVfxCatalog,tagVfxTriggers,blessingVfxTriggers,BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,ENEMY_LEVEL_CAP,MAX_STARS,MAX_LIMIT_STARS,LIMIT_LEVEL_STEP,limitStars,levelCap,limitCost,canLimitBreak,limitBreak,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
+ window.AUTOCHEST_IDLE_CORE=Object.freeze({tagVfxCatalog,blessingVfxCatalog,tagVfxTriggers,blessingVfxTriggers,BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,ENEMY_LEVEL_CAP,MAX_STARS,MAX_LIMIT_STARS,LIMIT_LEVEL_STEP,limitStars,limitBonusPct,levelCap,limitCost,canLimitBreak,limitBreak,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
   initial,maxSquad,defaultCells,fillPlacements,killsNeeded,waveSize,nextEncounter,bossDefeated,waveCleared,stageName,STAGES_PER_FLOOR,floorNumber,bossStars,floorCount,maxStage,floorBossId,nightmareUnlocked,activeRun,nightmareBossCount,nightmareStars,nightmareBossIds,enemySpawnRates,pickEnemyId,canChallengeStage,clearStage,levelCost,shardsNeeded,shardsToMax,ascendCost,
   normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,teamTagsAllowed,teamSynergies,synergyBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
 })();
