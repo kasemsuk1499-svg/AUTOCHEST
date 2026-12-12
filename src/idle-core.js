@@ -191,6 +191,7 @@
   "sarah": "แดนธารน้ำแข็งนิรันดร์",
   "daisy": "ยอดผาแห่งการพิพากษา",
   "mei": "หุบเขาพยัคฆ์ขาว",
+  "rin": "ตำหนักมังกรสุริยันจันทรา",
   "madara": "สมรภูมิเทพสงครามอุจิวะ"
 });
  function stageName(stage,roster=window.AUTOCHEST_CHARACTERS?.HEROES){
@@ -298,7 +299,7 @@
  // No universal skill cooldown; attack charge and each skill's own cast/rest govern cadence.
  const SKILL_MIN_INTERVAL=0;
  // Compensate for removing the universal cooldown with two more charge actions.
- const skillAttackCount=hero=>Math.max(1,Math.max(1,Math.floor(number(hero?.triggerEvery,4)))+(hero?.effect==='madara'?0:5)-(hero?.blessingCharge||0));
+ const skillAttackCount=hero=>Math.max(1,Math.max(1,Math.floor(number(hero?.triggerEvery,4)))+(hero?.effect==='madara'||hero?.effect==='dragonNova'?0:5)-(hero?.blessingCharge||0));
  const openingSkillStacks=hero=>hero?.effect==='dash'&&hero.passive?.openingDash?skillAttackCount(hero):0;
  const explosionCastSeconds=hero=>Math.max(1,number(hero?.castSeconds,5))+1;
  const explosionRestSeconds=rest=>Math.max(0,number(rest,2))+2;
@@ -369,11 +370,29 @@
  function blessingVfxCatalog(){return Object.fromEntries([...new Set(Object.values(BLESSINGS).flatMap(blessingVfxTriggers))].map(e=>[e,vfxTriggerLabels[e]]));}
  // PvE monsters never receive team tags; PvP can explicitly permit both player teams later.
  const teamTagsAllowed=(side,mode='pve')=>side==='ally'||(mode==='pvp'&&side==='enemy');
+ function rinForm(state,roster){
+  let difference=0;
+  for(const id of new Set(state.squad))if(id!=='rin'&&roster[id]&&state.owned[id])
+   difference+=damageType(roster[id])==='physical'?1:-1;
+  return difference>0?'Solar':difference<0?'Lunar':'Harmony';
+ }
+ function partyHero(state,roster,id){
+  const h=roster[id];
+  if(id!=='rin'||!h)return h;
+  const form=rinForm(state,roster);
+  return {...h,form,damageType:form==='Solar'?'physical':'magic'};
+ }
  function teamSynergies(state,roster,side='ally',mode='pve'){
   if(!teamTagsAllowed(side,mode))return [];
   const ids=[...new Set(state.squad)].filter(id=>state.owned[id]&&roster[id]);
   return synergyDefs.map(def=>{
-   const available=Object.keys(roster).filter(id=>def.match({...roster[id],id}));
+   const available=Object.keys(roster).filter(id=>{
+    if(id==='rin'&&(def.id==='physical'||def.id==='mage')){
+     const form=rinForm(state,roster);
+     return def.id==='physical'?form!=='Lunar':form!=='Solar';
+    }
+    return def.match({...roster[id],id});
+   });
    const tiers=def.showFuture&&available.length?def.tiers:def.tiers.filter(t=>t.count<=available.length);
    const members=ids.filter(id=>available.includes(id));
    const active=tiers.filter(t=>t.count<=members.length).at(-1)||null;
@@ -390,14 +409,19 @@
   return bonus;
  }
  function teamHeroStats(state,roster,id,progress=state.owned[id],tags=teamSynergies(state,roster)){
-  const s=stats(roster[id],progress);if(!s)return null;
+  const unit=partyHero(state,roster,id),s=stats(unit,progress);if(!s)return null;
+  const source=state.squad.includes('rin')&&state.owned.rin&&roster.rin&&tags.length;
+  const form=source?rinForm(state,roster):null;
+  const p=source?heroAtStars(roster.rin,(id==='rin'?progress:state.owned.rin).stars).passive:null;
+  const magic=damageType(unit)==='magic';
+  const aura=!p||!state.squad.includes(id)?0:form==='Harmony'?p.balancedAura:(form==='Lunar')===magic?p.aura:0;
   const b=synergyBonus(id,tags);
-  return {...s,dotDamage:b.dotDamage,openingShield:b.openingShield,supportHeal:b.supportHeal,dotRecoveryDown:b.dotRecoveryDown,phoenixRebirth:!!b.phoenixRebirth,hp:Math.round(s.hp*(1+b.hp)),atk:Math.round(s.atk*(1+b.atk+(damageType(roster[id])==='magic'?b.magicAtk:b.physicalAtk))),cool:Math.max(.28,s.cool/(1+b.speed)),crit:Math.min(1,s.crit+b.crit)};
+  return {...s,dotDamage:b.dotDamage,openingShield:b.openingShield,supportHeal:b.supportHeal,dotRecoveryDown:b.dotRecoveryDown,phoenixRebirth:!!b.phoenixRebirth,hp:Math.round(s.hp*(1+b.hp)),atk:Math.round(s.atk*(1+b.atk+aura+(damageType(unit)==='magic'?b.magicAtk:b.physicalAtk))),cool:Math.max(.28,s.cool/(1+b.speed)),crit:Math.min(1,s.crit+b.crit)};
  }
  function power(state,roster){
   const tags=teamSynergies(state,roster);
   return state.squad.reduce((sum,id)=>{
-   const base=stats(roster[id],state.owned[id]),s=teamHeroStats(state,roster,id,state.owned[id],tags);
+   const base=stats(partyHero(state,roster,id),state.owned[id]),s=teamHeroStats(state,roster,id,state.owned[id],tags);
    if(!s||!base)return sum;
    const critRatio=(1+s.crit*(s.critDamage-1))/(1+base.crit*(base.critDamage-1));
    return sum+Math.round(s.atk*10*base.cool/s.cool*critRatio+s.hp*.3);
@@ -585,5 +609,5 @@
  }
  window.AUTOCHEST_IDLE_CORE=Object.freeze({tagVfxCatalog,blessingVfxCatalog,tagVfxTriggers,blessingVfxTriggers,BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,ENEMY_LEVEL_CAP,MAX_STARS,MAX_LIMIT_STARS,LIMIT_LEVEL_STEP,limitStars,limitBonusPct,levelCap,limitCost,canLimitBreak,limitBreak,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
   initial,maxSquad,defaultCells,fillPlacements,killsNeeded,waveSize,nextEncounter,bossDefeated,waveCleared,stageName,STAGES_PER_FLOOR,floorNumber,bossStars,floorCount,maxStage,floorBossId,nightmareUnlocked,activeRun,nightmareBossCount,nightmareStars,nightmareBossIds,enemySpawnRates,pickEnemyId,canChallengeStage,clearStage,levelCost,shardsNeeded,shardsToMax,ascendCost,
-  normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,teamTagsAllowed,teamSynergies,synergyBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
+  normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,rinForm,partyHero,teamTagsAllowed,teamSynergies,synergyBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
 })();

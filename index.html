@@ -167,7 +167,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
  <div class="modal-overlay" id="trialOverlay"></div>
  <section class="trial-dialog" role="dialog" aria-modal="true" aria-labelledby="trialTitle">
   <header class="trial-header"><div><small>HERO TRIAL · TRAINING ROOM</small><h2 id="trialTitle">สนามทดลองฮีโร่</h2></div><button type="button" id="trialClose" aria-label="ปิดสนามทดลอง">✕</button></header>
-  <div class="trial-controls"><label>ฮีโร่<select id="trialHero"></select></label><label>คอสตูม<select id="trialCostume"><option value="">ชุดดั้งเดิม</option></select></label><label>ดาวทดสอบ<select id="trialStars"><option value="1">1★</option><option value="2">2★</option><option value="3">3★</option><option value="4">4★</option><option value="5">5★</option></select></label><label>หุ่นฝึก<select id="trialCount"><option value="1">1 ตัว</option><option value="3" selected>3 ตัว</option><option value="5">5 ตัว</option><option value="boss">บอส 1 ตัว</option></select></label><button type="button" id="trialReset">↻ รีเซ็ต</button></div>
+  <div class="trial-controls"><label>ฮีโร่<select id="trialHero"></select></label><label id="rinTrialForm" hidden>ร่างริน<select id="rinForm"><option value="Harmony">สมดุล</option><option value="Solar">สุริยัน</option><option value="Lunar">จันทรา</option></select></label><label>คอสตูม<select id="trialCostume"><option value="">ชุดดั้งเดิม</option></select></label><label>ดาวทดสอบ<select id="trialStars"><option value="1">1★</option><option value="2">2★</option><option value="3">3★</option><option value="4">4★</option><option value="5">5★</option></select></label><label>หุ่นฝึก<select id="trialCount"><option value="1">1 ตัว</option><option value="3" selected>3 ตัว</option><option value="5">5 ตัว</option><option value="boss">บอส 1 ตัว</option></select></label><button type="button" id="trialReset">↻ รีเซ็ต</button></div>
   <div class="trial-meta"><b id="trialSkillName"></b><span id="trialStats"></span></div>
   <div id="trialArena" class="stage-viewport trial-arena"><div class="trial-grid"></div><div id="trialUnits" class="battle-layer"></div><div id="trialFx" class="fx-layer" aria-hidden="true"></div><span class="trial-field-label">TRAINING FIELD</span></div>
   <div class="trial-actions"><button type="button" id="trialNormal">⚔ โจมตีปกติ</button><button type="button" id="trialSkill">✦ ใช้สกิล</button><button type="button" id="trialPassive">ทดลองพาสซีฟ</button><button type="button" id="trialHit">รับการโจมตี</button><button type="button" id="trialRevive" hidden>🔥 ทดสอบคืนชีพ</button></div>
@@ -177,7 +177,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
  </section>
 </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script defer src="./src/characters.js?v=0.20.155"></script>
+<script defer src="./src/characters.js?v=0.20.157"></script>
 <script defer src="./src/characters/heroes/asuna.js?v=0.20.6"></script>
 <script defer src="./src/characters/heroes/kirito.js?v=0.20.6"></script>
 <script defer src="./src/characters/heroes/sinon.js?v=0.20.68"></script>
@@ -199,8 +199,9 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/characters/heroes/daisy.js?v=0.20.136"></script>
 <script defer src="./src/characters/heroes/mei.js?v=0.20.151"></script>
 <script defer src="./src/characters/heroes/madara.js?v=0.20.155"></script>
-<script defer src="./src/idle-core.js?v=0.20.156"></script>
+<script defer src="./src/characters/heroes/rin.js?v=0.20.157"></script>
+<script defer src="./src/idle-core.js?v=0.20.157"></script>
 <script defer src="./src/idle-tft-combat.js?v=0.20.155"></script>
 <script defer src="./src/idle-vfx.js?v=0.20.155"></script>
-<script defer src="./src/idle-game.js?v=0.20.156"></script>
+<script defer src="./src/idle-game.js?v=0.20.157"></script>
 </body></html>
