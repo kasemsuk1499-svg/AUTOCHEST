@@ -1,6 +1,6 @@
 /* Itachi Uchiha — UR physical main carry. */
 window.AUTOCHEST_CHARACTERS.registerHero({
- id:'itachi',name:'อิทาจิ',subtitle:'Naruto • อุจิวะ อิทาจิ',faction:'naruto',
+ id:'itachi',name:'อิทาจิ',subtitle:'Naruto • อุจิวะ อิทาจิ',faction:'naruto',clan:'uchiha',
  team:'นักรบ',damageType:'physical',role:'MAIN DPS / CRITICAL / SEAL',
  traits:['เนตรวงแหวนสะสม','อ่านจันทรา','ดาบโทสึกะ','ผนึกคืนชีพ 5★','Naruto'],cost:4,
  hp:1050,dmg:195,range:2.5,melee:true,cool:.85,move:112,critChance:.25,critDamage:1.75,

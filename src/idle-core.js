@@ -351,6 +351,7 @@
  const synergyDefs=[
   {id:'konosuba_trio',name:'ปาร์ตี้มหาวิบัติ',icon:'🍀',match:h=>['kazuma','aqua','megumin'].includes(h.id),tiers:[{count:3,special:'อควา + คาซึมะ + เมกุมินมีชีวิตครบ: EXPLOSION ซ้ำได้'}]},
   {id:'celestial_beast',name:'สัตว์สวรรค์',icon:'🦊',match:h=>factionOf(h)==='celestial_beast',allAllies:true,showFuture:true,tiers:[{count:2,atk:.35},{count:4,atk:.35,dotRecoveryDown:.40},{count:7,atk:.35,dotRecoveryDown:.40,phoenixRebirth:1}]},
+  {id:'uchiha',name:'อุจิวะ',icon:'🔴',match:h=>h.clan==='uchiha',tiers:[{count:2,atk:.20,crit:.15}]},
   {id:'duo',name:'คู่ดาบแห่ง Aincrad',icon:'💞',match:h=>h.id==='asuna'||h.id==='kirito',tiers:[{count:2,speed:.08}]},
   {id:'physical',name:'กายภาพ',icon:'⚔️',match:h=>damageType(h)==='physical',showFuture:true,tiers:[{count:2,physicalAtk:.10},{count:3,physicalAtk:.18},{count:5,physicalAtk:.25},{count:7,physicalAtk:.35}]},
   {id:'mage',name:'เวท',icon:'🔮',match:h=>damageType(h)==='magic',showFuture:true,tiers:[{count:2,magicAtk:.10},{count:3,magicAtk:.18},{count:5,magicAtk:.25},{count:7,magicAtk:.35}]},

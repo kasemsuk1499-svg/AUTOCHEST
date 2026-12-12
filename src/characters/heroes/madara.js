@@ -1,6 +1,6 @@
 /* Madara Uchiha — UR magic tank / sustained area damage. */
 window.AUTOCHEST_CHARACTERS.registerHero({
- id:'madara',name:'มาดาระ',subtitle:'Naruto • เทพสงครามแห่งอุจิวะ',faction:'naruto',
+ id:'madara',name:'มาดาระ',subtitle:'Naruto • เทพสงครามแห่งอุจิวะ',faction:'naruto',clan:'uchiha',
  team:'ป้องกัน',damageType:'magic',role:'TANK / AOE / SCALING DPS',cost:4,
  traits:['คาถาไฟรูป V','พลังสงคราม','ซูซาโนะโอะ','อุกกาบาต 5★','Naruto'],
  hp:1300,dmg:200,range:2.5,melee:true,cool:1.8,move:105,critChance:.15,critDamage:1.7,
