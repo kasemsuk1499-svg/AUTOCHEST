@@ -461,7 +461,13 @@
   return {level,hp:Math.round(hp*extension),atk:Math.round(atk*extension),delay:boss?1.45:2.15};
  }
  // Boss stars primarily unlock skills; avoid multiplying the exponential stage curve by full player stat growth.
+ const enemyBalanceCache=new WeakMap();
  function enemyHero(hero,stars=1,boss=false){
+  if(hero?.enemyBalance){
+   let variant=enemyBalanceCache.get(hero);
+   if(!variant){const {enemyBalance,...base}=hero;variant=Object.freeze({...base,...enemyBalance});enemyBalanceCache.set(hero,variant);}
+   hero=variant;
+  }
   const h=heroAtStars(hero,stars);
   if(!h||!boss||!h.support)return h;
   // Bosses have huge HP pools; percent healing must not stall the 35-second encounter.
@@ -471,8 +477,8 @@
   const night=mode==='nightmare',stars=boss?bossStars(stage):night?clamp(Math.floor(randomStars),1,MAX_STARS):1,h=enemyHero(hero,stars,boss),base=monster(stage,boss);
   // Nightmare bosses each retain full boss stats plus their difficulty bonus.
   const hpScale=night?(boss?1.35:1.15):1,atkScale=night?(boss?1.30:1.10):1;
-  return {stars,level:base.level,hp:Math.max(1,Math.round(base.hp*clamp(.8+hero.hp/3000,.8,1.3)*(1+(stars-1)*.03)*hpScale)),
-   atk:Math.round(base.atk*clamp(.9+hero.dmg/900,.9,1.1)*(1+(stars-1)*.02)*atkScale),
+  return {stars,level:base.level,hp:Math.max(1,Math.round(base.hp*clamp(.8+h.hp/3000,.8,1.3)*(1+(stars-1)*.03)*hpScale)),
+   atk:Math.round(base.atk*clamp(.9+h.dmg/900,.9,1.1)*(1+(stars-1)*.02)*atkScale),
    delay:Math.max(.75,h.cool*1.2),crit:h.critChance||.05,critDamage:h.critDamage||1.5};
  }
  // Economy balance: speed up levelling without devaluing duplicate hero shards.
