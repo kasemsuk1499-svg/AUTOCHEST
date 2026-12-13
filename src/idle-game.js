@@ -342,7 +342,7 @@ function tagVfx(actor,event,at=actor){
   const spec=VFX.scopeSpec('tag',event);if(spec)renderVfxRegion(spec,at);return;
  }
 }
-function tagVfxFor(id,tags){return tags.filter(t=>t.active&&t.recipients.includes(id)).map(t=>({key:t.id+'-'+t.active.count,events:CORE.tagVfxTriggers(t.active),member:t.members.includes(id),shieldOnly:!!t.active.openingShield}));}
+function tagVfxFor(id,tags){return tags.filter(t=>t.active&&t.recipients.includes(id)).map(t=>({key:t.id+'-'+t.active.count,events:CORE.tagVfxTriggers(t.active),member:t.members.includes(id),assistedBy:t.assistedBy,shieldOnly:!!t.active.openingShield}));}
 function openingScopeVfx(){
  const rin=fighters.find(u=>u.id==='rin'&&u.hp>0);
  if(rin)for(const u of fighters)if(u.hp>0&&(rin.rinForm==='Harmony'||rin.damageType===u.damageType))
@@ -688,15 +688,16 @@ function renderSynergies(){
  const box=$('teamSynergies');if(!box)return;
  const tags=CORE.teamSynergies(state,HEROES),active=tags.filter(t=>t.active);
  $('synergyCount').textContent=active.length+' แท็กทำงาน';
- box.innerHTML=tags.sort((a,b)=>Number(!!b.active)-Number(!!a.active)||b.members.length-a.members.length).map(t=>{
+ box.innerHTML=tags.sort((a,b)=>Number(!!b.active)-Number(!!a.active)||b.effectiveCount-a.effectiveCount).map(t=>{
   const target=t.next?.count||t.active?.count||t.tiers[0].count;
-  return '<div class="synergy-row '+(t.active?'synergy-active':'')+'"><div class="synergy-line"><strong>'+t.icon+' '+escapeText(t.name)+'</strong><b>'+t.members.length+'/'+target+(t.active?' ✓':'')+'</b></div>'+
+  return '<div class="synergy-row '+(t.active?'synergy-active':'')+'"><div class="synergy-line"><strong>'+t.icon+' '+escapeText(t.name)+'</strong><b>'+t.effectiveCount+'/'+target+(t.active?' ✓':'')+'</b></div>'+
    '<div class="synergy-effect">'+(t.active?escapeText(synergyEffect(t.active)):'ยังไม่ทำงาน')+'</div>'+
+   (t.assistedBy?'<small>⚔ อาเธอเรียช่วยเติม +1 ('+t.members.length+' จริง + 1)</small>':'')+
    (t.rows?'<div class="synergy-row-rule">♟ '+synergyRowLabel(t)+' · '+(t.active?'รับโบนัส '+t.recipients.length+'/'+(t.allAllies?state.squad.length:t.members.length)+' ตัว':'นับสมาชิกทุกแถว')+'</div>':'')+
    '<div class="synergy-tier-line">'+t.tiers.map(x=>'<span class="'+(t.active?.count===x.count?'reached':'')+'">'+x.count+' ตัว · '+escapeText(synergyEffect(x))+'</span>').join('')+'</div>'+
    '<div class="synergy-members">'+t.available.map(id=>{const deployed=t.members.includes(id),eligible=t.eligible.includes(id),receives=t.recipients.includes(id);return '<span class="'+(deployed?'deployed ':'')+(receives?'receives ':'')+(deployed&&!eligible?'wrong-row':'')+'" title="'+escapeText(HEROES[id].name+(deployed&&t.rows?' · แถว'+formationRowName(state.placements?.[id]?.row)+' · '+(!eligible?'ผิดแถว ไม่รับโบนัส':receives?'ได้รับโบนัส':'รอเปิดแท็ก'):''))+'"><img loading="lazy" src="'+heroImages(id).art+'" alt="'+escapeText(HEROES[id].name)+'"></span>'}).join('')+'</div>'+
    (t.id==='celestial_beast'?'<small>ลดฮีลและการสร้างโล่จาก DOT ใช้ค่าที่แรงที่สุดของแต่ละสถานะ ไม่บวกกับแหล่งอื่น · รีเฟรชเวลา · เพดาน 95%</small>':'')+
-    (t.next?'<small>ขาดอีก '+(t.next.count-t.members.length)+' ตัวสำหรับขั้นถัดไป</small>':'<small>ครบขั้นสูงสุด</small>')+'</div>';
+    (t.next?'<small>ขาดอีก '+(t.next.count-t.effectiveCount)+' ตัวสำหรับขั้นถัดไป</small>':'<small>ครบขั้นสูงสุด</small>')+'</div>';
  }).join('');
 }
 function renderTeam(){
@@ -1076,6 +1077,7 @@ function skillDescription(t,enemy=false){
  if(t.passive?.skillSpeedUp)lines.push('หลังใช้สกิล: ความเร็วโจมตี +'+Math.round(t.passive.skillSpeedUp*100)+'% นาน '+t.passive.skillSpeedSeconds+' วินาที');
  if(t.passive?.lifesteal)lines.push('ดูดเลือด '+Math.round(t.passive.lifesteal*100)+'% จาก HP ที่ทำให้ศัตรูเสียจริง รวม DOT ไม่รวมโล่');
  if(t.passive?.magicGuard)lines.push('พาสซีฟ — '+t.passive.name+': รับแทน '+Math.round(t.passive.magicGuard*100)+'% ของดาเมจที่เพื่อนสายเวทได้รับ ไม่ว่าดาเมจมาจากสายใด · ไม่รับแทนตนเอง · โล่ของผู้ปกป้องรับได้ · เลือกผู้ปกป้องที่มีอัตราสูงสุดหนึ่งคน · ไม่ส่งต่อซ้ำ');
+ if(!enemy&&t.tagWildcard)lines.push('พาสซีฟ — พันธสัญญาแห่งราชัน: เมื่อลงทีม เติมจำนวนสมาชิกเสมือน +1 ให้ทุกแท็กที่ขาดอีก 1 ตัวพอดีจนถึงขั้นถัดไป พร้อมกันทุกแท็ก · ไม่เปลี่ยนสายโจมตีหรือตระกูล · โบนัสเฉพาะสมาชิกจริงยังใช้กฎเดิม');
  if(t.passive?.bossMultiplier)lines.push('พาสซีฟ — '+t.passive.name+': ดาเมจทุกชนิดต่อบอส ×'+t.passive.bossMultiplier+' ก่อนคริติคอลและการป้องกัน');
  if(t.passive?.enemyDeathHeal)lines.push('พาสซีฟ — '+t.passive.name+': เมื่อศัตรูตาย ไม่ว่าใครสังหาร รวมถึงการตายก่อนคืนชีพ ฟื้น HP ให้สมาชิกที่ยังมีชีวิตทั้งหมด คนละ '+Math.round(t.passive.enemyDeathHeal*100)+'% ของ HP สูงสุด · รับผลโบนัสฮีลและลดฟื้นฟูตามปกติ');
  if(t.passive?.deathOverhealShield)lines.push('2★: ฮีลจากศัตรูตายส่วนเกิน '+Math.round(t.passive.deathOverhealShield*100)+'% กลายเป็นโล่ · เพิ่มได้จนโล่รวมถึง '+Math.round(t.passive.deathShieldCap*100)+'% HP สูงสุด · ไม่ลดโล่เดิม');
@@ -1095,7 +1097,7 @@ function skillDescription(t,enemy=false){
  if(t.passive?.explosionImmune)lines.push('พาสซีฟ — '+t.passive.name+': ไม่ได้รับความเสียหายจาก EXPLOSION ทุกครั้ง');
  if(t.passive?.skillImmortalSeconds)lines.push('เมื่อใช้สกิล: เป็นอมตะ '+t.passive.skillImmortalSeconds+' วินาที');
  if(!enemy&&t.passive?.aquaReviveHp)lines.push('เมื่อ HP เหลือ 0 และอควาฝั่งเดียวกันยังมีชีวิต: คืนชีพ HP '+Math.round(t.passive.aquaReviveHp*100)+'% พร้อมอมตะ '+t.passive.aquaImmortalSeconds+' วินาที · ไม่จำกัดครั้ง · ไม่ใช้โควตาชุบชีวิตของอควา');
- if(!enemy&&t.passive?.explosionRestSeconds)lines.push('แท็กพิเศษ: เมื่อคาซึมะ อควา และเมกุมินยังมีชีวิตครบ เมกุมินพัก '+CORE.explosionRestSeconds(t.passive.explosionRestSeconds)+' วินาทีแล้วร่าย EXPLOSION ซ้ำได้ไม่จำกัดครั้ง');
+ if(!enemy&&t.passive?.explosionRestSeconds)lines.push('แท็กพิเศษ: เมื่อคาซึมะ อควา และเมกุมินยังมีชีวิตครบ (หรืออาเธอเรียเติมสมาชิกที่ไม่ได้ลงทีม 1 ตัว โดยเมกุมินต้องอยู่) เมกุมินพัก '+CORE.explosionRestSeconds(t.passive.explosionRestSeconds)+' วินาทีแล้วร่าย EXPLOSION ซ้ำได้ไม่จำกัดครั้ง');
  if(t.passive?.berserkThreshold)lines.push('Berserk: เมื่อ HP เหลือไม่เกิน '+Math.round(t.passive.berserkThreshold*100)+'% · PATK +'+Math.round(t.passive.berserkAtk*100)+'% · ความเร็วโจมตี +'+Math.round(t.passive.berserkSpeed*100)+'% · ความเร็วเคลื่อนที่ +'+Math.round((t.passive.berserkMove||0)*100)+'% จนกว่า HP จะสูงกว่าเกณฑ์');
  if(t.passive?.finalFlameSeconds&&t.passive.reviveLimit===1)lines.push('Last Stand: เมื่อได้รับดาเมจถึงตายครั้งแรก HP คงที่ 1 และอมตะ '+t.passive.finalFlameSeconds+' วินาที · โจมตีและใช้สกิลได้ · ไม่รับฮีล · ครบเวลาแล้วตายถาวรในเวฟ/บอส');
  else if(t.passive?.finalFlameSeconds)lines.push('พาสซีฟ — '+t.passive.name+': ตายครั้งแรก คืนชีพ HP '+Math.round(t.passive.reviveHp*100)+'% · ตายครั้งที่สอง คืนชีพ HP 1 และอมตะ '+t.passive.finalFlameSeconds+' วินาที (โจมตี/ใช้สกิลได้ตามปกติ แต่ไม่รับฮีล) จากนั้นตายถาวรในเวฟ/บอสนี้ ไม่สามารถชุบซ้ำได้');
@@ -2158,7 +2160,7 @@ function advanceExplosion(actor,auto=false){
  const hero=combatHero(actor);
  if(hero?.effect!=='explosion')return false;
  if(!actor.alive||actor.hp<=0){actor.castUntil=0;return true}
- const party=()=>teamTagsEnabled(actor)?TFT.explosionParty(actor,actor.side==='ally'?fighters:enemies,combatHero):null;
+ const party=()=>teamTagsEnabled(actor)?TFT.explosionParty(actor,actor.side==='ally'?fighters:enemies,combatHero,actor.vfxTags?.find(t=>t.key==='konosuba_trio-3')?.assistedBy,HEROES.kazuma?.passive?.explosionRestSeconds||2):null;
  if(actor.exhausted){
   if(auto&&party()&&stageClock>= (actor.explosionReadyAt||0)&&(actor.side==='ally'?enemies:fighters).some(e=>e.hp>0&&e.alive!==false)){actor.exhausted=false;if(startExplosion(actor))tagVfx(actor,'special');}
   return true;

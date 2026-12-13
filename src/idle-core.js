@@ -349,7 +349,7 @@
  const isTankHero=h=>h.team==='ป้องกัน'||!!h.guard;
  const isSupportHero=h=>!!(h.support?.healHp||h.support?.reviveHp||h.support?.attackUp||h.support?.physicalAttackUp||h.support?.magicAttackUp||h.support?.speedUp||h.passive?.healOnAttack||/SUPPORT|HEALER|REVIVER/i.test(h.role||''));
  const synergyDefs=[
-  {id:'konosuba_trio',name:'ปาร์ตี้มหาวิบัติ',icon:'🍀',match:h=>['kazuma','aqua','megumin'].includes(h.id),tiers:[{count:3,special:'อควา + คาซึมะ + เมกุมินมีชีวิตครบ: EXPLOSION ซ้ำได้'}]},
+  {id:'konosuba_trio',name:'ปาร์ตี้มหาวิบัติ',icon:'🍀',match:h=>['kazuma','aqua','megumin'].includes(h.id),tiers:[{count:3,special:'เมกุมิน + อควา + คาซึมะมีชีวิตครบ (อาเธอเรียแทนผู้ที่ไม่ได้ลงทีมได้ 1 ตัว): EXPLOSION ซ้ำได้'}]},
   {id:'celestial_beast',name:'สัตว์สวรรค์',icon:'🦊',match:h=>factionOf(h)==='celestial_beast',allAllies:true,showFuture:true,tiers:[{count:2,atk:.35},{count:4,atk:.35,dotRecoveryDown:.40},{count:7,atk:.35,dotRecoveryDown:.40,phoenixRebirth:1}]},
   {id:'uchiha',name:'อุจิวะ',icon:'🔴',match:h=>h.clan==='uchiha',tiers:[{count:2,atk:.20,crit:.15}]},
   {id:'duo',name:'คู่ดาบแห่ง Aincrad',icon:'💞',match:h=>h.id==='asuna'||h.id==='kirito',tiers:[{count:2,speed:.08}]},
@@ -386,6 +386,7 @@
  function teamSynergies(state,roster,side='ally',mode='pve'){
   if(!teamTagsAllowed(side,mode))return [];
   const ids=[...new Set(state.squad)].filter(id=>state.owned[id]&&roster[id]);
+  const wildcard=ids.find(id=>roster[id].tagWildcard===true)||null;
   return synergyDefs.map(def=>{
    const available=Object.keys(roster).filter(id=>{
     if(id==='rin'&&(def.id==='physical'||def.id==='mage')){
@@ -396,11 +397,15 @@
    });
    const tiers=def.showFuture&&available.length?def.tiers:def.tiers.filter(t=>t.count<=available.length);
    const members=ids.filter(id=>available.includes(id));
-   const active=tiers.filter(t=>t.count<=members.length).at(-1)||null;
-   const next=tiers.find(t=>t.count>members.length)||null;
+   // One virtual count per tag, only when it reaches an existing threshold exactly.
+   // Native members remain unchanged: membership-only effects never spread to the wildcard.
+   const assistedBy=wildcard&&tiers.some(t=>t.count===members.length+1)?wildcard:null;
+   const effectiveCount=members.length+(assistedBy?1:0);
+   const active=tiers.filter(t=>t.count<=effectiveCount).at(-1)||null;
+   const next=tiers.find(t=>t.count>effectiveCount)||null;
    const eligible=(def.allAllies?ids:members).filter(id=>!def.rows||def.rows.includes((state.placements?.[id]||defaultCells[state.squad.indexOf(id)])?.row));
    const recipients=active?eligible:[];
-   return {...def,available,members,eligible,recipients,tiers,active,next};
+   return {...def,available,members,eligible,recipients,tiers,active,next,assistedBy,effectiveCount};
   }).filter(tag=>tag.tiers.length);
  }
  function synergyBonus(id,tags){

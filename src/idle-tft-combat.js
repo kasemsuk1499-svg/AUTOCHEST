@@ -140,11 +140,14 @@
   actor.shield=0;actor.shieldSource=null;actor.attackDown=null;actor.vulnerability=null;actor.remaining=.5;
   return true;
  }
- function explosionParty(actor,allies,heroFor){
+ function explosionParty(actor,allies,heroFor,assistedBy=null,defaultRest=2){
   if(actor?.id!=='megumin'||actor.hp<=0||actor.alive===false)return null;
   const kazuma=livingHero(allies,'kazuma',actor.side),aqua=livingHero(allies,'aqua',actor.side);
-  if(!kazuma||!aqua)return null;
-  const rest=heroFor(kazuma)?.passive?.explosionRestSeconds;
+  if(!kazuma||!aqua){
+   // The wildcard replaces exactly one absent party slot, not both or a dead deployed member.
+   if(!assistedBy||!livingHero(allies,assistedBy,actor.side)||(!kazuma&&!aqua)||allies.some(u=>u.side===actor.side&&u.id===(kazuma?'aqua':'kazuma')))return null;
+  }
+  const rest=kazuma?heroFor(kazuma)?.passive?.explosionRestSeconds:defaultRest;
   return rest>0?{rest}:null;
  }
  const blocksExplosion=(attackerHero,targetHero)=>attackerHero?.effect==='explosion'&&targetHero?.passive?.explosionImmune===true;

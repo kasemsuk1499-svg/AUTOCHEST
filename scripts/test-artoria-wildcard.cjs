@@ -1,0 +1,37 @@
+/* Artoria wildcard: effective count is distinct from true clan/class membership. */
+const assert=require('node:assert/strict');
+global.window=global;
+require('../src/characters.js');
+require('../src/characters/heroes/artoria.js');
+require('../src/idle-core.js');
+require('../src/idle-tft-combat.js');
+const C=AUTOCHEST_IDLE_CORE,T=AUTOCHEST_TFT_COMBAT,A=AUTOCHEST_CHARACTERS.HEROES.artoria;
+const H={artoria:A,itachi:{id:'itachi',clan:'uchiha',damageType:'physical'},madara:{id:'madara',clan:'uchiha',damageType:'magic',team:'ป้องกัน'},asuna:{id:'asuna',damageType:'physical'},kirito:{id:'kirito',damageType:'physical'},megumin:{id:'megumin',damageType:'magic'},aqua:{id:'aqua',damageType:'magic',role:'SUPPORT'},kazuma:{id:'kazuma',damageType:'magic',role:'SUPPORT',passive:{explosionRestSeconds:1.5}},qingmei:{id:'qingmei',faction:'celestial_beast',damageType:'magic'},maruko:{id:'maruko',faction:'celestial_beast',damageType:'magic'}};
+const state={owned:Object.fromEntries(Object.keys(H).map(id=>[id,{level:1,stars:1}])),squad:[]};
+const tags=()=>C.teamSynergies(state,H);
+const tag=id=>tags().find(t=>t.id===id);
+state.squad=['artoria','itachi','asuna','qingmei','aqua'];
+for(const id of ['uchiha','duo','celestial_beast','support']){assert.equal(tag(id).assistedBy,'artoria');assert.equal(tag(id).effectiveCount,2);assert.equal(tag(id).active.count,2);}
+assert.equal(tag('physical').effectiveCount,3);
+assert.equal(tag('physical').assistedBy,null);
+assert.deepEqual(tag('uchiha').recipients,['itachi']);
+assert(!tag('support').members.includes('artoria'));
+assert.equal(C.synergyBonus('artoria',tags()).supportHeal,0);
+state.squad=['artoria','itachi'];assert.equal(tag('physical').effectiveCount,3);assert.equal(tag('physical').active.count,3);
+assert.equal(tag('celestial_beast').effectiveCount,0);
+state.squad=['artoria','artoria','itachi'];assert.equal(tag('physical').effectiveCount,3);
+state.squad=['itachi'];assert.equal(tag('uchiha').active,null);
+state.squad=['artoria','megumin','aqua'];assert.equal(tag('konosuba_trio').active.count,3);
+assert.deepEqual(C.teamSynergies(state,H,'enemy','pve'),[]);
+assert.equal(C.enemyHero(A,5,true).tagWildcard,false);
+const actor=id=>({id,side:'ally',hp:100,alive:true});
+const m=actor('megumin'),a=actor('aqua'),k=actor('kazuma'),s=actor('artoria');
+const heroFor=u=>H[u.id];
+assert.deepEqual(T.explosionParty(m,[m,a,s],heroFor,'artoria'),{rest:2});
+assert.deepEqual(T.explosionParty(m,[m,k,s],heroFor,'artoria'),{rest:1.5});
+assert.deepEqual(T.explosionParty(m,[m,a,k,s],heroFor),{rest:1.5});
+assert.equal(T.explosionParty(m,[m,s],heroFor,'artoria'),null);
+assert.equal(T.explosionParty(m,[m,a,{...s,hp:0}],heroFor,'artoria'),null);
+assert.equal(T.explosionParty(m,[m,a,{...k,hp:0},s],heroFor,'artoria'),null);
+assert.equal(T.explosionParty(m,[m,a,s],heroFor),null);
+console.log('Artoria wildcard thresholds, membership isolation, special party and PvE exclusion passed');

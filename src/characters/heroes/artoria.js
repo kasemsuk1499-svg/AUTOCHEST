@@ -8,7 +8,7 @@ window.AUTOCHEST_CHARACTERS.registerHero({
   {star:5,label:'Excalibur 1000% PATK · ดาเมจบอส ×5 · ฟันหมู่ 160% PATK · ลดดาเมจ 35%',patch:{skillPower:10,passive:{bossMultiplier:5,damageReduction:.35},cleave:{power:1.6}}}
  ],
  // Preserve the original encounter tuning rather than buff the enemy along with the player.
- enemyBalance:{
+ enemyBalance:{tagWildcard:false,
  hp:950,dmg:120,cool:.8,critChance:.18,critDamage:1.7,triggerEvery:4,skillPower:5,
  cleave:{radius:190,power:1},passive:{name:'Avalon & Mana Burst',damageReduction:.20,bossMultiplier:2},
  traits:['ฟันหมู่ทุกครั้ง','ดาเมจบอส x2','Excalibur ทะลุสนาม'],starBaseLabel:'',
@@ -57,7 +57,7 @@ window.AUTOCHEST_CHARACTERS.registerHero({
 
  costumes:[{id:'costume_01',name:'เมดผู้พิทักษ์บัลลังก์',rarity:'EPIC',price:100000}],
  id:'artoria',name:'อาเธอเรีย',subtitle:'Fate • King of Knights',team:'นักรบ',role:'BOSS SLAYER / FARMER',
- traits:['ฟันหมู่ทุกครั้ง','ดาเมจบอส x3','Excalibur ทะลุสนาม'],cost:3,playerOnly:true,
+ traits:['ฟันหมู่ทุกครั้ง','ดาเมจบอส x3','Excalibur ทะลุสนาม','เติมแท็กที่ขาด 1'],cost:3,playerOnly:true,tagWildcard:true,
  hp:1100,dmg:155,range:1.12,cool:.72,move:120,critChance:.22,critDamage:1.8,
  skill:'Excalibur — Sword of Promised Victory',effect:'pierce',triggerEvery:3,skillPower:6,
  pierceRadius:110,pierceShield:false,projectileSpeed:1800,
