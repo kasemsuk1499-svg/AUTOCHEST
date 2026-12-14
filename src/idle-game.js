@@ -1525,6 +1525,12 @@ function visualEffect(event,actor,x=actor.x,y=actor.y,scale=1){
  if(backgroundSession)return;
  const spec=VFX?.getSpec(HEROES[actor.id],event,costumeFxFor(actor),actorCostume(actor)?.id||'');if(!spec)return;
  if(event==='susanoo'&&actor.node){renderAttachedSusanoo(actor,spec,scale);return;}
+ // Artoria cleave aims at the primary target, keeping its original impact position.
+ if(actor.id==='artoria'&&event==='cleave'&&spec.mode==='point'){
+  const target={x,y},region=VFX.geometry(spec,arenaSize,target,null,scale);
+  const {angle}=VFX.aimedPointGeometry(spec,arenaSize,actor,target,scale);
+  renderVfxRegion(spec,target,null,scale,{...region,angle});return;
+ }
  if(actor.id==='madara'&&spec.mode==='point'&&(event==='madaraSlash'||event==='madaraFire')){
   const target={x,y};
   renderVfxRegion(spec,target,null,scale,VFX.aimedPointGeometry(spec,arenaSize,actor,target,scale));return;
