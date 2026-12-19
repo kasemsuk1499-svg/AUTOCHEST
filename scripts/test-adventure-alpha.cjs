@@ -2,9 +2,18 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'src/adventure-game.js'),'utf8');
 const ctx=vm.createContext({Math,Map,Set,console,window:{},TFT:{W:760,H:775}});
 const code=source.slice(source.indexOf('const ADV_DIRS='),source.indexOf('function advRoom()'));
-vm.runInContext(code+';globalThis.map=advMap;globalThis.ray=advRay;globalThis.advance=advAdvanceRay;',ctx);
+vm.runInContext(code+';globalThis.map=advMap;globalThis.ray=advRay;globalThis.advance=advAdvanceRay;globalThis.slide=advSlide;globalThis.route=advRoute;globalThis.blocked=advBlocked;globalThis.wallHit=advWallHit;globalThis.free=advFree;',ctx);
 for(let i=0;i<500;i++){const rooms=ctx.map();assert.equal(rooms.size,9);assert.equal([...rooms.values()].filter(r=>r.type==='boss').length,1);const seen=new Set(['0,0']),queue=['0,0'];while(queue.length){const k=queue.shift(),r=rooms.get(k);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=(r.x+dx)+','+(r.y+dy);if(rooms.has(n)&&!seen.has(n)){seen.add(n);queue.push(n);}}}assert.equal(seen.size,rooms.size);}
 ctx.fighters=[{x:50,y:50,alive:true,hp:100}];let shot={x:40,y:50,speed:760,life:2,adventureRay:ctx.ray({x:40,y:50},{x:50,y:50})};assert.equal(ctx.advance(shot,.1).hit,true);
 ctx.fighters=[{x:50,y:65,alive:true,hp:100}];shot={x:40,y:50,speed:760,life:2,adventureRay:ctx.ray({x:40,y:50},{x:50,y:50})};assert.equal(ctx.advance(shot,.1).hit,false);
 assert(source.includes('if(adventureMode)return;'));assert(source.includes('const raw=JSON.parse(localStorage.getItem(CORE.KEY)'));
 console.log('Adventure alpha: 500 connected room maps, one boss each, fixed-flight projectile hit/miss, isolated save gate.');
+
+const props=[{x:40,y:35,w:15,h:30}];
+let actor={x:30,y:50};ctx.slide(actor,35,0,props);assert(actor.x<38);assert(!ctx.blocked(actor.x,actor.y,props));
+actor={x:30,y:50};const target={x:70,y:50};
+assert(ctx.wallHit(actor,target,props)<1);
+let reached=false;for(let i=0;i<150;i++){const q=ctx.route(actor,target,props);assert(q);const dx=q.x-actor.x,dy=q.y-actor.y,d=Math.hypot(dx,dy);if(d<.1)break;ctx.slide(actor,dx/d*Math.min(2,d),dy/d*Math.min(2,d),props);assert(!ctx.blocked(actor.x,actor.y,props));if(Math.hypot(target.x-actor.x,target.y-actor.y)<2){reached=true;break;}}assert(reached,'AI routes around solid wall');
+actor={x:45,y:45};ctx.free(actor,props);assert(!ctx.blocked(actor.x,actor.y,props));
+for(let n=0;n<80;n++){for(const r of ctx.map().values()){assert(r.props.length>0);for(const start of [{x:50,y:8},{x:50,y:92},{x:6,y:50},{x:94,y:50}]){assert(!ctx.blocked(start.x,start.y,r.props));assert(ctx.route(start,{x:50,y:80},r.props));}}}
+assert(source.includes("KeyW:'w'"));console.log('Dungeon geometry: solid collision, no tunnelling, AI detour, safe spawn, open doors, physical WASD.');

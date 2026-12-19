@@ -7,3 +7,9 @@ Open `adventure.html` on the same origin as the main game. This opt-in page has 
 - Walk to a door after clear; room branches contain companions, blessings and rest. XP is spent individually on +Lv. Recruited heroes not owned in the account are temporary 1-star units.
 - Room rewards use existing currency formulas; boss grants provisional 5 universal shards and 1 shard of the starting hero. Claim once when returning or losing. Do not run the main mode in another tab during an adventure because the account uses localStorage.
 - No new weapon, permanent level, or blessing economy. Battle room resets once-per-fight flags; HP persists. Some advanced effects and all 22 heroes still need interactive regression. Map has outer room walls only (no interior obstacles yet). Full balance is intentionally provisional.
+
+## Alpha 2 — navigable rooms
+- Existing 1520×1550 floor artwork, one per floor; original room-specific solid props and four unobstructed door corridors.
+- Physical WASD (including Thai keyboard layouts), arrows, click/Space to fire, E at aligned doors; main-character movement ×1.4 for manual control.
+- Player and AI collision, cached grid detours, safe spawns, ordinary projectile cover; intentional piercing skills retain original rules. No changes to normal-mode sources or persistent economy.
+- `node scripts/test-adventure-alpha.cjs` covers map connectivity, geometry, route detours, spawn recovery and keyboard mapping. Balance and individual special skill interactions still require playtesting.

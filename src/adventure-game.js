@@ -1928,7 +1928,7 @@ function finishDamage(target){
 function advanceTigerForms(){
  for(const u of [...fighters,...enemies]){
   if(!u.tigerUntil||u.tigerUntil>stageClock)continue;
-  TFT.endTigerForm(u);pose(u,false);position(u);setWidth(u.hpbar||u.bar,u.hp/u.maxHp*100+'%');unitFx(u,'คืนร่างมนุษย์','status');
+  TFT.endTigerForm(u);pose(u,false);advFree(u,advProps());position(u);setWidth(u.hpbar||u.bar,u.hp/u.maxHp*100+'%');unitFx(u,'คืนร่างมนุษย์','status');
  }
 }
 function advanceFinalFlames(){
@@ -2133,7 +2133,8 @@ function advanceTftShots(t){
    else if(bullet.node)positionShot(bullet);
    continue;
   }
-  const r=bullet.adventureRay?advAdvanceRay(bullet,t):TFT.advanceShot(bullet,t);
+  const before={x:bullet.x,y:bullet.y},r=bullet.adventureRay?advAdvanceRay(bullet,t):TFT.advanceShot(bullet,t);
+  if(adventureMode&&!bullet.adventureRay&&advWallHit(before,r.hit?bullet.target:bullet,advProps())!==Infinity){r.expired=true;r.hit=false;}
   if(r.expired){
    finished.add(bullet);disposeVisual(bullet.node);
    if(r.hit){
@@ -3337,17 +3338,93 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(blessin
 // Adventure alpha: isolated run progression; the existing combat routines remain authoritative.
 let adventure=null;
 const ADV_DIRS={n:[0,-1],e:[1,0],s:[0,1],w:[-1,0]};
+
+ // Room-local geometry uses normalized arena coordinates. All four door corridors remain open.
+ const ADV_LAYOUTS=[
+  [['pillar',25,35,9,10],['pillar',66,35,9,10],['crate',27,62,10,9],['crate',63,62,10,9]],
+  [['wall',19,43,22,8],['wall',59,43,22,8],['rock',33,66,9,8],['rock',58,26,9,8]],
+  [['pillar',35,28,9,12],['pillar',56,60,9,12],['wall',20,57,12,8],['wall',68,35,12,8]],
+  [['crate',20,27,12,10],['crate',68,63,12,10],['wall',35,46,30,8],['rock',72,27,8,8]]
+ ];
+ function advMakeProps(type){
+  const layouts={start:[['pillar',25,31,9,12],['pillar',66,31,9,12],['crate',23,62,10,9],['crate',67,62,10,9]],boss:[['pillar',22,32,10,13],['pillar',68,32,10,13],['pillar',22,62,10,13],['pillar',68,62,10,13]],recruit:[['crate',23,35,13,10],['crate',64,35,13,10]],blessing:[['altar',22,38,13,12],['altar',65,38,13,12]],rest:[['rock',23,37,12,10],['rock',65,37,12,10]]};
+  return (layouts[type]||ADV_LAYOUTS[Math.floor(Math.random()*ADV_LAYOUTS.length)]).map(([kind,x,y,w,h])=>({kind,x,y,w,h}));
+ }
+ function advProps(){return typeof adventure!=='undefined'&&adventure?advRoom()?.props||[]:[];}
+ function advBlocked(x,y,props,r=2.4){return props.some(p=>x>p.x-r&&x<p.x+p.w+r&&y>p.y-r&&y<p.y+p.h+r);}
+ // Segment vs expanded AABB: avoids tunnelling, including fast projectiles.
+ function advWallHit(a,b,props,r=0){
+  let best=Infinity;
+  for(const p of props){let lo=0,hi=1;
+   for(const [start,end,min,max] of [[a.x,b.x,p.x-r,p.x+p.w+r],[a.y,b.y,p.y-r,p.y+p.h+r]]){
+    const d=end-start;if(Math.abs(d)<1e-9){if(start<min||start>max){lo=2;break;}}
+    else{const u=(min-start)/d,v=(max-start)/d;lo=Math.max(lo,Math.min(u,v));hi=Math.min(hi,Math.max(u,v));}
+   }if(lo<=hi&&lo<=1&&hi>=0)best=Math.min(best,lo);
+  }return best;
+ }
+ function advFree(a,props){
+  if(!advBlocked(a.x,a.y,props))return;
+  let best=null,dist=Infinity;
+  for(let y=8;y<=92;y+=2)for(let x=6;x<=94;x+=2){if(advBlocked(x,y,props))continue;const d=(x-a.x)**2+(y-a.y)**2;if(d<dist){dist=d;best={x,y};}}
+  if(best)Object.assign(a,best);
+ }
+ function advSlide(a,dx,dy,props){
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/1.2)),sx=dx/n,sy=dy/n;
+  for(let i=0;i<n;i++){
+   const x=Math.max(6,Math.min(94,a.x+sx)),y=Math.max(8,Math.min(92,a.y+sy));
+   if(!advBlocked(x,a.y,props))a.x=x;
+   if(!advBlocked(a.x,y,props))a.y=y;
+  }
+ }
+ // Small bounded grid, calculated only when a direct route is blocked.
+ function advRoute(a,b,props){
+  if(advWallHit(a,b,props,2.7)===Infinity)return b;
+  const size=18,points=Array.from({length:size*size},(_,i)=>({x:7+(i%size)*5,y:8+Math.floor(i/size)*4.9}));
+  const free=points.map(p=>!advBlocked(p.x,p.y,props,2.8));
+  const snap=q=>{let k=-1,d=Infinity;for(let i=0;i<points.length;i++){if(!free[i]||advWallHit(q,points[i],props,2.4)!==Infinity)continue;const n=(q.x-points[i].x)**2+(q.y-points[i].y)**2;if(n<d){k=i;d=n;}}return k;};
+  const start=snap(a),end=snap(b);if(start<0||end<0)return null;
+  const prev=new Int16Array(points.length).fill(-1),queue=[start];prev[start]=start;
+  for(let i=0;i<queue.length&&prev[end]<0;i++){const k=queue[i];for(const n of [k%size? k-1:-1,k%size<size-1?k+1:-1,k-size,k+size]){if(n<0||n>=points.length||!free[n]||prev[n]>=0||advWallHit(points[k],points[n],props,2.5)!==Infinity)continue;prev[n]=k;queue.push(n);}}
+  if(prev[end]<0)return null;
+  const path=[end];while(path[path.length-1]!==start)path.push(prev[path[path.length-1]]);
+  // Take the furthest visible point, smoothing the grid path.
+  for(const k of path)if(advWallHit(a,points[k],props,2.5)===Infinity&&Math.hypot(a.x-points[k].x,a.y-points[k].y)>1)return points[k];
+  return points[start];
+ }
+ function advWaypoint(a,target,props){
+  if(advWallHit(a,target,props,2.7)===Infinity){a.advWaypoint=null;return target;}
+  if(!a.advWaypoint||stageClock>(a.advPathAt||0)||Math.hypot(a.x-a.advWaypoint.x,a.y-a.advWaypoint.y)<2){a.advWaypoint=advRoute(a,target,props);a.advPathAt=stageClock+.35;}
+  return a.advWaypoint;
+ }
+ function advPaintRoom(r){
+  const names=['grassland','forest','iron-valley','night-temple','sky-castle',...Array.from({length:17},(_,i)=>'floor-'+String(i+6).padStart(2,'0'))];
+  const bg=names[(adventure.floor-1)%names.length];
+  $('stageViewport').style.setProperty('--adv-background','url("'+new URL('./assets/backgrounds/'+bg+'.png',location.href).href+'")');
+  $('advProps').replaceChildren(...r.props.map(p=>{const n=el('div',{class:'adv-prop '+p.kind});Object.assign(n.style,{left:p.x+'%',top:p.y+'%',width:p.w+'%',height:p.h+'%'});return n;}));
+ }
+ function advCanAttack(a,b,h){return !!b&&(h.globalRange||dashCharged(a,h)||sarahSkillReady(a,b,h)||advWallHit(a,b,advProps())===Infinity);}
+ function advPursue(a,b,h,t){
+  const props=advProps();if(advWallHit(a,b,props,2.7)!==Infinity&&!h.globalRange){
+   const q=advWaypoint(a,b,props);if(q)advMove(a,(q.x-a.x)*TFT.W,(q.y-a.y)*TFT.H,t);
+   return {inRange:advCanAttack(a,b,h)&&TFT.pxDist(a,b)<=TFT.attackRange(h)+3};
+  }
+  const x=a.x,y=a.y,result=pursueFacing(a,b,h,t,a.side),dx=a.x-x,dy=a.y-y;a.x=x;a.y=y;advSlide(a,dx,dy,props);
+  return {...result,inRange:advCanAttack(a,b,h)&&TFT.pxDist(a,b)<=TFT.attackRange(h)+3};
+ }
+
 function advRay(a,b){const dx=(b.x-a.x)*TFT.W/100,dy=(b.y-a.y)*TFT.H/100,d=Math.hypot(dx,dy)||1;return {dx:dx/d,dy:dy/d};}
 function advAdvanceRay(b,t){
  b.life-=t;if(b.life<=0)return {expired:true,hit:false};
  const x=b.x*TFT.W/100,y=b.y*TFT.H/100,dx=b.adventureRay.dx,dy=b.adventureRay.dy,d=b.speed*t;
  const targets=fighters.filter(u=>u.alive&&u.hp>0).map(u=>{const ux=u.x*TFT.W/100-x,uy=u.y*TFT.H/100-y;return {u,along:ux*dx+uy*dy,side:Math.abs(ux*dy-uy*dx)};}).filter(q=>q.along>=-12&&q.along<=d+12&&q.side<=12).sort((a,b)=>a.along-b.along);
- if(targets.length){b.target=targets[0].u;return {expired:true,hit:true};}
+ const wall=advWallHit(b,{x:b.x+dx*d/TFT.W*100,y:b.y+dy*d/TFT.H*100},advProps());
+ if(targets.length&&Math.max(0,targets[0].along)/Math.max(d,1)<wall){b.target=targets[0].u;return {expired:true,hit:true};}
+ if(wall!==Infinity)return {expired:true,hit:false};
  b.x+=(dx*d/TFT.W)*100;b.y+=(dy*d/TFT.H)*100;
  return {expired:b.x<3||b.x>97||b.y<3||b.y>97,hit:false};
 }
 function advMap(){
- const rooms=new Map(),put=(x,y,type)=>rooms.set(x+','+y,{x,y,type,visited:false,cleared:false});
+ const rooms=new Map(),put=(x,y,type)=>rooms.set(x+','+y,{x,y,type,props:advMakeProps(type),visited:false,cleared:false});
  put(0,0,'start');let x=0,y=0;
  for(let i=1;i<=5;i++){const d=Math.random()<.5?1:-1;if(i%2===0)x+=d;else y--;put(x,y,i===5?'boss':'battle');}
  for(const type of ['recruit','blessing','rest']){
@@ -3375,7 +3452,7 @@ function advAdd(id,x,y){
  adventure.party.owned[id]=advOwned(id);adventure.party.squad.push(id);
  adventure.party.placements[id]={col:Math.min(5,fighters.length),row:CORE.isTankHero?.(HEROES[id])||HEROES[id].team==='ป้องกัน'?4:5};
  const a={id,side:'ally',x,y,facing:1,alive:true,shield:0,attacks:0,remaining:0,attackUntil:0,cloakUntil:0,walking:false,progress:adventure.party.owned[id]};
- fighters.push(a);for(const u of fighters)advStats(u,u===a);
+ advFree(a,advProps());fighters.push(a);for(const u of fighters)advStats(u,u===a);
  a.attacks=CORE.openingSkillStacks(combatHero(a));mountCombatActor(a);return a;
 }
 function advLevel(id){
@@ -3400,9 +3477,9 @@ function advDoors(){
 function advEnter(k,from){
  const r=adventure.rooms.get(k);if(!r)return;
  clearTftShots();clearVisualChildren($('fxLayer'));for(const e of enemies)unmountCombatActor(e);
- enemies=[];fallenEnemies=[];combat=null;adventure.room=k;r.visited=true;adventure.phase='walk';adventure.fire=false;
+ enemies=[];fallenEnemies=[];combat=null;adventure.room=k;r.visited=true;adventure.phase='walk';adventure.fire=false;advPaintRoom(r);
  const coord={n:[50,13],s:[50,87],e:[88,50],w:[12,50]}[from]||[50,70];
- for(let i=0;i<fighters.length;i++){const a=fighters[i];a.x=Math.max(7,Math.min(93,coord[0]+(i?((i%3)-1)*5:0)));a.y=Math.max(9,Math.min(91,coord[1]+(i?5:0)));a.lockedTarget=null;a.assassinAcquired=false;a.focusTarget=null;a.focusHits=0;a.dots=(a.dots||[]).filter(d=>d.source?.side==='ally');a.totsukaCast=null;a.madaraCast=null;a.castUntil=0;a.walking=false;position(a);}
+ for(let i=0;i<fighters.length;i++){const a=fighters[i];a.x=Math.max(7,Math.min(93,coord[0]+(i?((i%3)-1)*5:0)));a.y=Math.max(9,Math.min(91,coord[1]+(i?5:0)));a.lockedTarget=null;a.assassinAcquired=false;a.focusTarget=null;a.focusHits=0;a.dots=(a.dots||[]).filter(d=>d.source?.side==='ally');a.totsukaCast=null;a.madaraCast=null;a.castUntil=0;a.walking=false;a.advWaypoint=null;advFree(a,r.props);position(a);}
  if(!r.cleared&&(r.type==='battle'||r.type==='boss')){
   adventure.phase='fight';
   allyRevives.clear();for(const a of fighters){a.exhausted=false;a.explosionCount=0;a.explosionReadyAt=0;a.reviveUsed=false;a.reviveCount=0;a.blessingSaved=false;a.supportRevives=0;a.revivedByAlly=false;a.openingCloakUsed=false;a.meteorUsed=false;a.warStacks=0;a.blessingKills=0;a.tigerUsed=false;if(a.alive&&a.hp>0)a.attacks=Math.max(a.attacks||0,CORE.openingSkillStacks(combatHero(a)));}
@@ -3415,7 +3492,7 @@ function advEnter(k,from){
    const id=ids[i],boss=r.type==='boss',h=CORE.enemyHero(HEROES[id],Math.min(5,1+Math.floor(adventure.floor/2)),boss),st=CORE.stats(h,{level:difficulty,stars:1});
    const hp=Math.round(st.hp*(boss?2.8:.44)*(1+Math.max(0,fighters.length-1)*.22)),atk=Math.round(st.atk*(boss?.75:.28));
    const e={id,side:'enemy',facing:-1,boss,stars:Math.min(5,1+Math.floor(adventure.floor/2)),level:difficulty,hp,maxHp:hp,atk,remaining:.7+i*.18,delay:Math.max(.4,h.cool*1.15),move:h.move,crit:h.critChance||.05,critDamage:h.critDamage||1.5,damageType:CORE.damageType(h),shield:0,attacks:CORE.openingSkillStacks(h),cloakUntil:0,attackUntil:0,ambush:false,walking:false,alive:true,x:30+i*40/Math.max(1,n-1),y:from==='n'?76:25};
-   enemies.push(e);mountCombatActor(e);systemEffect(boss?'bossArrival':'spawn',e);
+   advFree(e,r.props);enemies.push(e);mountCombatActor(e);systemEffect(boss?'bossArrival':'spawn',e);
   }
   combat=enemies[0];applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
  }else if(!r.cleared&&r.type==='recruit'){
@@ -3442,9 +3519,9 @@ function advDefeat(e){
  fallenEnemies.push(e);enemies=enemies.filter(a=>a!==e);retireEnemyVisual(e);combat=enemies[0]||null;
  if(!combat){advRoom().cleared=true;adventure.phase='walk';adventure.dirty=true;advDoors();if(advRoom().type==='boss')$('advNext').hidden=false;}
 }
-function advMove(a,dx,dy,dt){const h=combatHero(a),mag=Math.hypot(dx,dy);if(!mag)return;a.x=Math.max(6,Math.min(94,a.x+dx/mag*h.move*TFT.movementMultiplier(a,h)*dt/TFT.W*100));a.y=Math.max(8,Math.min(92,a.y+dy/mag*h.move*TFT.movementMultiplier(a,h)*dt/TFT.H*100));a.walking=true;faceDirection(a,dx);}
-function advExitDoor(dir){if(!adventure||adventure.phase!=='walk'||!fighters[0]?.alive)return;const q=advNeighbors().find(n=>n.dir===dir);if(!q)return;const a=fighters[0],near=dir==='n'?a.y<18:dir==='s'?a.y>82:dir==='e'?a.x>82:a.x<18;if(!near)return;advEnter(q.k,{n:'s',s:'n',w:'e',e:'w'}[dir]);}
-function advAim(a){const h=combatHero(a),targets=enemies.filter(e=>e.hp>0&&e.alive!==false&&e.cloakUntil<=stageClock);
+function advMove(a,dx,dy,dt){const h=combatHero(a),mag=Math.hypot(dx,dy);if(!mag)return;const x=a.x,y=a.y,speed=h.move*TFT.movementMultiplier(a,h)*dt*(a===fighters[0]?1.4:1);advSlide(a,dx/mag*speed/TFT.W*100,dy/mag*speed/TFT.H*100,advProps());a.walking=Math.hypot(a.x-x,a.y-y)>.001;if(a.walking)faceDirection(a,a.x-x);}
+function advExitDoor(dir){if(!adventure||adventure.phase!=='walk'||!fighters[0]?.alive)return;const q=advNeighbors().find(n=>n.dir===dir);if(!q)return;const a=fighters[0],near=dir==='n'?a.y<18&&Math.abs(a.x-50)<9:dir==='s'?a.y>82&&Math.abs(a.x-50)<9:dir==='e'?a.x>82&&Math.abs(a.y-50)<9:a.x<18&&Math.abs(a.y-50)<9;if(!near)return;advEnter(q.k,{n:'s',s:'n',w:'e',e:'w'}[dir]);}
+function advAim(a){const h=combatHero(a),targets=enemies.filter(e=>e.hp>0&&e.alive!==false&&e.cloakUntil<=stageClock&&advCanAttack(a,e,h));
  if(h.passive?.lockTarget||h.passive?.approachDash)return pickEnemy(a);
  if(!adventure.aim||adventure.autoAim)return TFT.selectCombatTarget(a,targets,stageClock,h);
  return targets.filter(e=>TFT.pxDist(a,e)<=TFT.attackRange(h)+3).sort((u,v)=>TFT.pxDist(u,adventure.aim)-TFT.pxDist(v,adventure.aim))[0]||null;
@@ -3464,11 +3541,11 @@ function advTick(dt){
   if(u===a){
    const keys=adventure.keys,dx=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),dy=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));
    if(!u.castUntil)advMove(u,dx,dy,t);
-   if(fight&&(adventure.fire||adventure.autoAim)&&u.remaining<=0&&!u.exhausted){const target=advAim(u);if(target&&(TFT.pxDist(u,target)<=TFT.attackRange(h)+3||dashCharged(u,h)||sarahSkillReady(u,target,h))&&(u.cloakUntil<=stageClock||h.passive?.shootWhileCloaked)){tftAttack(u,target);u.remaining=Math.max(.06,TFT.attackInterval(u,TFT.meiAttackBase(u,combatHero(u),u.cool),stageClock)/bearSpeed(u));}}
+   if(fight&&(adventure.fire||adventure.autoAim)&&u.remaining<=0&&!u.exhausted){const target=advAim(u);if(target&&advCanAttack(u,target,h)&&(TFT.pxDist(u,target)<=TFT.attackRange(h)+3||dashCharged(u,h)||sarahSkillReady(u,target,h))&&(u.cloakUntil<=stageClock||h.passive?.shootWhileCloaked)){tftAttack(u,target);u.remaining=Math.max(.06,TFT.attackInterval(u,TFT.meiAttackBase(u,combatHero(u),u.cool),stageClock)/bearSpeed(u));}}
   }else if(fight&&combat){
-   const target=u.side==='ally'?pickEnemy(u):targetHero(u);if(target){const ready=sarahSkillReady(u,target,h),close=ready||pursueFacing(u,target,h,t,u.side).inRange;
+   const target=u.side==='ally'?pickEnemy(u):targetHero(u);if(target){const ready=sarahSkillReady(u,target,h),close=ready||advPursue(u,target,h,t).inRange;
    if((close||dashCharged(u,h))&&u.remaining<=0&&(u.cloakUntil<=stageClock||h.passive?.shootWhileCloaked)){tftAttack(u,target);u.remaining=Math.max(.06,TFT.attackInterval(u,TFT.meiAttackBase(u,combatHero(u),u.side==='ally'?u.cool:u.delay),stageClock)/bearSpeed(u));}}
-  }else if(u.side==='ally'&&TFT.pxDist(u,a)>65)advMove(u,(a.x-u.x)*TFT.W,(a.y-u.y)*TFT.H,t);
+  }else if(u.side==='ally'&&TFT.pxDist(u,a)>65){const q=advWaypoint(u,a,advProps());if(q)advMove(u,(q.x-u.x)*TFT.W,(q.y-u.y)*TFT.H,t);}
   position(u);setWidth(u.hpbar||u.bar,Math.max(0,u.hp/u.maxHp*100)+'%');
  }
  if(fight){advanceTftShots(t);advanceFireTrails();}
@@ -3499,7 +3576,7 @@ function advBank(){
 function advInit(){
  document.body.classList.add('adventure-page');const root=el('main',{id:'adventureShell'});
  root.innerHTML='<header class="adv-header"><div><small>WORLD NEXUS / PLAYABLE ALPHA</small><h1>Dungeon Adventure</h1></div><a href="./index.html">กลับเกมหลัก</a></header><section id="advPicker"><h2>เลือกฮีโร่เริ่มต้น</h2><p>Lv.1 · ใช้ดาวเดิม · เริ่มโดยไม่มีพร</p><div id="advRoster"></div></section><section id="advPlay" hidden><div class="adv-hud"><div><b id="advTitle"></b><small id="advStatus"></small><small id="advVitals"></small></div><div id="advMap"></div></div><div class="adv-layout"><div id="advArenaWrap"></div><aside><div class="adv-controls"><button id="advAuto">โจมตีอัตโนมัติ: เปิด</button><button id="advLeave">จบและรับรางวัล</button><button id="advNext" hidden>ลงชั้นถัดไป</button></div><h3>ทีมของเรา</h3><div id="advTeam"></div><small id="advTags"></small><p>WASD / ลูกศร · เมาส์เล็ง คลิกค้างเมื่อปิด Auto · E เข้าประตูใกล้ตัว · กด + Lv เพื่อใช้ XP</p><div id="advTouch"><button data-key="w">↑</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button><button data-key="fire">⚔</button></div></aside></div></section><section id="advChoice" class="adv-modal" hidden></section><section id="advEnd" class="adv-modal" hidden><h2 id="advEndTitle"></h2><p id="advEndLoot"></p><button id="advBank">บันทึกรางวัลเข้าบัญชี</button><a href="./index.html">กลับเมือง</a><a href="?adventure=1">เริ่มใหม่</a></section>';
- document.body.append(root);const arena=$('stageViewport');$('advArenaWrap').append(arena);const doors=el('div',{id:'advDoors'});arena.append(doors);
+ document.body.append(root);const arena=$('stageViewport');$('advArenaWrap').append(arena);const doors=el('div',{id:'advDoors'}),props=el('div',{id:'advProps','aria-hidden':'true'});arena.prepend(props);arena.append(doors);
  $('advRoster').innerHTML=IDS.filter(id=>state.owned[id]).map(id=>'<button data-start="'+id+'"><img src="'+HEROES[id].images.art+'" alt=""><b>'+escapeText(HEROES[id].name)+'</b><small>'+HEROES[id].rarity+' · '+progressStars(state.owned[id])+'</small></button>').join('');
  $('advRoster').onclick=e=>{const b=e.target.closest('[data-start]');if(b)advStart(b.dataset.start);};
  $('advTeam').onclick=e=>{const b=e.target.closest('[data-level]');if(b)advLevel(b.dataset.level);};
@@ -3510,8 +3587,9 @@ function advInit(){
  function aim(e){const r=arena.getBoundingClientRect();if(adventure)adventure.aim={x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100};}
  arena.addEventListener('pointermove',aim);arena.addEventListener('pointerdown',e=>{if(!adventure||e.target.closest('[data-door]'))return;aim(e);adventure.fire=true;});
  window.addEventListener('pointerup',()=>{if(adventure)adventure.fire=false;});
- window.addEventListener('keydown',e=>{if(!adventure)return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e',' '].includes(k)){e.preventDefault();adventure.keys.add(k);if(k===' ')adventure.fire=true;if(k==='e')for(const {dir} of advNeighbors())advExitDoor(dir);}});
- window.addEventListener('keyup',e=>{if(adventure){adventure.keys.delete(e.key.toLowerCase());if(e.key===' ')adventure.fire=false;}});
+ const advKey=e=>({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',Space:' '}[e.code]||e.key.toLowerCase());
+ window.addEventListener('keydown',e=>{if(!adventure)return;const k=advKey(e);if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e',' '].includes(k)){e.preventDefault();adventure.keys.add(k);if(k===' ')adventure.fire=true;if(k==='e'&&!e.repeat)for(const {dir} of advNeighbors())advExitDoor(dir);}});
+ window.addEventListener('keyup',e=>{if(adventure){adventure.keys.delete(advKey(e));if(advKey(e)===' ')adventure.fire=false;}});
  const release=()=>{if(adventure){adventure.keys.clear();adventure.fire=false;}};window.addEventListener('blur',release);document.addEventListener('visibilitychange',release);
  $('advTouch').querySelectorAll('button').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(adventure){if(k==='fire')adventure.fire=true;else adventure.keys.add(k);}};b.onpointerup=b.onpointercancel=()=>{if(adventure){if(k==='fire')adventure.fire=false;else adventure.keys.delete(k);}};});
 }
