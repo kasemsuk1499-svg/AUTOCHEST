@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#101729">
+<meta name="description" content="AUTOCHEST: World Nexus — เกม Fantasy Idle RPG จัดทีมฮีโร่ ต่อสู้และฟาร์มอัตโนมัติ">
+<title>AUTOCHEST: Dungeon Adventure Alpha</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="./assets/favicon.svg?v=2">
+<link rel="stylesheet" href="./src/idle-style.css?v=0.20.150">
+<link rel="stylesheet" href="./src/adventure-style.css?v=alpha1">
+<script>
+window.__AUTOCHEST_IDLE_READY__=false;
+window.__idleBootMessage='';
+window.addEventListener('error',function(e){
+ const target=e.target;
+ // Missing optional images must not be reported as a failed game boot.
+ if(target?.tagName==='IMG'){console.warn('Image failed to load:',target.getAttribute('src'));return;}
+ const resource=target?.tagName==='SCRIPT'?target.getAttribute('src'):target?.tagName==='LINK'?target.getAttribute('href'):'';
+ const message=e?.message||(resource?'โหลดไฟล์ไม่สำเร็จ: '+resource:'โหลดไฟล์ของเกมไม่สำเร็จ');
+ window.__idleBootMessage=message;
+ const banner=document.getElementById('startupError');
+ if(banner){banner.hidden=false;document.getElementById('startupErrorText').textContent=message;}
+},true);
+window.addEventListener('load',function(){
+ if(window.__AUTOCHEST_IDLE_READY__)return;
+ const banner=document.getElementById('startupError');
+ if(banner){banner.hidden=false;document.getElementById('startupErrorText').textContent=window.__idleBootMessage||'ไฟล์เกมยังโหลดไม่ครบ กรุณารีเฟรช';}
+});
+function idleHardReload(){const u=new URL(location.href);u.searchParams.set('reload',Date.now().toString());location.replace(u.href);}
+</script>
+</head>
+<body class="ui-rework">
+<div class="app-shell">
+ <header class="app-header">
+  <div class="logo-box">✦</div>
+  <div class="brand"><small>WORLD NEXUS • AUTO BATTLE</small><h1>AUTO<span>CHEST</span> <em>IDLE</em></h1></div>
+  <div class="header-badge"><span class="online-dot"></span><b>v0.20.107</b></div>
+ </header>
+ <div id="startupError" class="startup-error" role="alert" hidden><b>⚠️ เกมโหลดไม่สำเร็จ</b><span id="startupErrorText"></span><button type="button" onclick="idleHardReload()">🔄 โหลดเวอร์ชันใหม่</button></div>
+ <div class="resource-ribbon">
+   <div class="resource-box"><span>🪙 GOLD</span><strong id="goldValue">0</strong></div>
+   <div class="resource-box"><span>🔹 HERO EXP</span><strong id="expValue">0</strong></div>
+   <div class="resource-box"><span>💎 RUBIES</span><strong id="rubyValue">0</strong></div>
+   <div class="resource-box"><span>🎟️ TICKETS</span><strong id="ticketValue">0</strong></div>
+   <div class="resource-box power"><span>⚡ TEAM POWER</span><strong id="teamPower">0</strong></div>
+ </div>
+  <nav class="game-nav hub-nav" aria-label="เมนูหลัก">
+<button type="button" id="collectionShortcut" aria-controls="collectionDisclosure" aria-expanded="false"><span>♟</span> ฮีโร่</button>
+<button type="button" data-open-panel="upgrade"><span>⬆</span> อัปเกรด <b id="upgradeShortcutReady"></b></button>
+<button type="button" data-open-panel="summon"><span>✦</span> อัญเชิญ</button>
+<button type="button" data-open-panel="farm"><span>◈</span> ฟาร์ม</button>
+<button type="button" data-open-panel="dungeon"><span>⚔</span> ดันเจี้ยน</button>
+<button type="button" onclick="location.href='?adventure=1'"><span>✦</span> Adventure</button>
+<button type="button" data-open-panel="guide"><span>☰</span> อื่น ๆ</button>
+</nav>
+<main class="main-layout">
+   <section class="stage-card">
+     <div class="stage-header">
+       <div><h2 id="stageName">ทุ่งหญ้าแห่งประกายแสง</h2><div class="stage-sub"><span id="floorProgress">FLOOR 1 / 10</span> · STAGE <b id="stageNumber">1 / 50</b> <span id="fightLabel" class="battle-label">AUTO FARM</span></div><div id="floorBossName" style="font-size:12px;color:#ffdea5;margin-top:5px">👑 บอสประจำชั้น: อาสึนะ · ★</div></div>
+       <div class="stage-badge"><small>BEST</small><b id="bestStage">01</b></div>
+     </div>
+     <div class="difficulty-switch" aria-label="เลือกโหมดต่อสู้"><button type="button" id="normalModeBtn" class="control-btn selected">NORMAL · 1</button><button type="button" id="nightmareModeBtn" class="control-btn" disabled>🔒 NIGHTMARE · ผ่าน Normal 5</button></div>
+     
+
+     <button type="button" class="farm-mode-chip" data-open-panel="farm" aria-label="ตั้งค่าโหมดฟาร์ม"><span id="farmQuickSummary">ดันด่าน</span><span>⚙</span></button>
+<div class="monster-track"><span>กำจัดฮีโร่ศัตรู <strong id="killCounter">0 / 6</strong></span><div class="track"><i id="killFill"></i></div></div>
+     <div id="stageViewport" class="stage-viewport" aria-label="สนาม AUTOCHEST แบบตาราง 6 คอลัมน์ 7 แถว">
+       <div class="board-grid" id="boardGrid" role="group" aria-label="กระดานจัดทัพ 6 คอลัมน์ 7 แถว"></div>
+       <div id="heroLayer" class="battle-layer"></div><div id="monsterLayer" class="battle-layer"></div><div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+       <div class="board-region board-enemy-label">ENEMY FIELD · 3 แถวบน</div>
+       <div class="board-region board-ally-label">ALLY FIELD · 3 แถวล่าง</div>
+       <div id="bossTimer" class="boss-timer" hidden>👑 BOSS <b id="bossCountdown">30</b>s</div>
+       <div class="arena-caption"><span>สนามต่อสู้</span><span id="battleMessage">ตั้งรับศัตรู...</span></div>
+     </div>
+     <div class="battle-actions">
+       <button id="challengeBtn" class="primary-btn">👑 ท้าทายบอส</button>
+       <button id="autoBossBtn" class="control-btn selected">🔄 AUTO BOSS ON</button>
+       <button type="button" id="autoQuickBtn" class="quick-auto">⚔️ AUTO ON</button>
+     </div>
+     <button type="button" id="formationQuickBtn" hidden>จัดทัพ</button>
+       <div class="stage-foot"><span id="farmGainLabel">รางวัลต่อศัตรู</span><span id="farmGain">+ Gold · + Hero EXP</span></div>
+     <details class="log-disclosure"><summary>ประวัติการต่อสู้</summary><div class="combat-log" id="battleLog" aria-live="off"></div></details>
+   </section>
+   <aside class="sidebar">
+     
+     <section class="side-card team-card">
+       <div class="card-heading"><div><h3>จัดทีมผจญภัย</h3></div><div class="count-pill" id="teamCount">3 / 4</div></div>
+       <div class="formation-toolbar">
+         <button type="button" id="formationBtn" class="formation-action" aria-pressed="false">♟️ จัดทัพ (พักการต่อสู้)</button>
+         <button type="button" id="autoBattleBtn" class="auto-battle-action" aria-pressed="true">⚔️ AUTO ON</button>
+       </div>
+       <div id="formationStatus" class="formation-status" role="status">⚔️ ระบบ Auto กำลังต่อสู้ · ลากจัดทีมได้เลย</div>
+       <div id="teamDamageMix" aria-label="ประเภทพลังโจมตีในทีม"></div><div id="teamSlots" class="team-slots"></div><details class="team-synergy-panel"><summary>✦ TEAM SYNERGY <span id="synergyCount">0 แท็กทำงาน</span></summary><div id="teamSynergies"></div></details><div id="benchDrop" aria-label="พื้นที่ถอนฮีโร่ออกจากทีม">↩ ลากฮีโร่มาที่นี่เพื่อเก็บเป็นตัวสำรอง</div>
+       <details class="team-help"><summary>วิธีจัดทีม</summary><div class="swap-help" id="swapHelp">ลากฮีโร่จากคลังหรือทีมลงสนาม · ลากทับตัวเดิมเพื่อสลับ</div></details>
+       
+       <button id="autoTeamBtn" class="soft-btn auto-lineup">จัดทีมอัตโนมัติ</button>
+     </section>
+     
+     <section class="side-card heroes-card"><details id="collectionDisclosure"><summary class="card-heading collection-summary"><h3>คลังฮีโร่</h3><span id="ownedCount" class="count-pill">3 / 7</span></summary><div class="collection-content">
+       <div class="collection-hint">แตะเพื่อลงทีม · ลากเพื่อสลับ · ⓘ ดูสกิล</div>
+       <button type="button" id="heroFavoritesToggle" class="hero-favorites-toggle" aria-pressed="false">★ ตัวโปรด (0)</button><div id="heroList" class="hero-list"></div><nav id="heroPageNav" class="hero-page-nav" aria-label="หน้าคลังฮีโร่" hidden><button type="button" id="heroPrevPage">‹ ก่อนหน้า</button><span id="heroPageLabel">1 / 1</span><button type="button" id="heroNextPage">ถัดไป ›</button></nav></div></details>
+     </section>
+     
+     
+   </aside>
+ </main>
+ <footer>AUTOCHEST · WORLD NEXUS · FAN GAME</footer>
+</div>
+<div class="modal management-modal" id="panel-farm" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog hub-dialog" role="dialog" aria-modal="true" aria-label="◈ ตั้งค่าการฟาร์ม"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card"><div class="card-heading"><h3>◈ ตั้งค่าการฟาร์ม</h3></div><details class="resource-dungeons farm-settings" id="farmSettings" open><summary><span>♟ AUTO FARM</span><small>เลือกด่าน / วัดผล</small></summary>
+<div class="farm-controls"><label>โหมด<select id="farmMode"><option value="push">ดันด่าน</option><option value="manual">ล็อกด่านฟาร์ม</option><option value="smart">Smart Farm</option></select></label><label>ด่านฟาร์ม<select id="farmStage"></select></label><label>เป้าหมาย<select id="farmGoal"><option value="gold">Gold</option><option value="exp">EXP</option><option value="rubies">Ruby</option><option value="tickets">ตั๋วสุ่ม</option></select></label></div>
+<div id="farmStatus" class="dungeon-reward"></div><div id="farmRates" class="dungeon-help"></div><p class="dungeon-help">เลือกด่านที่ผ่านแล้ว · Smart ทดลองหลายด่านจากการต่อสู้จริง · สถิติเริ่มใหม่เมื่อเปลี่ยนทีม/เลเวล/ดาว/ตำแหน่ง</p></details><button type="button" class="control-btn hub-return" data-close-panel>กลับสนาม</button></section></div></div><div class="modal management-modal" id="panel-dungeon" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog hub-dialog" role="dialog" aria-modal="true" aria-label="⚔ ดันเจี้ยนทรัพยากร"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card"><div class="card-heading"><h3>⚔ ดันเจี้ยนทรัพยากร</h3></div><details class="resource-dungeons" id="resourceDungeons" open><summary><span>✦ ดันเจี้ยนทรัพยากร</span><small id="dungeonRemaining">💎 1,000 / รอบ</small></summary><div class="dungeon-controls"><label>ประเภท<select id="dungeonType"><option value="gold">🪙 ทอง</option><option value="exp">📘 EXP</option></select></label><label>ระดับความยาก<select id="dungeonTier"></select></label><button id="enterDungeonBtn" type="button" class="control-btn">⚔ เข้าดันเจี้ยน</button></div><div id="dungeonReward" class="dungeon-reward"></div><label class="dungeon-repeat"><input id="dungeonRepeat" type="checkbox" checked> ฟาร์มซ้ำอัตโนมัติ</label><p class="dungeon-help">ค่าเข้า 1,000 รูบี้ทุกครั้ง · ไม่คืนเมื่อแพ้หรือออก · ฟาร์มซ้ำจนรูบี้ไม่พอหรือแพ้ · ไม่จำกัดรอบ</p></details><button type="button" class="control-btn hub-return" data-close-panel>กลับสนาม</button></section></div></div>
+<div class="modal management-modal" id="panel-upgrade" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog" role="dialog" aria-modal="true" aria-label="เสริมแกร่งฮีโร่"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section id="heroEnhance" class="side-card upgrade-card" aria-label="เสริมแกร่งฮีโร่">
+       <div class="card-heading"><div><small>HERO DEVELOPMENT</small><h3>⬆ เสริมแกร่งฮีโร่</h3></div><span id="upgradeReadyCount" class="count-pill">พร้อมอัป 0 ตัว</span></div>
+       <div class="upgrade-guide">① เลือกฮีโร่จากทีม/คลัง → ② กดเพิ่มเลเวลหรือดาว → ③ ค่าสถานะเพิ่มทันที</div>
+       <div id="heroDetails" class="hero-details upgrade-details"><div class="no-selection">เลือกฮีโร่จากทีมด้านบนเพื่อเสริมแกร่ง</div></div>
+     </section></div></div>
+<div class="modal management-modal" id="panel-summon" hidden><div class="modal-overlay" data-close-panel></div>
+<div class="management-dialog summon-dialog" role="dialog" aria-modal="true" aria-label="อัญเชิญฮีโร่"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button>
+<section class="summon-page">
+ <header class="summon-header"><small>AUTOCHEST · HERO SUMMON</small><h2>ประตูอัญเชิญ</h2><div class="summon-wallet"><span>🎟 <b id="summonTickets">0</b></span><span>💎 <b id="summonRubies">0</b></span></div></header>
+ <div id="summonBanner">
+  <div class="summon-banner-art">
+   <img src="./assets/heroes/kirito/art.png" alt="" class="summon-art-left">
+   <img src="./assets/heroes/asuna/art.png" alt="" class="summon-art-right">
+   <div class="summon-banner-copy"><small>PERMANENT BANNER</small><h3>CHRONICLE<br>HEROES</h3><p>อัญเชิญเหล่านักผจญภัย</p></div>
+  </div>
+  <div class="summon-meta"><span>ฮีโร่ทั้งหมด <b id="summonPoolCount">10</b> คน</span><span>🧩 เศษรวม <b id="universalShardValue">0</b></span></div>
+  <details id="exchangeDetails" class="summon-rate-details exchange-details"><summary>🧩 ร้านแลกเศษรวม · เลือกตัวละครได้</summary><p>เศษรวม <b id="exchangeShardValue">0</b> ชิ้น · เศษตัวซ้ำที่เกินจำนวนสำหรับ 5 ดาวเปลี่ยนเป็นเศษรวมอัตโนมัติ แม้ยังไม่อัปดาว · R +1 / SR +2 / SSR +5 / UR +20</p><div id="exchangeList"></div></details>
+  <div id="summonPool" class="summon-pool"></div><nav id="summonPageNav" class="hero-page-nav" aria-label="หน้ารายชื่อกาชา" hidden><button type="button" id="summonPrevPage">‹ ก่อนหน้า</button><span id="summonPageLabel">1 / 1</span><button type="button" id="summonNextPage">ถัดไป ›</button></nav>
+  <details class="summon-rate-details"><summary>รายละเอียดอัตราอัญเชิญ</summary><div id="summonTierRates"></div><p>อัตรารวมทุกเทียร์ · รายละเอียดรายตัวตามหน้าที่กำลังแสดง</p><div id="summonRates"></div><p>ใช้อัตราเดิมทุกครั้ง ไม่มีการันตีหรือเพิ่มเรตตามจำนวนครั้ง</p></details>
+  <div class="summon-actions">
+   <button id="summonOneBtn" class="summon-btn"><strong>อัญเชิญ ×1</strong><small id="summonOneCost"></small></button>
+   <button id="summonTenBtn" class="summon-btn ten"><strong>อัญเชิญ ×10</strong><small id="summonTenCost"></small></button>
+   <button id="summonHundredBtn" class="summon-btn ten"><strong>อัญเชิญ ×100</strong><small id="summonHundredCost"></small></button>
+  </div>
+  <button type="button" id="summonLastBtn" class="summon-text-button" hidden>ดูผลอัญเชิญครั้งล่าสุด</button>
+ </div>
+ <div id="summonReveal" class="summon-reveal" hidden><div class="summon-portal"><div></div><span>✦</span></div><strong id="summonRevealTitle">กำลังอัญเชิญ...</strong><button id="summonSkipBtn" type="button" class="summon-text-button">ข้ามอนิเมชั่น ›</button></div>
+ <div id="summonOutcome" hidden><div class="summon-result-heading"><small>SUMMON COMPLETE</small><h3>ผลการอัญเชิญ</h3><p id="summonSummary"></p></div>
+  <div id="summonResults" class="summon-results" aria-live="polite"></div><div id="summonReceipt" class="summon-receipt"></div><button type="button" id="summonBackBtn" class="summon-back">กลับหน้าตู้อัญเชิญ</button>
+ </div>
+</section></div></div>
+<div class="modal management-modal" id="panel-guide" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog" role="dialog" aria-modal="true" aria-label="ภารกิจ"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card guide-card">
+       <div class="card-heading"><div><small>GUIDE QUEST</small><h3>เป้าหมายต่อไป</h3></div></div>
+       <button type="button" id="offlineBtn" class="control-btn hub-return">▣ รับรางวัลออฟไลน์</button><div id="guideQuest" class="guide-quest"></div>
+       <div style="margin-top:18px;border-top:1px solid #45627d;padding-top:12px"><div class="card-heading"><div><small>LOCAL ACCOUNT</small><h3>จัดการไอดี</h3></div></div><p style="font-size:12px;color:#b9d0e4">เริ่มเล่นใหม่ทั้งหมด รับตั๋วสุ่ม 100 ใบ เซฟเดิมในเบราว์เซอร์นี้จะถูกลบเมื่อยืนยัน</p><button id="resetAccountBtn" type="button" class="control-btn" style="width:100%;border-color:#c16d79;color:#ffd0d5;background:#542936">↻ รีไอดี / เริ่มใหม่</button></div>
+     </section></div></div>
+<div id="rewardModal" class="modal" hidden>
+ <div class="modal-overlay"></div>
+ <section class="reward-dialog" role="dialog" aria-modal="true" aria-labelledby="rewardTitle">
+  <div class="reward-icon">📦</div><small>WELCOME BACK</small>
+  <h2 id="rewardTitle">รางวัลออฟไลน์</h2>
+  <p id="offlineTime">รับรางวัลตามเวลาที่หายไป สูงสุด 8 ชั่วโมง</p>
+  <div id="offlineResources" class="reward-items"></div>
+  <button id="claimOfflineBtn" class="primary-btn">✨ รับรางวัล</button>
+  <button id="closeOfflineBtn" class="text-btn">ปิด</button>
+ </section>
+</div>
+<div id="skillModal" class="modal skill-modal" hidden>
+   <div class="modal-overlay"></div>
+   <section class="skill-dialog" role="dialog" aria-modal="true" aria-labelledby="skillModalTitle">
+    <div class="skill-dialog-heading"><div><small>HERO INSPECTOR · IDLE SKILLS</small><h2 id="skillModalTitle">ข้อมูลฮีโร่และสกิล</h2></div>
+    <button id="closeSkillBtn" type="button" aria-label="ปิดรายละเอียดฮีโร่">✕</button></div>
+    <div id="skillModalContent"></div>
+   </section>
+  </div>
+<div id="trialModal" class="modal trial-modal" hidden>
+ <div class="modal-overlay" id="trialOverlay"></div>
+ <section class="trial-dialog" role="dialog" aria-modal="true" aria-labelledby="trialTitle">
+  <header class="trial-header"><div><small>HERO TRIAL · TRAINING ROOM</small><h2 id="trialTitle">สนามทดลองฮีโร่</h2></div><button type="button" id="trialClose" aria-label="ปิดสนามทดลอง">✕</button></header>
+  <div class="trial-controls"><label>ฮีโร่<select id="trialHero"></select></label><label id="rinTrialForm" hidden>ร่างริน<select id="rinForm"><option value="Harmony">สมดุล</option><option value="Solar">สุริยัน</option><option value="Lunar">จันทรา</option></select></label><label>คอสตูม<select id="trialCostume"><option value="">ชุดดั้งเดิม</option></select></label><label>ดาวทดสอบ<select id="trialStars"><option value="1">1★</option><option value="2">2★</option><option value="3">3★</option><option value="4">4★</option><option value="5">5★</option></select></label><label>หุ่นฝึก<select id="trialCount"><option value="1">1 ตัว</option><option value="3" selected>3 ตัว</option><option value="5">5 ตัว</option><option value="boss">บอส 1 ตัว</option></select></label><button type="button" id="trialReset">↻ รีเซ็ต</button></div>
+  <div class="trial-meta"><b id="trialSkillName"></b><span id="trialStats"></span></div>
+  <div id="trialArena" class="stage-viewport trial-arena"><div class="trial-grid"></div><div id="trialUnits" class="battle-layer"></div><div id="trialFx" class="fx-layer" aria-hidden="true"></div><span class="trial-field-label">TRAINING FIELD</span></div>
+  <div class="trial-actions"><button type="button" id="trialNormal">⚔ โจมตีปกติ</button><button type="button" id="trialSkill">✦ ใช้สกิล</button><button type="button" id="trialPassive">ทดลองพาสซีฟ</button><button type="button" id="trialHit">รับการโจมตี</button><button type="button" id="trialRevive" hidden>🔥 ทดสอบคืนชีพ</button></div>
+  <div class="trial-note" id="trialNote" role="status">เลือกคำสั่งเพื่อทดสอบ</div>
+  <div class="trial-log" id="trialLog" aria-live="polite"></div>
+  <p class="trial-footer">Lv.1 · เลือกดาวได้ · ใช้กลไกต่อสู้จริง · ไม่เสียทรัพยากร ไม่รับรางวัล · พักสนามหลักระหว่างทดลอง</p>
+ </section>
+</div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script defer src="./src/characters.js?v=0.20.157"></script>
+<script defer src="./src/characters/heroes/asuna.js?v=0.20.6"></script>
+<script defer src="./src/characters/heroes/kirito.js?v=0.20.6"></script>
+<script defer src="./src/characters/heroes/sinon.js?v=0.20.68"></script>
+<script defer src="./src/characters/heroes/lisbeth.js?v=0.20.6"></script>
+<script defer src="./src/characters/heroes/deathgun.js?v=0.20.6"></script>
+<script defer src="./src/characters/heroes/heathcliff.js?v=0.20.6"></script>
+<script defer src="./src/characters/heroes/silica.js?v=0.20.6"></script>
+<script defer src="./src/characters/heroes/megumin.js?v=0.20.42"></script>
+<script defer src="./src/characters/heroes/artoria.js?v=0.20.59-artoria1-wildcard1"></script>
+<script defer src="./src/characters/heroes/aqua.js?v=0.20.26"></script>
+<script defer src="./src/characters/heroes/kazuma.js?v=0.20.30"></script>
+<script defer src="./src/characters/heroes/maruko.js?v=0.20.62"></script>
+<script defer src="./src/characters/heroes/mamon.js?v=0.20.102"></script>
+<script defer src="./src/characters/heroes/qingmei.js?v=0.20.48"></script>
+<script defer src="./src/characters/heroes/minato.js?v=0.20.79"></script>
+<script defer src="./src/characters/heroes/itachi.js?v=0.20.158"></script>
+<script defer src="./src/characters/heroes/valle.js?v=0.20.116"></script>
+<script defer src="./src/characters/heroes/sarah.js?v=0.20.124"></script>
+<script defer src="./src/characters/heroes/daisy.js?v=0.20.136"></script>
+<script defer src="./src/characters/heroes/mei.js?v=0.20.151"></script>
+<script defer src="./src/characters/heroes/madara.js?v=0.20.158"></script>
+<script defer src="./src/characters/heroes/rin.js?v=0.20.157"></script>
+<script defer src="./src/idle-core.js?v=0.20.158-artoria1-wildcard1"></script>
+<script defer src="./src/idle-tft-combat.js?v=0.20.155-wildcard1"></script>
+<script defer src="./src/idle-vfx.js?v=0.20.155"></script>
+<script defer src="./src/adventure-game.js?v=alpha1"></script>
+</body></html>
