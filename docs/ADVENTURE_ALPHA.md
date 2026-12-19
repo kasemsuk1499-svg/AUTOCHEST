@@ -13,3 +13,7 @@ Open `adventure.html` on the same origin as the main game. This opt-in page has 
 - Physical WASD (including Thai keyboard layouts), arrows, click/Space to fire, E at aligned doors; main-character movement ×1.4 for manual control.
 - Player and AI collision, cached grid detours, safe spawns, ordinary projectile cover; intentional piercing skills retain original rules. No changes to normal-mode sources or persistent economy.
 - `node scripts/test-adventure-alpha.cjs` covers map connectivity, geometry, route detours, spawn recovery and keyboard mapping. Balance and individual special skill interactions still require playtesting.
+
+## Alpha 3 — manual attack and cast
+- Main hero: click/Space basic attacks, even without a target. Melee uses attack pose and existing swing VFX; ranged uses free-aim projectiles with real enemy collision. Auto basic attacks remain optional, default off.
+- Q / skill button casts after charge fills; companions retain automatic skills. Empty basic attacks charge during combat only (Mei requires landed hits); Megumin retains special cast/exhaustion rules. Target-dependent skills require a valid target while directional skills follow the cursor. Skill/economy balance needs live playtesting.

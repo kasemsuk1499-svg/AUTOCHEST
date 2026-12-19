@@ -12,3 +12,5 @@
 .adv-prop.rock{background:linear-gradient(145deg,#b6b8a3,#727b78 55%,#354541);border-radius:28% 42% 30% 22%;box-shadow:inset -4px -4px #39484188,0 4px #26332e}
 .adv-prop.altar{background:radial-gradient(circle,#b9f1ea 0 17%,#547c9e 18% 34%,#293c55 35% 56%,#9eabb6 57%);border:3px solid #435168}
 @media(min-width:721px){#adventureShell:has(#advPlay:not([hidden])){padding:8px 16px}.adventure-page .adv-header{padding-bottom:6px;margin-bottom:8px}.adv-layout{grid-template-columns:minmax(0,min(760px,calc((100vh - 155px)*.98))) minmax(220px,1fr)}.adv-layout aside{align-self:start}.adv-hud{margin-bottom:5px}.adv-header h1{font-size:22px}}
+
+.adv-skill-track{height:8px;width:100%;border:1px solid #56697c;background:#0a1424;border-radius:5px;overflow:hidden}.adv-skill-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#68a7f1,#e9d48e);transition:width .12s}#advSkill:not(:disabled){border-color:#e5cd83;color:#fff1b6;background:#4b3d24}

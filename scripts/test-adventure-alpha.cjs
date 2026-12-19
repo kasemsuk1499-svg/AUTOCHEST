@@ -17,3 +17,15 @@ let reached=false;for(let i=0;i<150;i++){const q=ctx.route(actor,target,props);a
 actor={x:45,y:45};ctx.free(actor,props);assert(!ctx.blocked(actor.x,actor.y,props));
 for(let n=0;n<80;n++){for(const r of ctx.map().values()){assert(r.props.length>0);for(const start of [{x:50,y:8},{x:50,y:92},{x:6,y:50},{x:94,y:50}]){assert(!ctx.blocked(start.x,start.y,r.props));assert(ctx.route(start,{x:50,y:80},r.props));}}}
 assert(source.includes("KeyW:'w'"));console.log('Dungeon geometry: solid collision, no tunnelling, AI detour, safe spawn, open doors, physical WASD.');
+
+const manual=source.slice(source.indexOf('function advCharge('),source.indexOf('function advTick('));
+ctx.CORE={skillAttackCount:()=>5,SKILL_MIN_INTERVAL:0};
+ctx.TFT.meiHumanActive=()=>false;ctx.TFT.isFrozen=()=>false;ctx.stageClock=1;
+vm.runInContext(manual+';globalThis.charge=advCharge;globalThis.gauge=advGauge;globalThis.ready=advSkillReady;',ctx);
+const hero={effect:'slash'},main={attacks:0,alive:true,hp:100};
+for(let i=0;i<5;i++)ctx.charge(main,hero);
+assert(ctx.ready(main,hero));ctx.charge(main,hero);assert.equal(main.attacks,5);
+main.castUntil=2;assert(!ctx.ready(main,hero));
+ctx.enemies=[{x:50,y:50,alive:true,hp:100}];ctx.fighters=[{x:45,y:50,alive:true,hp:100}];
+shot={side:'ally',x:40,y:50,speed:760,life:2,adventureRay:ctx.ray({x:40,y:50},{x:50,y:50})};assert(ctx.advance(shot,.1).hit);assert.equal(shot.target,ctx.enemies[0]);
+assert(source.includes('KeyQ:\'q\''));assert(source.includes('tftAttack(a,target,false,true)'));console.log('Manual combat: charge capped until Q, cooldown/cast guard, ally ray hits enemy not ally.');

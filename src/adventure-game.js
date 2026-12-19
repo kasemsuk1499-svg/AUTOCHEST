@@ -1977,7 +1977,7 @@ function tftShot(attacker,target,mult=1,bonusCrit=0,execute=false,heavy=false,co
  shots.push({
   owner:attacker,side:attacker.side,x:attacker.x,y:attacker.y,target,
   life:HEROES[attacker.id].globalRange?3.5:1.8,speed:HEROES[attacker.id].projectileSpeed||(HEROES[attacker.id].effect==='triple'?450:340),
-  power:attacker.atk*mult,bonusCrit,execute,color:palette,node,visual:heavy?'skillHit':'hit',adventureRay:adventureMode&&attacker.side==='enemy'&&!heavy?advRay(attacker,target):null
+  power:attacker.atk*mult,bonusCrit,execute,color:palette,node,visual:heavy?'skillHit':'hit',advRangeLeft:adventureMode&&attacker.advRayTarget?TFT.attackRange(combatHero(attacker)):null,adventureRay:adventureMode&&attacker.advRayTarget?advRay(attacker,attacker.advRayTarget):adventureMode&&attacker.side==='enemy'&&!heavy?advRay(attacker,target):null
  });
 }
 function fireLayer(){
@@ -2467,11 +2467,12 @@ function sarahSkillReady(actor,target,hero){
  if((actor.attacks||0)<CORE.skillAttackCount(hero)-1||(CORE.SKILL_MIN_INTERVAL>0&&stageClock+1e-9<(actor.nextSkillAt||0)))return false;
  return TFT.pxDist(actor,target)<=hero.pierceSpread.rangeCells*TFT.W/6;
 }
-function tftAttack(attacker,target,forceSkill=false){
+function tftAttack(attacker,target,forceSkill=false,manualNormal=false){
  if(!target||target.hp<=0||attacker.exhausted||attacker.castUntil||TFT.isFrozen(attacker,stageClock))return;
  const hero=combatHero(attacker),effect=hero.effect||'';
  if(hero.passive?.lockTarget){const locked=TFT.lockedTarget(attacker,attacker.side==='ally'?enemies:fighters);if(locked){if((locked.cloakUntil||0)>stageClock)return;target=locked;}}
  faceTarget(attacker,target);
+ if(manualNormal&&attacker.advRayTarget&&hero.passive?.lockTarget)attacker.advRayTarget=target;
  const ambush=attacker.ambush&&attacker.cloakUntil<=stageClock;
  if(ambush)attacker.ambush=false;
  if(TFT.meiHumanActive(attacker,hero)){
@@ -2488,7 +2489,10 @@ function tftAttack(attacker,target,forceSkill=false){
    if(tftDamage(attacker,victim,power,0,false,false,show?'dot':null,true))landed=true;
   }
   if(landed&&(trialContext||combat)&&!attacker.tigerUntil&&attacker.alive!==false&&attacker.hp>0){
+   const oldCharge=attacker.meiCharge||0;
+   if(manualNormal)attacker.meiCharge=-1;
    const r=TFT.meiHumanHit(attacker,hero,stageClock,forceSkill);
+   if(manualNormal)attacker.meiCharge=Math.min(hero.passive.humanGuardHits,oldCharge+1);
    if(r.gain){syncShieldBar(attacker);if(show)shieldEffect(attacker,attacker.id);}
    if(r.activated){
     if(r.transformReady&&TFT.beginTigerForm(attacker,hero,stageClock,true)){
@@ -2498,7 +2502,7 @@ function tftAttack(attacker,target,forceSkill=false){
   }
   return;
  }
- const special=CORE.consumeSkillAttack(attacker,hero,stageClock,forceSkill);
+ const special=manualNormal?(advCharge(attacker,hero),false):CORE.consumeSkillAttack(attacker,hero,stageClock,forceSkill);
  if(attacker.tigerUntil&&hero.passive?.tigerFormSeconds){
   const p=hero.passive;attacker.attackUntil=stageClock+(hero.visual?.attackMs||360)/1000;pose(attacker,true);playAttackAnimation(attacker);
   if(special){
@@ -3415,13 +3419,13 @@ const ADV_DIRS={n:[0,-1],e:[1,0],s:[0,1],w:[-1,0]};
 function advRay(a,b){const dx=(b.x-a.x)*TFT.W/100,dy=(b.y-a.y)*TFT.H/100,d=Math.hypot(dx,dy)||1;return {dx:dx/d,dy:dy/d};}
 function advAdvanceRay(b,t){
  b.life-=t;if(b.life<=0)return {expired:true,hit:false};
- const x=b.x*TFT.W/100,y=b.y*TFT.H/100,dx=b.adventureRay.dx,dy=b.adventureRay.dy,d=b.speed*t;
- const targets=fighters.filter(u=>u.alive&&u.hp>0).map(u=>{const ux=u.x*TFT.W/100-x,uy=u.y*TFT.H/100-y;return {u,along:ux*dx+uy*dy,side:Math.abs(ux*dy-uy*dx)};}).filter(q=>q.along>=-12&&q.along<=d+12&&q.side<=12).sort((a,b)=>a.along-b.along);
+ const x=b.x*TFT.W/100,y=b.y*TFT.H/100,dx=b.adventureRay.dx,dy=b.adventureRay.dy,d=Math.min(b.speed*t,b.advRangeLeft??Infinity);
+ const targets=(b.side==='ally'?enemies:fighters).filter(u=>u.alive&&u.hp>0&&(u.cloakUntil||0)<=(typeof stageClock==='undefined'?0:stageClock)).map(u=>{const ux=u.x*TFT.W/100-x,uy=u.y*TFT.H/100-y;return {u,along:ux*dx+uy*dy,side:Math.abs(ux*dy-uy*dx)};}).filter(q=>q.along>=-12&&q.along<=d+12&&q.side<=12).sort((a,b)=>a.along-b.along);
  const wall=advWallHit(b,{x:b.x+dx*d/TFT.W*100,y:b.y+dy*d/TFT.H*100},advProps());
  if(targets.length&&Math.max(0,targets[0].along)/Math.max(d,1)<wall){b.target=targets[0].u;return {expired:true,hit:true};}
  if(wall!==Infinity)return {expired:true,hit:false};
- b.x+=(dx*d/TFT.W)*100;b.y+=(dy*d/TFT.H)*100;
- return {expired:b.x<3||b.x>97||b.y<3||b.y>97,hit:false};
+ b.x+=(dx*d/TFT.W)*100;b.y+=(dy*d/TFT.H)*100;if(b.advRangeLeft!=null)b.advRangeLeft-=d;
+ return {expired:b.advRangeLeft<=0&&b.advRangeLeft!=null||b.x<3||b.x>97||b.y<3||b.y>97,hit:false};
 }
 function advMap(){
  const rooms=new Map(),put=(x,y,type)=>rooms.set(x+','+y,{x,y,type,props:advMakeProps(type),visited:false,cleared:false});
@@ -3465,7 +3469,7 @@ function advStart(id){
  if(!state.owned[id])return;
  for(const a of [...fighters,...enemies])unmountCombatActor(a);
  clearTftShots();clearVisualChildren($('fxLayer'));fighters=[];enemies=[];fallenEnemies=[];allyRevives.clear();combat=null;stageClock=0;
- adventure={id,floor:1,rooms:advMap(),room:'0,0',party:{owned:{},squad:[],placements:{}},xp:0,loot:{gold:0,heroExp:0,rubies:0,universalShards:0,shards:0},kills:0,phase:'walk',keys:new Set(),aim:null,fire:false,autoAim:true,settled:false,dirty:true,clock:performance.now()};
+ adventure={id,floor:1,rooms:advMap(),room:'0,0',party:{owned:{},squad:[],placements:{}},xp:0,loot:{gold:0,heroExp:0,rubies:0,universalShards:0,shards:0},kills:0,phase:'walk',keys:new Set(),aim:null,fire:false,fireTap:false,skillTap:false,autoAim:false,settled:false,dirty:true,clock:performance.now()};
  $('advPicker').hidden=true;$('advPlay').hidden=false;refreshArenaSize();
  advAdd(id,50,70);advEnter('0,0','s');advHud(true);
 }
@@ -3477,7 +3481,7 @@ function advDoors(){
 function advEnter(k,from){
  const r=adventure.rooms.get(k);if(!r)return;
  clearTftShots();clearVisualChildren($('fxLayer'));for(const e of enemies)unmountCombatActor(e);
- enemies=[];fallenEnemies=[];combat=null;adventure.room=k;r.visited=true;adventure.phase='walk';adventure.fire=false;advPaintRoom(r);
+ enemies=[];fallenEnemies=[];combat=null;adventure.room=k;r.visited=true;adventure.phase='walk';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;advPaintRoom(r);
  const coord={n:[50,13],s:[50,87],e:[88,50],w:[12,50]}[from]||[50,70];
  for(let i=0;i<fighters.length;i++){const a=fighters[i];a.x=Math.max(7,Math.min(93,coord[0]+(i?((i%3)-1)*5:0)));a.y=Math.max(9,Math.min(91,coord[1]+(i?5:0)));a.lockedTarget=null;a.assassinAcquired=false;a.focusTarget=null;a.focusHits=0;a.dots=(a.dots||[]).filter(d=>d.source?.side==='ally');a.totsukaCast=null;a.madaraCast=null;a.castUntil=0;a.walking=false;a.advWaypoint=null;advFree(a,r.props);position(a);}
  if(!r.cleared&&(r.type==='battle'||r.type==='boss')){
@@ -3526,6 +3530,59 @@ function advAim(a){const h=combatHero(a),targets=enemies.filter(e=>e.hp>0&&e.ali
  if(!adventure.aim||adventure.autoAim)return TFT.selectCombatTarget(a,targets,stageClock,h);
  return targets.filter(e=>TFT.pxDist(a,e)<=TFT.attackRange(h)+3).sort((u,v)=>TFT.pxDist(u,adventure.aim)-TFT.pxDist(v,adventure.aim))[0]||null;
 }
+
+ // Main hero only: normal attacks accumulate charge without auto-consuming it.
+ function advCharge(a,h){a.attacks=Math.min(CORE.skillAttackCount(h),(a.attacks||0)+1);}
+ function advGauge(a,h){
+  if(TFT.meiHumanActive(a,h))return {count:a.meiCharge||0,need:h.passive.humanGuardHits};
+  if(h.effect==='explosion')return {count:a.exhausted?0:1,need:1};
+  return {count:a.attacks||0,need:CORE.skillAttackCount(h)};
+ }
+ function advSkillReady(a,h){const g=advGauge(a,h);return g.count>=g.need&&!a.exhausted&&!a.castUntil&&a.alive&&a.hp>0&&!TFT.isFrozen(a,stageClock)&&(CORE.SKILL_MIN_INTERVAL===0||stageClock+1e-9>=(a.nextSkillAt||0));}
+ function advAimPoint(a){
+  const p=adventure.aim;
+  if(p&&TFT.pxDist(a,p)>1)return p;
+  return {x:a.x+(a.facing<0?-20:20),y:a.y};
+ }
+ function advNormalTarget(a,h,p){
+  const ray=advRay(a,p),range=TFT.attackRange(h)+3;
+  return enemies.filter(e=>e.alive!==false&&e.hp>0&&(e.cloakUntil||0)<=stageClock&&advWallHit(a,e,advProps())===Infinity)
+   .map(e=>{const x=(e.x-a.x)*TFT.W/100,y=(e.y-a.y)*TFT.H/100,d=Math.hypot(x,y);return {e,d,along:x*ray.dx+y*ray.dy,side:Math.abs(x*ray.dy-y*ray.dx)};})
+   .filter(q=>q.d<=range&&q.along>=0&&(TFT.isRanged(h)?q.side<=16:q.along>=q.d*.7)).sort((x,y)=>x.d-y.d)[0]?.e||null;
+ }
+ function advAttackDelay(a,h){a.remaining=Math.max(.06,TFT.attackInterval(a,TFT.meiAttackBase(a,h,a.cool),stageClock)/bearSpeed(a));}
+ function advNormal(a,h,manual,fight){
+  if(a.remaining>0||a.castUntil||a.exhausted||(a.cloakUntil>stageClock&&!h.passive?.shootWhileCloaked))return false;
+  const p=advAimPoint(a);
+  const target=fight?(manual?advNormalTarget(a,h,p):advAim(a)):null;
+  if(target&&TFT.pxDist(a,target)<=TFT.attackRange(h)+3&&advWallHit(a,target,advProps())===Infinity){
+   if(manual)a.advRayTarget=p;
+   try{tftAttack(a,target,false,true);}finally{a.advRayTarget=null;}
+  }else if(manual){
+   faceTarget(a,p);a.attackUntil=stageClock+(h.visual?.attackMs||300)/1000;pose(a,true);playAttackAnimation(a);
+   // Empty swings are allowed everywhere; charge only during an encounter, not safe rooms.
+   if(fight&&!TFT.meiHumanActive(a,h)&&h.effect!=='explosion')advCharge(a,h);
+   if(TFT.meiHumanActive(a,h)){visualEffect('humanPierce',a,p.x,p.y);}
+   else if(TFT.isRanged(h)){a.advRayTarget=p;try{tftShot(a,{x:p.x,y:p.y,hp:1},1,0,false,false);}finally{a.advRayTarget=null;}}
+   else meleeHitEffect(a,p);
+  }else return false;
+  advAttackDelay(a,h);return true;
+ }
+ function advTrySkill(a,h,fight){
+  if(!fight||!advSkillReady(a,h))return false;
+  const p=advAimPoint(a),target=advNormalTarget(a,h,p)||enemies.filter(e=>e.hp>0&&e.alive!==false&&(e.cloakUntil||0)<=stageClock&&advCanAttack(a,e,h)&&(TFT.pxDist(a,e)<=TFT.attackRange(h)+3||dashCharged(a,h)||sarahSkillReady(a,e,h))).sort((x,y)=>TFT.pxDist(p,x)-TFT.pxDist(p,y))[0];
+  const free=h.effect==='explosion'||h.effect==='heal'||(h.effect==='shield'&&h.guard)||h.effect==='dragonNova'||h.effect==='pierce'||h.effect==='firetrail';
+  if(!target&&!free)return false;
+  if(TFT.meiHumanActive(a,h)&&!target)return false;
+  if(!TFT.meiHumanActive(a,h)&&free&&(h.effect==='pierce'||h.effect==='firetrail'||!target||h.effect==='explosion')){
+   CORE.consumeSkillAttack(a,h,stageClock,true);
+   faceTarget(a,p);if(blessingFx(a).charge)blessingVfx(a,'skill');
+   tftSkill(a,(h.effect==='pierce'||h.effect==='firetrail')?p:(target||p));
+   if(!a.castUntil){a.attackUntil=stageClock+(h.visual?.attackMs||360)/1000;pose(a,true);playAttackAnimation(a);}
+  }else tftAttack(a,target,true);
+  advAttackDelay(a,h);return true;
+ }
+
 function advTick(dt){
  if(!adventure||adventure.phase==='choice'||adventure.phase==='end')return;
  const t=Math.min(.05,Math.max(0,dt)),a=fighters[0];if(!a)return;stageClock+=t;
@@ -3536,19 +3593,21 @@ function advTick(dt){
   const h=combatHero(u);if(u.attackUntil<stageClock&&u.sprite!==actorImages(u).idle){pose(u,false);u.node?.classList.remove('burst');}
   if(TFT.isFrozen(u,stageClock)){u.walking=false;if(u.castUntil)u.castUntil+=t;position(u);continue;}
   if(u.id==='madara'){expireMadaraShield(u);if(fight)advanceMadaraMeteor(u);}
-  if(fight&&(advanceMadara(u)||advanceTotsuka(u)||advanceExplosion(u,true)))continue;
+  if(fight&&u===a&&h.effect==='explosion'&&u.exhausted&&stageClock>=(u.explosionReadyAt||0)&&teamTagsEnabled(u)&&TFT.explosionParty(u,fighters,combatHero,u.vfxTags?.find(t=>t.key==='konosuba_trio-3')?.assistedBy,HEROES.kazuma?.passive?.explosionRestSeconds||2)){u.exhausted=false;}
+  if(fight&&(advanceMadara(u)||advanceTotsuka(u)||advanceExplosion(u,u!==a)))continue;
   u.remaining=Math.max(0,(u.remaining||0)-t);u.walking=false;
   if(u===a){
    const keys=adventure.keys,dx=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),dy=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));
    if(!u.castUntil)advMove(u,dx,dy,t);
-   if(fight&&(adventure.fire||adventure.autoAim)&&u.remaining<=0&&!u.exhausted){const target=advAim(u);if(target&&advCanAttack(u,target,h)&&(TFT.pxDist(u,target)<=TFT.attackRange(h)+3||dashCharged(u,h)||sarahSkillReady(u,target,h))&&(u.cloakUntil<=stageClock||h.passive?.shootWhileCloaked)){tftAttack(u,target);u.remaining=Math.max(.06,TFT.attackInterval(u,TFT.meiAttackBase(u,combatHero(u),u.cool),stageClock)/bearSpeed(u));}}
+   const skill=adventure.skillTap;adventure.skillTap=false;
+   if(!(skill&&advTrySkill(u,h,fight))){const manual=adventure.fire||adventure.fireTap;adventure.fireTap=false;if(manual||(fight&&adventure.autoAim))advNormal(u,h,manual,fight);}
   }else if(fight&&combat){
    const target=u.side==='ally'?pickEnemy(u):targetHero(u);if(target){const ready=sarahSkillReady(u,target,h),close=ready||advPursue(u,target,h,t).inRange;
    if((close||dashCharged(u,h))&&u.remaining<=0&&(u.cloakUntil<=stageClock||h.passive?.shootWhileCloaked)){tftAttack(u,target);u.remaining=Math.max(.06,TFT.attackInterval(u,TFT.meiAttackBase(u,combatHero(u),u.side==='ally'?u.cool:u.delay),stageClock)/bearSpeed(u));}}
   }else if(u.side==='ally'&&TFT.pxDist(u,a)>65){const q=advWaypoint(u,a,advProps());if(q)advMove(u,(q.x-u.x)*TFT.W,(q.y-u.y)*TFT.H,t);}
   position(u);setWidth(u.hpbar||u.bar,Math.max(0,u.hp/u.maxHp*100)+'%');
  }
- if(fight){advanceTftShots(t);advanceFireTrails();}
+ if(shots.length)advanceTftShots(t);if(fight)advanceFireTrails();
  if(!a.alive||a.hp<=0){advFinish('ตัวละครหลักพ่ายแพ้');return;}
  if(adventure.phase==='walk'){for(const {dir} of advNeighbors()){const near=dir==='n'?a.y<9&&Math.abs(a.x-50)<9:dir==='s'?a.y>91&&Math.abs(a.x-50)<9:dir==='e'?a.x>93&&Math.abs(a.y-50)<9:a.x<7&&Math.abs(a.y-50)<9;if(near){advExitDoor(dir);break;}}}
  if(adventure.dirty||performance.now()-adventure.clock>250){adventure.clock=performance.now();advHud(!!adventure.dirty);adventure.dirty=false;}
@@ -3558,6 +3617,7 @@ function advHud(full=false){
  $('advTitle').textContent='ชั้น '+adventure.floor+' · '+ADV_NAMES[r.type];$('advStatus').textContent=adventure.phase==='fight'?'ศัตรู '+enemies.length+' · เดินหลบและโจมตี':adventure.phase==='choice'?'เลือกรางวัล':'เดินเข้าประตูเพื่อไปห้องถัดไป';
  $('advVitals').textContent='HP '+fmt(a.hp)+' / '+fmt(a.maxHp)+'  ·  XP '+fmt(adventure.xp)+'  ·  Gold '+fmt(adventure.loot.gold);
  $('advNext').hidden=!(r.type==='boss'&&r.cleared&&adventure.phase==='walk');
+ const h=combatHero(a),g=advGauge(a,h),ready=advSkillReady(a,h);$('advSkill').textContent='Q · สกิล '+(ready?'พร้อมใช้':Math.min(g.count,g.need)+'/'+g.need);$('advSkill').disabled=!ready||adventure.phase!=='fight';$('advSkillFill').style.width=Math.min(100,100*g.count/g.need)+'%';
  const rows=[...adventure.rooms.values()];$('advMap').innerHTML=rows.map(q=>'<span style="grid-column:'+(q.x-Math.min(...rows.map(v=>v.x))+1)+';grid-row:'+(q.y-Math.min(...rows.map(v=>v.y))+1)+'" class="'+(q===r?'current':q.cleared?'clear':q.visited?'seen':'')+'" title="'+ADV_NAMES[q.type]+'">'+(q.type==='boss'?'♛':q.type==='recruit'?'＋':q.type==='blessing'?'✦':q.type==='rest'?'♥':q.type==='start'?'⌂':'·')+'</span>').join('');
  $('advTeam').innerHTML=fighters.map(u=>'<div class="adv-member"><img src="'+HEROES[u.id].images.idle+'" alt=""><div><b>'+escapeText(HEROES[u.id].name)+' · Lv.'+u.progress.level+'</b><small>'+progressStars(u.progress)+' · '+(CORE.blessingFor(u.progress)?.name||'ไม่มีพร')+'</small><small>HP '+fmt(u.hp)+'/'+fmt(u.maxHp)+'</small></div><button data-level="'+u.id+'" '+(!u.alive||adventure.xp<CORE.levelCost(u.progress.level).exp||u.progress.level>=CORE.levelCap(u.progress)?'disabled':'')+'>+ Lv<br><small>'+fmt(CORE.levelCost(u.progress.level).exp)+' XP</small></button></div>').join('');
  $('advTags').textContent=advTags().filter(t=>t.active).map(t=>t.name+' '+t.active.count).join(' · ')||'ยังไม่มีแท็กทำงาน';
@@ -3575,23 +3635,24 @@ function advBank(){
 }
 function advInit(){
  document.body.classList.add('adventure-page');const root=el('main',{id:'adventureShell'});
- root.innerHTML='<header class="adv-header"><div><small>WORLD NEXUS / PLAYABLE ALPHA</small><h1>Dungeon Adventure</h1></div><a href="./index.html">กลับเกมหลัก</a></header><section id="advPicker"><h2>เลือกฮีโร่เริ่มต้น</h2><p>Lv.1 · ใช้ดาวเดิม · เริ่มโดยไม่มีพร</p><div id="advRoster"></div></section><section id="advPlay" hidden><div class="adv-hud"><div><b id="advTitle"></b><small id="advStatus"></small><small id="advVitals"></small></div><div id="advMap"></div></div><div class="adv-layout"><div id="advArenaWrap"></div><aside><div class="adv-controls"><button id="advAuto">โจมตีอัตโนมัติ: เปิด</button><button id="advLeave">จบและรับรางวัล</button><button id="advNext" hidden>ลงชั้นถัดไป</button></div><h3>ทีมของเรา</h3><div id="advTeam"></div><small id="advTags"></small><p>WASD / ลูกศร · เมาส์เล็ง คลิกค้างเมื่อปิด Auto · E เข้าประตูใกล้ตัว · กด + Lv เพื่อใช้ XP</p><div id="advTouch"><button data-key="w">↑</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button><button data-key="fire">⚔</button></div></aside></div></section><section id="advChoice" class="adv-modal" hidden></section><section id="advEnd" class="adv-modal" hidden><h2 id="advEndTitle"></h2><p id="advEndLoot"></p><button id="advBank">บันทึกรางวัลเข้าบัญชี</button><a href="./index.html">กลับเมือง</a><a href="?adventure=1">เริ่มใหม่</a></section>';
+ root.innerHTML='<header class="adv-header"><div><small>WORLD NEXUS / PLAYABLE ALPHA</small><h1>Dungeon Adventure</h1></div><a href="./index.html">กลับเกมหลัก</a></header><section id="advPicker"><h2>เลือกฮีโร่เริ่มต้น</h2><p>Lv.1 · ใช้ดาวเดิม · เริ่มโดยไม่มีพร</p><div id="advRoster"></div></section><section id="advPlay" hidden><div class="adv-hud"><div><b id="advTitle"></b><small id="advStatus"></small><small id="advVitals"></small></div><div id="advMap"></div></div><div class="adv-layout"><div id="advArenaWrap"></div><aside><div class="adv-controls"><button id="advAuto">ตีปกติอัตโนมัติ: ปิด</button><button id="advSkill" disabled>Q · สกิล</button><div class="adv-skill-track"><i id="advSkillFill"></i></div><button id="advLeave">จบและรับรางวัล</button><button id="advNext" hidden>ลงชั้นถัดไป</button></div><h3>ทีมของเรา</h3><div id="advTeam"></div><small id="advTags"></small><p>WASD / ลูกศร · คลิกซ้าย / Space ตีปกติ · Q ใช้สกิลเมื่อเกจเต็ม · E เข้าประตู · + Lv อัปเลเวล</p><div id="advTouch"><button data-key="w">↑</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button><button data-key="fire">⚔</button></div></aside></div></section><section id="advChoice" class="adv-modal" hidden></section><section id="advEnd" class="adv-modal" hidden><h2 id="advEndTitle"></h2><p id="advEndLoot"></p><button id="advBank">บันทึกรางวัลเข้าบัญชี</button><a href="./index.html">กลับเมือง</a><a href="?adventure=1">เริ่มใหม่</a></section>';
  document.body.append(root);const arena=$('stageViewport');$('advArenaWrap').append(arena);const doors=el('div',{id:'advDoors'}),props=el('div',{id:'advProps','aria-hidden':'true'});arena.prepend(props);arena.append(doors);
  $('advRoster').innerHTML=IDS.filter(id=>state.owned[id]).map(id=>'<button data-start="'+id+'"><img src="'+HEROES[id].images.art+'" alt=""><b>'+escapeText(HEROES[id].name)+'</b><small>'+HEROES[id].rarity+' · '+progressStars(state.owned[id])+'</small></button>').join('');
  $('advRoster').onclick=e=>{const b=e.target.closest('[data-start]');if(b)advStart(b.dataset.start);};
  $('advTeam').onclick=e=>{const b=e.target.closest('[data-level]');if(b)advLevel(b.dataset.level);};
- $('advAuto').onclick=()=>{if(adventure){adventure.autoAim=!adventure.autoAim;$('advAuto').textContent='โจมตีอัตโนมัติ: '+(adventure.autoAim?'เปิด':'ปิด');}};
+ $('advAuto').onclick=()=>{if(adventure){adventure.autoAim=!adventure.autoAim;$('advAuto').textContent='ตีปกติอัตโนมัติ: '+(adventure.autoAim?'เปิด':'ปิด');}};
+ $('advSkill').onclick=()=>{if(adventure)adventure.skillTap=true;};
  $('advLeave').onclick=()=>advFinish('กลับจากการผจญภัย');$('advBank').onclick=advBank;
  $('advNext').onclick=()=>{if(adventure.phase!=='walk'||!advRoom().cleared||advRoom().type!=='boss')return;adventure.floor++;adventure.rooms=advMap();advEnter('0,0','s');};
  doors.onclick=e=>{const b=e.target.closest('[data-door]');if(b)advExitDoor(b.dataset.door);};
  function aim(e){const r=arena.getBoundingClientRect();if(adventure)adventure.aim={x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100};}
- arena.addEventListener('pointermove',aim);arena.addEventListener('pointerdown',e=>{if(!adventure||e.target.closest('[data-door]'))return;aim(e);adventure.fire=true;});
+ arena.addEventListener('pointermove',aim);arena.addEventListener('pointerdown',e=>{if(!adventure||e.target.closest('[data-door]')||e.button!==0)return;aim(e);adventure.fire=true;adventure.fireTap=true;});
  window.addEventListener('pointerup',()=>{if(adventure)adventure.fire=false;});
- const advKey=e=>({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',Space:' '}[e.code]||e.key.toLowerCase());
- window.addEventListener('keydown',e=>{if(!adventure)return;const k=advKey(e);if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e',' '].includes(k)){e.preventDefault();adventure.keys.add(k);if(k===' ')adventure.fire=true;if(k==='e'&&!e.repeat)for(const {dir} of advNeighbors())advExitDoor(dir);}});
+ const advKey=e=>({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',KeyQ:'q',Space:' '}[e.code]||e.key.toLowerCase());
+ window.addEventListener('keydown',e=>{if(!adventure)return;const k=advKey(e);if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e','q',' '].includes(k)){e.preventDefault();adventure.keys.add(k);if(k===' '){adventure.fire=true;if(!e.repeat)adventure.fireTap=true;}if(k==='q'&&!e.repeat)adventure.skillTap=true;if(k==='e'&&!e.repeat)for(const {dir} of advNeighbors())advExitDoor(dir);}});
  window.addEventListener('keyup',e=>{if(adventure){adventure.keys.delete(advKey(e));if(advKey(e)===' ')adventure.fire=false;}});
- const release=()=>{if(adventure){adventure.keys.clear();adventure.fire=false;}};window.addEventListener('blur',release);document.addEventListener('visibilitychange',release);
- $('advTouch').querySelectorAll('button').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(adventure){if(k==='fire')adventure.fire=true;else adventure.keys.add(k);}};b.onpointerup=b.onpointercancel=()=>{if(adventure){if(k==='fire')adventure.fire=false;else adventure.keys.delete(k);}};});
+ const release=()=>{if(adventure){adventure.keys.clear();adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;}};window.addEventListener('blur',release);document.addEventListener('visibilitychange',release);
+ $('advTouch').querySelectorAll('button').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(adventure){if(k==='fire'){adventure.fire=true;adventure.fireTap=true;}else adventure.keys.add(k);}};b.onpointerup=b.onpointercancel=()=>{if(adventure){if(k==='fire')adventure.fire=false;else adventure.keys.delete(k);}};});
 }
 
 if(adventureMode){advInit();window.__AUTOCHEST_IDLE_READY__=true;refreshArenaSize();if(typeof ResizeObserver==='function')new ResizeObserver(refreshArenaSize).observe($('stageViewport'));if(VFX)VFX.loadPublished().then(()=>{assetWarmReady=true;warmActiveActors();});scheduleFrame();return;}
