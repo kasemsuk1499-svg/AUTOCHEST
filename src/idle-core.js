@@ -42,7 +42,7 @@
   return out;
  }
  const initial=()=>({
-  version:1,floorResetEvent:FLOOR_RESET_EVENT,accountEpoch:'',mode:'normal',nightmare:{stage:1,clearedStage:0,kills:0,bossRetryWaves:0,bossWins:0},stage:1,clearedStage:0,kills:0,bossRetryWaves:0,gold:3000,heroExp:1800,rubies:1200,tickets:START_TICKETS,universalShards:0,
+  version:1,floorResetEvent:FLOOR_RESET_EVENT,accountEpoch:'',adventureReceipts:[],mode:'normal',nightmare:{stage:1,clearedStage:0,kills:0,bossRetryWaves:0,bossWins:0},stage:1,clearedStage:0,kills:0,bossRetryWaves:0,gold:3000,heroExp:1800,rubies:1200,tickets:START_TICKETS,universalShards:0,
   costumes:{},farmMode:'push',farmGoal:'gold',farmStages:{normal:1,nightmare:1},dungeonRepeat:true,favorites:[],squad:['asuna','kirito','silica'],owned:{
    asuna:{level:1,stars:1,shards:0},
    kirito:{level:1,stars:1,shards:0},
@@ -230,6 +230,7 @@
   if(!raw||typeof raw!=='object'||raw.version!==1)return initial();
   const state=initial(),ids=Object.keys(roster);
   state.accountEpoch=typeof raw.accountEpoch==='string'?raw.accountEpoch:'';
+  state.adventureReceipts=Array.isArray(raw.adventureReceipts)?[...new Set(raw.adventureReceipts.filter(id=>typeof id==='string'&&id.length<=100))].slice(-64):[];
   for(const key of ['stage','kills','gold','heroExp','rubies','tickets','bossWins','totalSummons','universalShards'])
    state[key]=Math.floor(clamp(number(raw[key],key==='tickets'?10:state[key]),0,1e12));
   const resetFloor=number(raw.floorResetEvent,0)<FLOOR_RESET_EVENT;
