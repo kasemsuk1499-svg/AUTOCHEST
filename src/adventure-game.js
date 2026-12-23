@@ -1789,6 +1789,7 @@ function healingBonus(actor,includeSupport=false){
 }
  function tftDamage(attacker,target,power,bonusCrit=0,forcedCrit=false,pierceShield=false,visual='hit',dot=false,skill=false,meleeSwing=null,nova=null){
  if(!target||target.hp<=0||target.alive===false)return false;
+ if(advDodgeHit(attacker,target,dot))return false;
  const hero=combatHero(attacker)||{};
  if(TFT.isImmortal(target,stageClock)&&!hero.passive?.pierceImmortal){
   // A blocked direct hit still plays its authored impact; never run damage/on-hit logic.
@@ -2507,6 +2508,7 @@ function tftAttack(attacker,target,forceSkill=false,manualNormal=false){
   const p=hero.passive;attacker.attackUntil=stageClock+(hero.visual?.attackMs||360)/1000;pose(attacker,true);playAttackAnimation(attacker);
   if(special){
    if(blessingFx(attacker).charge)blessingVfx(attacker,'skill');
+   if(advDodgeHit(attacker,target))return;
    const reduced=TFT.prepareTigerBite(target,hero,stageClock);
    if(reduced>0){unitFx(target,'HP → 50%','damage');setWidth(target.hpbar||target.bar,target.hp/target.maxHp*100+'%');}
    if(target.healLockUntil>stageClock){position(target);visualEffect('debuff',attacker,target.x,target.y);statusFx(target,'antiHeal','ห้ามฟื้นฟู 5 วิ');}
@@ -3483,7 +3485,7 @@ function advStart(id){
  if(!state.owned[id]||adventure&&!adventure.settled)return;
  for(const a of [...fighters,...enemies])unmountCombatActor(a);
  clearTftShots();clearVisualChildren($('fxLayer'));fighters=[];enemies=[];fallenEnemies=[];allyRevives.clear();combat=null;stageClock=0;
- adventure={id,runId:globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2),floor:1,rooms:advMap(),room:'0,0',party:{owned:{},squad:[],placements:{}},xp:0,loot:{gold:0,heroExp:0,rubies:0,universalShards:0,shards:0},kills:0,phase:'walk',keys:new Set(),aim:null,fire:false,fireTap:false,skillTap:false,autoAim:false,settled:false,dirty:true,clock:performance.now()};
+ adventure={id,runId:globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2),floor:1,rooms:advMap(),room:'0,0',party:{owned:{},squad:[],placements:{}},xp:0,loot:{gold:0,heroExp:0,rubies:0,universalShards:0,shards:0},kills:0,phase:'walk',keys:new Set(),aim:null,fire:false,fireTap:false,skillTap:false,dashTap:false,perfectDodges:0,autoAim:false,settled:false,dirty:true,clock:performance.now()};
  $('advPicker').hidden=true;$('advPlay').hidden=false;refreshArenaSize();
  advAdd(id,50,70);advEnter('0,0','s');advHud(true);
 }
@@ -3495,9 +3497,9 @@ function advDoors(){
 function advEnter(k,from){
  const r=adventure.rooms.get(k);if(!r)return;
  clearTftShots();clearVisualChildren($('fxLayer'));for(const e of enemies)unmountCombatActor(e);
- enemies=[];fallenEnemies=[];combat=null;adventure.room=k;r.visited=true;adventure.phase='walk';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;advPaintRoom(r);
+ enemies=[];fallenEnemies=[];combat=null;adventure.room=k;r.visited=true;adventure.phase='walk';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.dashTap=false;advPaintRoom(r);
  const coord={n:[50,13],s:[50,87],e:[88,50],w:[12,50]}[from]||[50,70];
- for(let i=0;i<fighters.length;i++){const a=fighters[i];a.x=Math.max(7,Math.min(93,coord[0]+(i?((i%3)-1)*5:0)));a.y=Math.max(9,Math.min(91,coord[1]+(i?5:0)));a.lockedTarget=null;a.assassinAcquired=false;a.focusTarget=null;a.focusHits=0;a.dots=(a.dots||[]).filter(d=>d.source?.side==='ally');a.totsukaCast=null;a.madaraCast=null;a.castUntil=0;a.walking=false;a.advWaypoint=null;advFree(a,r.props);position(a);}
+ for(let i=0;i<fighters.length;i++){const a=fighters[i];a.x=Math.max(7,Math.min(93,coord[0]+(i?((i%3)-1)*5:0)));a.y=Math.max(9,Math.min(91,coord[1]+(i?5:0)));a.lockedTarget=null;a.assassinAcquired=false;a.focusTarget=null;a.focusHits=0;a.dots=(a.dots||[]).filter(d=>d.source?.side==='ally');a.totsukaCast=null;a.madaraCast=null;a.castUntil=0;a.walking=false;a.advWaypoint=null;advDashCancel(a);advFree(a,r.props);position(a);}
  if(!r.cleared&&(r.type==='battle'||r.type==='boss')){
   adventure.phase='fight';
   allyRevives.clear();for(const a of fighters){a.exhausted=false;a.explosionCount=0;a.explosionReadyAt=0;a.reviveUsed=false;a.reviveCount=0;a.blessingSaved=false;a.supportRevives=0;a.revivedByAlly=false;a.openingCloakUsed=false;a.meteorUsed=false;a.warStacks=0;a.blessingKills=0;a.tigerUsed=false;if(a.alive&&a.hp>0)a.attacks=Math.max(a.attacks||0,CORE.openingSkillStacks(combatHero(a)));}
@@ -3525,7 +3527,7 @@ function advEnter(k,from){
  advDoors();advHud(true);
 }
 function advChoice(title,choices,chain=false){
- adventure.phase='choice';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.keys.clear();const panel=$('advChoice');panel.hidden=false;panel.replaceChildren();
+ adventure.phase='choice';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.dashTap=false;adventure.keys.clear();if(fighters[0])advDashCancel(fighters[0]);const panel=$('advChoice');panel.hidden=false;panel.replaceChildren();
  const h=el('h2',{},title);panel.append(h);
  for(const c of choices){const b=el('button',{class:'adv-option'});if(c.img){const img=el('img',{src:c.img,alt:''});b.append(img);}const t=el('span');t.textContent=c.label;const d=el('small');d.textContent=c.detail||'';t.append(d);b.append(t);b.onclick=()=>{if(adventure.phase!=='choice'||!b.isConnected)return;for(const v of panel.querySelectorAll('button'))v.disabled=true;c.action();if(!chain)advCloseChoice();};panel.append(b);}
  const skip=el('button',{class:'adv-skip'},'ข้ามรางวัล');skip.onclick=advCloseChoice;panel.append(skip);
@@ -3599,10 +3601,68 @@ function advAim(a){const h=combatHero(a),targets=enemies.filter(e=>e.hp>0&&e.ali
   advAttackDelay(a,h);return true;
  }
 
+
+ // Adventure-only dodge roll. Time is simulation time, not wall-clock time.
+ const ADV_DASH_DURATION=.24,ADV_DASH_PERFECT=.13,ADV_DASH_COOLDOWN=2.1,ADV_DASH_REFUND=.85,ADV_DASH_SPEED=620;
+ function advDashActive(a,now){return Number.isFinite(a.advDashUntil)&&now<a.advDashUntil;}
+ function advDashReady(a,now,frozen=false){return !!a.alive&&a.hp>0&&!frozen&&!a.castUntil&&!a.exhausted&&!a.madaraCast&&!a.totsukaCast&&!advDashActive(a,now)&&now+1e-9>=(a.advDashReadyAt||0);}
+ function advDashVector(dx,dy,a,aim){
+  // Convert percentage mouse coordinates to actual arena units.
+  if(!dx&&!dy){dx=aim?(aim.x-a.x)*TFT.W/100:0;dy=aim?(aim.y-a.y)*TFT.H/100:0;}
+  const mag=Math.hypot(dx,dy);return mag>1e-6?{x:dx/mag,y:dy/mag}:{x:a.facing<0?-1:1,y:0};
+ }
+ function advDashStart(a,now,dx,dy,aim,frozen=false){
+  if(!advDashReady(a,now,frozen))return false;
+  a.advDashDir=advDashVector(dx,dy,a,aim);a.advDashStarted=now;a.advDashUntil=now+ADV_DASH_DURATION;
+  a.advDashReadyAt=now+ADV_DASH_COOLDOWN;a.advDashLeft=ADV_DASH_DURATION;a.advDashPerfect=false;a.advDashTrailAt=0;return true;
+ }
+ function advDashAdvance(a,dt,props){
+  if(!a.advDashDir||!(a.advDashLeft>0))return false;
+  const step=Math.min(Math.max(0,dt),a.advDashLeft);a.advDashLeft=Math.max(0,a.advDashLeft-step);
+  const x=a.x,y=a.y;advSlide(a,a.advDashDir.x*ADV_DASH_SPEED*step/TFT.W*100,a.advDashDir.y*ADV_DASH_SPEED*step/TFT.H*100,props);
+  return Math.hypot(a.x-x,a.y-y)>1e-6;
+ }
+ function advDodgeOutcome(a,now,dot=false){
+  if(dot||!advDashActive(a,now)||now<a.advDashStarted)return null;
+  if(!a.advDashPerfect&&now<=a.advDashStarted+ADV_DASH_PERFECT+1e-9){
+   a.advDashPerfect=true;a.advDashReadyAt=Math.max(a.advDashUntil,a.advDashReadyAt-ADV_DASH_REFUND);return 'perfect';
+  }
+  return 'dodge';
+ }
+ function advDodgeHit(attacker,target,dot=false){
+  if(!adventureMode||!adventure||adventure.phase!=='fight'||target!==fighters[0]||attacker?.side!=='enemy')return false;
+  const result=advDodgeOutcome(target,stageClock,dot);if(!result)return false;
+  if(result==='perfect'){
+   adventure.perfectDodges=(adventure.perfectDodges||0)+1;adventure.dirty=true;
+   target.advPerfectFxUntil=stageClock+.3;statusFx(target,'advPerfect','PERFECT DODGE!');visualEffect('dodge',target);systemEffect('systemDodge',target);
+  }else statusFx(target,'advRoll','DODGE');
+  return true;
+ }
+ function advDashTrail(a){
+  if(!a.img||backgroundSession||stageClock<(a.advDashTrailAt||0))return;
+  a.advDashTrailAt=stageClock+.075;
+  const n=el('img',{class:'adv-dash-echo',src:a.img.src,alt:''});n.style.left=a.x+'%';n.style.top=a.y+'%';n.style.setProperty('--echo-facing',a.facing<0?-1:1);addTransientFx(n,180);
+ }
+ function advDashCancel(a){
+  a.advDashUntil=0;a.advDashLeft=0;a.advDashDir=null;a.advPerfectFxUntil=0;
+  a.node?.classList.remove('adv-dashing','adv-perfect');
+ }
+ function advDashHud(a){
+  const b=$('advDash'),left=Math.max(0,(a.advDashReadyAt||0)-stageClock);
+  b.disabled=!advDashReady(a,stageClock,TFT.isFrozen(a,stageClock))||!['walk','fight'].includes(adventure.phase);
+  b.textContent=left>.01?'Shift · '+left.toFixed(1)+'s':'Shift · แดช';
+  $('advDashFill').style.width=Math.max(0,Math.min(100,(1-left/ADV_DASH_COOLDOWN)*100))+'%';
+  $('advPerfectCount').textContent='Perfect Dodge '+(adventure.perfectDodges||0);
+ }
+
 function advTick(dt){
  if(!adventure||adventure.phase==='choice'||adventure.phase==='end')return;
  const t=Math.min(.05,Math.max(0,dt)),a=fighters[0];if(!a)return;stageClock+=t;
  const fight=adventure.phase==='fight';
+ const keys=adventure.keys,dx=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),dy=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));
+ if(adventure.dashTap){adventure.dashTap=false;if(advDashStart(a,stageClock,dx,dy,adventure.aim,TFT.isFrozen(a,stageClock))){adventure.skillTap=false;adventure.fireTap=false;adventure.dirty=true;faceDirection(a,a.advDashDir.x);}}
+ if(a.alive&&a.hp>0&&advDashActive(a,stageClock)){advDashTrail(a);advDashAdvance(a,t,advProps());a.node?.classList.add('adv-dashing');position(a);}else a.node?.classList.remove('adv-dashing');
+ a.node?.classList.toggle('adv-perfect',(a.advPerfectFxUntil||0)>stageClock);
  if(fight){advanceNova(enemies);advanceNova(fighters);advanceDots();revealUnsupportedCloaks(fighters);revealUnsupportedCloaks(enemies);}advanceTigerForms();advanceFinalFlames();advanceBlessingRegen();
  for(const u of [...fighters,...enemies]){
   if(!u.alive||u.hp<=0)continue;
@@ -3613,7 +3673,7 @@ function advTick(dt){
   if(fight&&(advanceMadara(u)||advanceTotsuka(u)||advanceExplosion(u,u!==a)))continue;
   u.remaining=Math.max(0,(u.remaining||0)-t);u.walking=false;
   if(u===a){
-   const keys=adventure.keys,dx=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),dy=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));
+   if(advDashActive(u,stageClock)){adventure.skillTap=false;adventure.fireTap=false;continue;}
    if(!u.castUntil)advMove(u,dx,dy,t);
    const skill=adventure.skillTap;adventure.skillTap=false;
    if(!(skill&&advTrySkill(u,h,fight))){const manual=adventure.fire||adventure.fireTap;adventure.fireTap=false;if(manual||(fight&&adventure.autoAim))advNormal(u,h,manual,fight);}
@@ -3633,7 +3693,8 @@ function advHud(full=false){
  $('advTitle').textContent='ชั้น '+adventure.floor+' · '+ADV_NAMES[r.type];$('advStatus').textContent=adventure.phase==='fight'?'ศัตรู '+enemies.length+' · เดินหลบและโจมตี':adventure.phase==='choice'?'เลือกรางวัล':'เดินเข้าประตูเพื่อไปห้องถัดไป';
  $('advVitals').textContent='HP '+fmt(a.hp)+' / '+fmt(a.maxHp)+'  ·  XP '+fmt(adventure.xp)+'  ·  Gold '+fmt(adventure.loot.gold);
  $('advNext').hidden=!(r.type==='boss'&&r.cleared&&adventure.phase==='walk');
- const h=combatHero(a),g=advGauge(a,h),ready=advSkillReady(a,h);$('advSkill').textContent='Q · สกิล '+(ready?'พร้อมใช้':Math.min(g.count,g.need)+'/'+g.need);$('advSkill').disabled=!ready||adventure.phase!=='fight';$('advSkillFill').style.width=Math.min(100,100*g.count/g.need)+'%';
+ advDashHud(a);
+ const h=combatHero(a),g=advGauge(a,h),ready=advSkillReady(a,h)&&!advDashActive(a,stageClock);$('advSkill').textContent='Q · สกิล '+(ready?'พร้อมใช้':Math.min(g.count,g.need)+'/'+g.need);$('advSkill').disabled=!ready||adventure.phase!=='fight';$('advSkillFill').style.width=Math.min(100,100*g.count/g.need)+'%';
  const rows=[...adventure.rooms.values()],mapKey=adventure.floor+'|'+adventure.room+'|'+rows.map(q=>q.visited+':'+q.cleared).join(';');if(adventure.mapKey!==mapKey){adventure.mapKey=mapKey;$('advMap').innerHTML=rows.map(q=>'<span style="grid-column:'+(q.x-Math.min(...rows.map(v=>v.x))+1)+';grid-row:'+(q.y-Math.min(...rows.map(v=>v.y))+1)+'" class="'+(q===r?'current':q.cleared?'clear':q.visited?'seen':'')+'" title="'+ADV_NAMES[q.type]+'">'+(q.type==='boss'?'♛':q.type==='recruit'?'＋':q.type==='blessing'?'✦':q.type==='rest'?'♥':q.type==='treasure'?'◆':q.type==='start'?'⌂':'·')+'</span>').join('');}
  const teamKey=fighters.map(u=>u.id).join('|');
  if(adventure.teamKey!==teamKey){adventure.teamKey=teamKey;$('advTeam').innerHTML=fighters.map(u=>'<div class="adv-member" data-member="'+u.id+'"><img src="'+HEROES[u.id].images.idle+'" alt=""><div><b></b><small class="adv-member-bless"></small><div class="adv-member-hp"><i></i></div><small class="adv-member-vitals"></small></div><button data-level="'+u.id+'">+ Lv</button></div>').join('');}
@@ -3661,7 +3722,7 @@ function advShowReceipt(receipt,reason){
  $('advBank').disabled=false;
 }
 function advFinish(reason){
- if(!adventure||adventure.phase==='end')return;adventure.phase='end';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.keys.clear();
+ if(!adventure||adventure.phase==='end')return;adventure.phase='end';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.dashTap=false;adventure.keys.clear();if(fighters[0])advDashCancel(fighters[0]);
  clearTftShots();$('advChoice').hidden=true;advDoors();
  adventure.receipt=advReceipt(adventure,state.accountEpoch||'');
  advShowReceipt(adventure.receipt,reason);
@@ -3687,7 +3748,7 @@ function advBank(){
 }
 function advInit(){
  document.body.classList.add('adventure-page');const root=el('main',{id:'adventureShell'});
- root.innerHTML='<header class="adv-header"><div><small>WORLD NEXUS · ADVENTURE</small><h1>Dungeon Adventure</h1></div><a id="advHome" href="./index.html">กลับเมือง</a></header><section id="advPicker"><h2>เลือกนักผจญภัย</h2><p>เริ่ม Lv.1 · ใช้ดาวจากคลังเดิม · ค้นหาพรและเพื่อนในดันเจี้ยน</p><div id="advRoster"></div></section><section id="advPlay" hidden><div class="adv-hud"><div class="adv-hero-hud"><img id="advPortrait" alt=""><div class="adv-vital-stack"><b id="advHeroName"></b><div class="adv-meter hp"><i id="advHpFill"></i><span id="advHpText"></span></div><div class="adv-meter xp"><i id="advXpFill"></i><span id="advXpText"></span></div></div></div><div class="adv-room-hud"><b id="advTitle"></b><small id="advStatus"></small><small id="advRoomCount"></small><small id="advVitals" hidden></small></div><div class="adv-wallet"><span>GOLD <b id="advGold">0</b></span><span>เศษรวม <b id="advShards">0</b></span></div><div id="advMap" aria-label="แผนที่ชั้น"></div></div><div class="adv-layout"><div id="advArenaWrap"></div><aside><div class="adv-controls"><button id="advAuto">ตีปกติอัตโนมัติ: ปิด</button><button id="advSkill" disabled>Q · สกิล</button><div class="adv-skill-track"><i id="advSkillFill"></i></div><button id="advLeave">จบและรับรางวัล</button><button id="advNext" hidden>ลงชั้นถัดไป</button></div><h3>ปาร์ตี้</h3><div id="advTeam"></div><small id="advTags"></small><p>WASD / ลูกศร · คลิกซ้าย / Space ตีปกติ · Q ใช้สกิลเมื่อเกจเต็ม · E เข้าประตู · + Lv อัปเลเวล</p><div id="advTouch"><button data-key="w">↑</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button><button data-key="fire">⚔</button></div></aside></div></section><section id="advChoice" class="adv-modal" hidden></section><section id="advEnd" class="adv-modal" hidden><h2 id="advEndTitle"></h2><p id="advEndLoot"></p><button id="advBank">บันทึกรางวัลเข้าบัญชี</button><a href="./index.html">กลับเมือง</a><a href="?adventure=1">เริ่มใหม่</a></section>';
+ root.innerHTML='<header class="adv-header"><div><small>WORLD NEXUS · ADVENTURE</small><h1>Dungeon Adventure</h1></div><a id="advHome" href="./index.html">กลับเมือง</a></header><section id="advPicker"><h2>เลือกนักผจญภัย</h2><p>เริ่ม Lv.1 · ใช้ดาวจากคลังเดิม · ค้นหาพรและเพื่อนในดันเจี้ยน</p><div id="advRoster"></div></section><section id="advPlay" hidden><div class="adv-hud"><div class="adv-hero-hud"><img id="advPortrait" alt=""><div class="adv-vital-stack"><b id="advHeroName"></b><div class="adv-meter hp"><i id="advHpFill"></i><span id="advHpText"></span></div><div class="adv-meter xp"><i id="advXpFill"></i><span id="advXpText"></span></div></div></div><div class="adv-room-hud"><b id="advTitle"></b><small id="advStatus"></small><small id="advRoomCount"></small><small id="advVitals" hidden></small></div><div class="adv-wallet"><span>GOLD <b id="advGold">0</b></span><span>เศษรวม <b id="advShards">0</b></span></div><div id="advMap" aria-label="แผนที่ชั้น"></div></div><div class="adv-layout"><div id="advArenaWrap"></div><aside><div class="adv-controls"><button id="advAuto">ตีปกติอัตโนมัติ: ปิด</button><button id="advSkill" disabled>Q · สกิล</button><div class="adv-skill-track"><i id="advSkillFill"></i></div><button id="advDash">Shift · แดช</button><div class="adv-dash-meter"><i id="advDashFill"></i></div><small id="advPerfectCount">Perfect Dodge 0</small><button id="advLeave">จบและรับรางวัล</button><button id="advNext" hidden>ลงชั้นถัดไป</button></div><h3>ปาร์ตี้</h3><div id="advTeam"></div><small id="advTags"></small><p>WASD / ลูกศร · คลิกซ้าย / Space ตีปกติ · Q ใช้สกิล · Shift แดชหลบ · E เข้าประตู · + Lv อัปเลเวล</p><div id="advTouch"><button data-key="w">↑</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button><button data-key="fire">⚔</button></div></aside></div></section><section id="advChoice" class="adv-modal" hidden></section><section id="advEnd" class="adv-modal" hidden><h2 id="advEndTitle"></h2><p id="advEndLoot"></p><button id="advBank">บันทึกรางวัลเข้าบัญชี</button><a href="./index.html">กลับเมือง</a><a href="?adventure=1">เริ่มใหม่</a></section>';
  document.body.append(root);const arena=$('stageViewport');$('advArenaWrap').append(arena);const doors=el('div',{id:'advDoors'}),props=el('div',{id:'advProps','aria-hidden':'true'});arena.prepend(props);arena.append(doors);
  $('advRoster').innerHTML=IDS.filter(id=>state.owned[id]).map(id=>'<button data-start="'+id+'"><img src="'+HEROES[id].images.art+'" alt=""><b>'+escapeText(HEROES[id].name)+'</b><small>'+HEROES[id].rarity+' · '+progressStars(state.owned[id])+'</small></button>').join('');
  advRecoverReceipt();
@@ -3697,6 +3758,7 @@ function advInit(){
  $('advTeam').onclick=e=>{const b=e.target.closest('[data-level]');if(b)advLevel(b.dataset.level);};
  $('advAuto').onclick=()=>{if(adventure){adventure.autoAim=!adventure.autoAim;$('advAuto').textContent='ตีปกติอัตโนมัติ: '+(adventure.autoAim?'เปิด':'ปิด');}};
  $('advSkill').onclick=()=>{if(adventure)adventure.skillTap=true;};
+ $('advDash').onclick=()=>{if(adventure&&['walk','fight'].includes(adventure.phase))adventure.dashTap=true;};
  $('advHome').onclick=e=>{if(adventure&&!adventure.settled){e.preventDefault();if(adventure.phase!=='end')advFinish('กลับจากการผจญภัย');}};
  $('advLeave').onclick=()=>advFinish('กลับจากการผจญภัย');$('advBank').onclick=advBank;
  $('advNext').onclick=()=>{if(adventure.phase!=='walk'||!advRoom().cleared||advRoom().type!=='boss')return;adventure.floor++;adventure.rooms=advMap();advEnter('0,0','s');};
@@ -3704,10 +3766,10 @@ function advInit(){
  function aim(e){const r=arena.getBoundingClientRect();if(adventure)adventure.aim={x:(e.clientX-r.left-arena.clientLeft)/arena.clientWidth*100,y:(e.clientY-r.top-arena.clientTop)/arena.clientHeight*100};}
  arena.addEventListener('pointermove',aim);arena.addEventListener('pointerdown',e=>{if(!adventure||e.target.closest('[data-door]')||e.button!==0)return;aim(e);adventure.fire=true;adventure.fireTap=true;});
  window.addEventListener('pointerup',()=>{if(adventure)adventure.fire=false;});
- const advKey=e=>({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',KeyQ:'q',Space:' '}[e.code]||e.key.toLowerCase());
- window.addEventListener('keydown',e=>{if(!adventure||adventure.phase==='end'||adventure.phase==='choice')return;const k=advKey(e);if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e','q',' '].includes(k)){e.preventDefault();adventure.keys.add(k);if(k===' '){adventure.fire=true;if(!e.repeat)adventure.fireTap=true;}if(k==='q'&&!e.repeat)adventure.skillTap=true;if(k==='e'&&!e.repeat)for(const {dir} of advNeighbors()){if(advExitDoor(dir))break;}}});
+ const advKey=e=>({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',KeyQ:'q',ShiftLeft:'shift',ShiftRight:'shift',Space:' '}[e.code]||e.key.toLowerCase());
+ window.addEventListener('keydown',e=>{if(!adventure||adventure.phase==='end'||adventure.phase==='choice')return;const k=advKey(e);if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e','q','shift',' '].includes(k)){e.preventDefault();adventure.keys.add(k);if(k===' '){adventure.fire=true;if(!e.repeat)adventure.fireTap=true;}if(k==='q'&&!e.repeat)adventure.skillTap=true;if(k==='shift'&&!e.repeat)adventure.dashTap=true;if(k==='e'&&!e.repeat)for(const {dir} of advNeighbors()){if(advExitDoor(dir))break;}}});
  window.addEventListener('keyup',e=>{if(adventure){adventure.keys.delete(advKey(e));if(advKey(e)===' ')adventure.fire=false;}});
- const release=()=>{if(adventure){adventure.keys.clear();adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;}};window.addEventListener('blur',release);document.addEventListener('visibilitychange',release);
+ const release=()=>{if(adventure){adventure.keys.clear();adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.dashTap=false;}};window.addEventListener('blur',release);document.addEventListener('visibilitychange',release);
  $('advTouch').querySelectorAll('button').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(adventure){if(k==='fire'){adventure.fire=true;adventure.fireTap=true;}else adventure.keys.add(k);}};b.onpointerup=b.onpointercancel=()=>{if(adventure){if(k==='fire')adventure.fire=false;else adventure.keys.delete(k);}};});
 }
 

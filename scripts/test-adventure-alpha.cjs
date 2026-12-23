@@ -47,3 +47,24 @@ for(const kind of ['pillar','wall','crate','chest','brazier','altar','rock']){co
 assert(boxes>50);
 assert(fs.readFileSync(path.join(root,'index.html'),'utf8').includes("location.href='./adventure.html'"));
 console.log('Adventure release: pixel sprite geometry, menu entry, validated idempotent receipt, account epoch and normalized persistence.');
+
+const dashSource=source.slice(source.indexOf('const ADV_DASH_DURATION'),source.indexOf('function advDashTrail('));
+ctx.advSlide=ctx.slide;ctx.adventureMode=true;ctx.adventure={phase:'fight',perfectDodges:0};ctx.statusFx=()=>{};ctx.visualEffect=()=>{};ctx.systemEffect=()=>{};
+vm.runInContext(dashSource+';globalThis.dashStart=advDashStart;globalThis.dashAdvance=advDashAdvance;globalThis.dodge=advDodgeOutcome;globalThis.dodgeHit=advDodgeHit;',ctx);
+const dashActor=()=>({x:30,y:50,alive:true,hp:100,facing:1});
+let d=dashActor();assert(ctx.dashStart(d,1,1,0,null));assert(!ctx.dashStart(d,1.1,1,0,null));
+ctx.dashAdvance(d,.24,props);assert(d.x<38);assert(!ctx.blocked(d.x,d.y,props));
+d=dashActor();assert(ctx.dashStart(d,1,1,1,null));ctx.dashAdvance(d,.24,[]);
+assert(Math.abs(Math.hypot((d.x-30)*7.6,(d.y-50)*7.75)-148.8)<.01);
+assert.equal(ctx.dodge(d,1.05,true),null);assert.equal(ctx.dodge(d,1.10),'perfect');
+assert(Math.abs(d.advDashReadyAt-2.25)<1e-9);assert.equal(ctx.dodge(d,1.11),'dodge');
+assert(Math.abs(d.advDashReadyAt-2.25)<1e-9);assert.equal(ctx.dodge(d,1.23),'dodge');assert.equal(ctx.dodge(d,1.25),null);
+assert(!ctx.dashStart(d,2.24,0,0,null));assert(ctx.dashStart(d,2.25,0,0,null));
+d=dashActor();assert(!ctx.dashStart(d,1,1,0,null,true));d.castUntil=2;assert(!ctx.dashStart(d,1,1,0,null));
+d=dashActor();assert(ctx.dashStart(d,1,1,0,null));ctx.fighters=[d];ctx.stageClock=1.08;
+assert(!ctx.dodgeHit({side:'ally'},d));assert(!ctx.dodgeHit({side:'enemy'},dashActor()));assert(!ctx.dodgeHit({side:'enemy'},d,true));
+assert(ctx.dodgeHit({side:'enemy'},d));assert.equal(ctx.adventure.perfectDodges,1);
+assert(ctx.dodgeHit({side:'enemy'},d));assert.equal(ctx.adventure.perfectDodges,1);
+ctx.adventureMode=false;assert(!ctx.dodgeHit({side:'enemy'},d));
+assert(source.includes("ShiftLeft:'shift'"));assert(source.includes('if(advDodgeHit(attacker,target,dot))return false;'));
+console.log('Adventure dash: normalized movement, wall collision, cooldown, perfect window, once per dash, direct enemy hits only, legacy mode isolation.');
