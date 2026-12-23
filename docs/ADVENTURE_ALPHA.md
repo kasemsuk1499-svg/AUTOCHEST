@@ -24,3 +24,9 @@ Open `adventure.html` on the same origin as the main game. This opt-in page has 
 - Each floor has ten rooms: entry, four combat rooms, boss, recruitment, blessing, rest, and treasure. Treasure offers one existing farm-reward equivalent or one universal shard and is claimable once.
 - Completed run receipts persist until collected; recovery after reload, account epoch validation, and a bounded receipt ledger in the existing save prevent repeat collection. Unfinished runs are not restored. No Idle combat or economy formulas changed.
 - Regression: test script covers connected maps, collision, AI detours, manual rays, charge, pixel sprite geometry, menu link and receipt validation/normalization. Browser playtesting of the release and long-session FPS profiling must be verified separately.
+
+### Release 2 – Dash / Perfect Dodge
+- Shift (or the Dash button): use WASD direction, otherwise pointer or facing. 0.24s at up to 620 arena units/s, 2.1s cooldown; wall collision applies.
+- Direct hostile hits during the first 0.13s grant a Perfect Dodge once per dash and refund 0.85s of cooldown. Remaining dash frames avoid direct hostile hits, but damage-over-time continues. Does not affect allies or Idle.
+- Normal attacks and Q are suppressed during dash; frozen/casting/exhausted heroes cannot begin a dash. Trail reuses existing character images, and respects the transient VFX limit.
+- HUD: dash cooldown and per-run perfect dodge count. No changes to rewards or save schema.
