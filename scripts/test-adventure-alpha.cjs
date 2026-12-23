@@ -3,11 +3,11 @@ const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'s
 const ctx=vm.createContext({Math,Map,Set,console,window:{},TFT:{W:760,H:775}});
 const code=source.slice(source.indexOf('const ADV_DIRS='),source.indexOf('function advRoom()'));
 vm.runInContext(code+';globalThis.map=advMap;globalThis.ray=advRay;globalThis.advance=advAdvanceRay;globalThis.slide=advSlide;globalThis.route=advRoute;globalThis.blocked=advBlocked;globalThis.wallHit=advWallHit;globalThis.free=advFree;',ctx);
-for(let i=0;i<500;i++){const rooms=ctx.map();assert.equal(rooms.size,9);assert.equal([...rooms.values()].filter(r=>r.type==='boss').length,1);const seen=new Set(['0,0']),queue=['0,0'];while(queue.length){const k=queue.shift(),r=rooms.get(k);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=(r.x+dx)+','+(r.y+dy);if(rooms.has(n)&&!seen.has(n)){seen.add(n);queue.push(n);}}}assert.equal(seen.size,rooms.size);}
+for(let i=0;i<500;i++){const rooms=ctx.map();assert.equal(rooms.size,10);assert.equal([...rooms.values()].filter(r=>r.type==='treasure').length,1);assert.equal([...rooms.values()].filter(r=>r.type==='boss').length,1);const seen=new Set(['0,0']),queue=['0,0'];while(queue.length){const k=queue.shift(),r=rooms.get(k);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=(r.x+dx)+','+(r.y+dy);if(rooms.has(n)&&!seen.has(n)){seen.add(n);queue.push(n);}}}assert.equal(seen.size,rooms.size);}
 ctx.fighters=[{x:50,y:50,alive:true,hp:100}];let shot={x:40,y:50,speed:760,life:2,adventureRay:ctx.ray({x:40,y:50},{x:50,y:50})};assert.equal(ctx.advance(shot,.1).hit,true);
 ctx.fighters=[{x:50,y:65,alive:true,hp:100}];shot={x:40,y:50,speed:760,life:2,adventureRay:ctx.ray({x:40,y:50},{x:50,y:50})};assert.equal(ctx.advance(shot,.1).hit,false);
 assert(source.includes('if(adventureMode)return;'));assert(source.includes('const raw=JSON.parse(localStorage.getItem(CORE.KEY)'));
-console.log('Adventure alpha: 500 connected room maps, one boss each, fixed-flight projectile hit/miss, isolated save gate.');
+console.log('Adventure alpha: 500 connected room maps, one boss and treasure each, fixed-flight projectile hit/miss, isolated save gate.');
 
 const props=[{x:40,y:35,w:15,h:30}];
 let actor={x:30,y:50};ctx.slide(actor,35,0,props);assert(actor.x<38);assert(!ctx.blocked(actor.x,actor.y,props));
@@ -29,3 +29,21 @@ main.castUntil=2;assert(!ctx.ready(main,hero));
 ctx.enemies=[{x:50,y:50,alive:true,hp:100}];ctx.fighters=[{x:45,y:50,alive:true,hp:100}];
 shot={side:'ally',x:40,y:50,speed:760,life:2,adventureRay:ctx.ray({x:40,y:50},{x:50,y:50})};assert(ctx.advance(shot,.1).hit);assert.equal(shot.target,ctx.enemies[0]);
 assert(source.includes('KeyQ:\'q\''));assert(source.includes('tftAttack(a,target,false,true)'));console.log('Manual combat: charge capped until Q, cooldown/cast guard, ally ray hits enemy not ally.');
+
+const coreWindow={};
+vm.runInNewContext(fs.readFileSync(path.join(root,'src/idle-core.js'),'utf8'),{window:coreWindow,console});
+const core=coreWindow.AUTOCHEST_IDLE_CORE,roster={asuna:{},kirito:{},silica:{}};
+const initial=core.initial();initial.accountEpoch='test';const account=core.normalized(initial,roster);
+const apply=vm.runInNewContext(source.slice(source.indexOf('function advApplyReceipt('),source.indexOf('function advShowReceipt('))+';advApplyReceipt');
+const receipt={id:'run-1',hero:'asuna',epoch:'test',loot:{gold:20,heroExp:30,rubies:40,universalShards:1,shards:2}};
+const gold=account.gold,shards=account.owned.asuna.shards;
+assert.equal(apply(account,receipt),true);assert.equal(account.gold,gold+20);assert.equal(account.owned.asuna.shards,shards+2);
+assert.equal(apply(account,receipt),false);assert.equal(account.gold,gold+20);
+assert.throws(()=>apply(account,{...receipt,epoch:'wrong'}));assert.throws(()=>apply(account,{...receipt,id:'wrong',loot:{...receipt.loot,gold:-1}}));
+assert(core.normalized(account,roster).adventureReceipts.includes('run-1'));
+const pixelSource=source.slice(source.indexOf('function advPixelProp('),source.indexOf('function advPaintRoom('));
+let boxes=0;const pixel=vm.runInNewContext(pixelSource+';advPixelProp',{el:()=>({getContext:()=>({fillRect:()=>boxes++})})});
+for(const kind of ['pillar','wall','crate','chest','brazier','altar','rock']){const canvas=pixel(kind,30,8);assert(canvas.width>=32);assert.equal(canvas.height,32);}
+assert(boxes>50);
+assert(fs.readFileSync(path.join(root,'index.html'),'utf8').includes("location.href='./adventure.html'"));
+console.log('Adventure release: pixel sprite geometry, menu entry, validated idempotent receipt, account epoch and normalized persistence.');

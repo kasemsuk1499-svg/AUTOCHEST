@@ -17,3 +17,10 @@ Open `adventure.html` on the same origin as the main game. This opt-in page has 
 ## Alpha 3 — manual attack and cast
 - Main hero: click/Space basic attacks, even without a target. Melee uses attack pose and existing swing VFX; ranged uses free-aim projectiles with real enemy collision. Auto basic attacks remain optional, default off.
 - Q / skill button casts after charge fills; companions retain automatic skills. Empty basic attacks charge during combat only (Mei requires landed hits); Megumin retains special cast/exhaustion rules. Target-dependent skills require a valid target while directional skills follow the cursor. Skill/economy balance needs live playtesting.
+
+## Adventure release 1
+- Main menu opens the Adventure page in the same tab. Keep only one game tab open to avoid competing localStorage saves.
+- Original canvas pixel props use the exact existing collision rectangles; floor images and hero/VFX assets are unchanged. Distinct room props, open/locked pixel doors, compact health/XP/skill HUD and stable team/minimap DOM.
+- Each floor has ten rooms: entry, four combat rooms, boss, recruitment, blessing, rest, and treasure. Treasure offers one existing farm-reward equivalent or one universal shard and is claimable once.
+- Completed run receipts persist until collected; recovery after reload, account epoch validation, and a bounded receipt ledger in the existing save prevent repeat collection. Unfinished runs are not restored. No Idle combat or economy formulas changed.
+- Regression: test script covers connected maps, collision, AI detours, manual rays, charge, pixel sprite geometry, menu link and receipt validation/normalization. Browser playtesting of the release and long-session FPS profiling must be verified separately.

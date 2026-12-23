@@ -3351,7 +3351,7 @@ const ADV_DIRS={n:[0,-1],e:[1,0],s:[0,1],w:[-1,0]};
   [['crate',20,27,12,10],['crate',68,63,12,10],['wall',35,46,30,8],['rock',72,27,8,8]]
  ];
  function advMakeProps(type){
-  const layouts={start:[['pillar',25,31,9,12],['pillar',66,31,9,12],['crate',23,62,10,9],['crate',67,62,10,9]],boss:[['pillar',22,32,10,13],['pillar',68,32,10,13],['pillar',22,62,10,13],['pillar',68,62,10,13]],recruit:[['crate',23,35,13,10],['crate',64,35,13,10]],blessing:[['altar',22,38,13,12],['altar',65,38,13,12]],rest:[['rock',23,37,12,10],['rock',65,37,12,10]]};
+  const layouts={start:[['pillar',25,31,9,12],['pillar',66,31,9,12],['crate',23,62,10,9],['crate',67,62,10,9]],boss:[['pillar',22,32,10,13],['pillar',68,32,10,13],['pillar',22,62,10,13],['pillar',68,62,10,13]],recruit:[['crate',23,35,13,10],['crate',64,35,13,10]],blessing:[['altar',22,38,13,12],['altar',65,38,13,12]],rest:[['brazier',23,37,12,10],['brazier',65,37,12,10]],treasure:[['chest',34,42,12,10],['chest',54,42,12,10]]};
   return (layouts[type]||ADV_LAYOUTS[Math.floor(Math.random()*ADV_LAYOUTS.length)]).map(([kind,x,y,w,h])=>({kind,x,y,w,h}));
  }
  function advProps(){return typeof adventure!=='undefined'&&adventure?advRoom()?.props||[]:[];}
@@ -3400,11 +3400,25 @@ const ADV_DIRS={n:[0,-1],e:[1,0],s:[0,1],w:[-1,0]};
   if(!a.advWaypoint||stageClock>(a.advPathAt||0)||Math.hypot(a.x-a.advWaypoint.x,a.y-a.advWaypoint.y)<2){a.advWaypoint=advRoute(a,target,props);a.advPathAt=stageClock+.35;}
   return a.advWaypoint;
  }
+ // Original pixel sprites, rendered once per room at a tiny logical resolution.
+ function advPixelProp(kind,w,h){
+  const canvas=el('canvas');const W=kind==='wall'?Math.max(32,Math.round(w/h*24)):32,H=32;
+  canvas.width=W;canvas.height=H;canvas.className='adv-pixel';const c=canvas.getContext('2d');if(!c)return canvas;
+  const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+  const stone=(x,y,w,h)=>{box(x,y,w,h,'#242a38');box(x+1,y+1,w-2,h-2,'#68758a');box(x+2,y+2,w-4,3,'#a6b1bd');box(x+2,y+h-5,w-4,3,'#424c62');box(x+2,y+5,2,h-10,'#8996a7');box(x+w-4,y+5,2,h-10,'#515e73');};
+  if(kind==='wall'){box(0,0,W,H,'#242936');for(let row=0;row<3;row++){const offset=row%2?8:0;for(let x=-offset;x<W;x+=16)stone(x,row*10,16,10);}box(0,30,W,2,'#323744');}
+  else if(kind==='pillar'||kind==='altar'){stone(0,0,32,32);stone(4,4,24,24);box(8,8,16,16,kind==='altar'?'#3b586a':'#525e72');box(10,10,12,2,'#99a7bb');if(kind==='altar'){box(14,9,4,14,'#80f4dd');box(9,14,14,4,'#80f4dd');box(13,13,6,6,'#e5ffef');}else{box(14,11,4,10,'#6f8095');box(11,14,10,4,'#6f8095');}}
+  else if(kind==='crate'||kind==='chest'){box(0,1,32,31,'#2f2021');box(2,2,28,28,'#956144');for(let y=4;y<29;y+=6){box(3,y,26,5,'#be8960');box(3,y+4,26,1,'#6c4434');}box(2,2,3,28,'#e0b27a');box(27,2,3,28,'#6f4836');box(2,2,28,3,'#dfab73');box(2,27,28,3,'#593a30');if(kind==='crate'){for(let i=5;i<25;i++)box(i,i,4,3,'#e0b27a');}else{box(3,15,26,4,'#8b6739');box(13,14,6,8,'#f4c868');box(15,17,2,3,'#62422e');}}
+  else if(kind==='brazier'){stone(3,17,26,15);box(6,14,20,6,'#382d31');box(11,4,4,11,'#f7ca65');box(15,0,5,15,'#ff9d48');box(20,7,4,10,'#d84d38');box(13,9,6,7,'#fff0a0');}
+  else {box(5,5,22,22,'#303746');box(1,10,30,15,'#303746');box(5,6,22,18,'#677488');box(3,12,26,10,'#677488');box(7,7,15,6,'#a1adba');box(16,15,11,6,'#48556b');box(7,23,19,4,'#424b5b');}
+  return canvas;
+ }
  function advPaintRoom(r){
   const names=['grassland','forest','iron-valley','night-temple','sky-castle',...Array.from({length:17},(_,i)=>'floor-'+String(i+6).padStart(2,'0'))];
   const bg=names[(adventure.floor-1)%names.length];
   $('stageViewport').style.setProperty('--adv-background','url("'+new URL('./assets/backgrounds/'+bg+'.png',location.href).href+'")');
-  $('advProps').replaceChildren(...r.props.map(p=>{const n=el('div',{class:'adv-prop '+p.kind});Object.assign(n.style,{left:p.x+'%',top:p.y+'%',width:p.w+'%',height:p.h+'%'});return n;}));
+  $('stageViewport').dataset.room=r.type;$('stageViewport').classList.remove('adv-enter');void $('stageViewport').offsetWidth;$('stageViewport').classList.add('adv-enter');
+  $('advProps').replaceChildren(...r.props.map(p=>{const n=el('div',{class:'adv-prop '+p.kind});Object.assign(n.style,{left:p.x+'%',top:p.y+'%',width:p.w+'%',height:p.h+'%'});n.append(advPixelProp(p.kind,p.w,p.h));return n;}));
  }
  function advCanAttack(a,b,h){return !!b&&(h.globalRange||dashCharged(a,h)||sarahSkillReady(a,b,h)||advWallHit(a,b,advProps())===Infinity);}
  function advPursue(a,b,h,t){
@@ -3431,7 +3445,7 @@ function advMap(){
  const rooms=new Map(),put=(x,y,type)=>rooms.set(x+','+y,{x,y,type,props:advMakeProps(type),visited:false,cleared:false});
  put(0,0,'start');let x=0,y=0;
  for(let i=1;i<=5;i++){const d=Math.random()<.5?1:-1;if(i%2===0)x+=d;else y--;put(x,y,i===5?'boss':'battle');}
- for(const type of ['recruit','blessing','rest']){
+ for(const type of ['recruit','blessing','rest','treasure']){
   const options=[];for(const r of rooms.values())if(r.type==='battle'||r.type==='start')for(const [dx,dy] of Object.values(ADV_DIRS)){const nx=r.x+dx,ny=r.y+dy;if(!rooms.has(nx+','+ny))options.push([nx,ny]);}
   if(options.length){const [nx,ny]=options[Math.floor(Math.random()*options.length)];put(nx,ny,type);}
  }
@@ -3466,17 +3480,17 @@ function advLevel(id){
  adventure.xp-=cost;p.level++;advStats(a);advHud(true);
 }
 function advStart(id){
- if(!state.owned[id])return;
+ if(!state.owned[id]||adventure&&!adventure.settled)return;
  for(const a of [...fighters,...enemies])unmountCombatActor(a);
  clearTftShots();clearVisualChildren($('fxLayer'));fighters=[];enemies=[];fallenEnemies=[];allyRevives.clear();combat=null;stageClock=0;
- adventure={id,floor:1,rooms:advMap(),room:'0,0',party:{owned:{},squad:[],placements:{}},xp:0,loot:{gold:0,heroExp:0,rubies:0,universalShards:0,shards:0},kills:0,phase:'walk',keys:new Set(),aim:null,fire:false,fireTap:false,skillTap:false,autoAim:false,settled:false,dirty:true,clock:performance.now()};
+ adventure={id,runId:globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2),floor:1,rooms:advMap(),room:'0,0',party:{owned:{},squad:[],placements:{}},xp:0,loot:{gold:0,heroExp:0,rubies:0,universalShards:0,shards:0},kills:0,phase:'walk',keys:new Set(),aim:null,fire:false,fireTap:false,skillTap:false,autoAim:false,settled:false,dirty:true,clock:performance.now()};
  $('advPicker').hidden=true;$('advPlay').hidden=false;refreshArenaSize();
  advAdd(id,50,70);advEnter('0,0','s');advHud(true);
 }
-const ADV_NAMES={start:'ทางเข้า',battle:'ห้องเงาฮีโร่',boss:'ห้องบอส',recruit:'ห้องเพื่อนร่วมทีม',blessing:'แท่นพร',rest:'ห้องพักฟื้น'};
+const ADV_NAMES={start:'ทางเข้า',battle:'ห้องเงาฮีโร่',boss:'ห้องบอส',recruit:'ห้องเพื่อนร่วมทีม',blessing:'แท่นพร',rest:'ห้องพักฟื้น',treasure:'ห้องสมบัติ'};
 function advDoors(){
- const r=advRoom(),locked=adventure.phase==='fight'||adventure.phase==='choice';
- $('advDoors').innerHTML=advNeighbors().map(({dir,k})=>'<button class="adv-door '+dir+'" data-door="'+dir+'" '+(locked?'disabled':'')+' title="'+ADV_NAMES[adventure.rooms.get(k).type]+'">'+({n:'↑',e:'→',s:'↓',w:'←'}[dir])+'</button>').join('');
+ const r=advRoom(),locked=adventure.phase!=='walk';
+ $('stageViewport').dataset.phase=adventure.phase;$('advDoors').innerHTML=advNeighbors().map(({dir,k})=>'<button class="adv-door '+dir+'" data-door="'+dir+'" '+(locked?'disabled':'')+' title="'+ADV_NAMES[adventure.rooms.get(k).type]+'" aria-label="'+ADV_NAMES[adventure.rooms.get(k).type]+'"><span>'+ (locked?'▪':({n:'↑',e:'→',s:'↓',w:'←'}[dir]))+'</span></button>').join('');
 }
 function advEnter(k,from){
  const r=adventure.rooms.get(k);if(!r)return;
@@ -3500,23 +3514,25 @@ function advEnter(k,from){
   }
   combat=enemies[0];applyOpeningCritBuff(fighters);applyOpeningCritBuff(enemies);
  }else if(!r.cleared&&r.type==='recruit'){
-  const candidates=IDS.filter(id=>!adventure.party.owned[id]);advChoice('เลือกเพื่อนร่วมทีม',candidates.sort(()=>Math.random()-.5).slice(0,3).map(id=>({label:HEROES[id].name+' · '+HEROES[id].rarity,detail:'Lv.1 · ดาวตามคลัง (หากยังไม่มี เริ่ม 1★)',img:HEROES[id].images.art,action:()=>advAdd(id,50,55)})));
+  const candidates=IDS.filter(id=>!adventure.party.owned[id]);if(fighters.length>=7){r.cleared=true;}else advChoice('เลือกเพื่อนร่วมทีม',candidates.sort(()=>Math.random()-.5).slice(0,3).map(id=>({label:HEROES[id].name+' · '+HEROES[id].rarity,detail:'Lv.1 · ดาวตามคลัง (หากยังไม่มี เริ่ม 1★)',img:HEROES[id].images.art,action:()=>advAdd(id,50,55)})));
  }else if(!r.cleared&&r.type==='blessing'){
   const pool=Object.values(CORE.BLESSINGS),choices=pool.sort(()=>Math.random()-.5).slice(0,3);advChoice('เลือกพร',choices.map(b=>({label:b.name+' · '+b.rarity,detail:b.description,action:()=>advBlessTarget(b)})),true);
+ }else if(!r.cleared&&r.type==='treasure'){
+  const reward=CORE.farmReward(adventure.floor,'normal');advChoice('หีบสมบัติ',[{label:'เสบียงนักผจญภัย',detail:'Gold '+fmt(reward.gold)+' · EXP '+fmt(reward.exp),action:()=>{adventure.loot.gold+=reward.gold;adventure.loot.heroExp+=reward.exp;adventure.xp+=reward.exp;}},{label:'เศษอัญมณี',detail:'เศษรวม +1',action:()=>{adventure.loot.universalShards++;}}]);
  }else if(!r.cleared&&r.type==='rest'){
   for(const a of fighters)if(a.alive){a.hp=Math.min(a.maxHp,a.hp+Math.round(a.maxHp*.4));position(a);}r.cleared=true;
  }else if(r.type==='start')r.cleared=true;
  advDoors();advHud(true);
 }
 function advChoice(title,choices,chain=false){
- adventure.phase='choice';adventure.fire=false;const panel=$('advChoice');panel.hidden=false;panel.replaceChildren();
+ adventure.phase='choice';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.keys.clear();const panel=$('advChoice');panel.hidden=false;panel.replaceChildren();
  const h=el('h2',{},title);panel.append(h);
- for(const c of choices){const b=el('button',{class:'adv-option'});if(c.img){const img=el('img',{src:c.img,alt:''});b.append(img);}const t=el('span');t.textContent=c.label;const d=el('small');d.textContent=c.detail||'';t.append(d);b.append(t);b.onclick=()=>{c.action();if(!chain)advCloseChoice();};panel.append(b);}
+ for(const c of choices){const b=el('button',{class:'adv-option'});if(c.img){const img=el('img',{src:c.img,alt:''});b.append(img);}const t=el('span');t.textContent=c.label;const d=el('small');d.textContent=c.detail||'';t.append(d);b.append(t);b.onclick=()=>{if(adventure.phase!=='choice'||!b.isConnected)return;for(const v of panel.querySelectorAll('button'))v.disabled=true;c.action();if(!chain)advCloseChoice();};panel.append(b);}
  const skip=el('button',{class:'adv-skip'},'ข้ามรางวัล');skip.onclick=advCloseChoice;panel.append(skip);
  advDoors();
 }
 function advBlessTarget(b){advChoice('มอบพร '+b.name,fighters.map(a=>({label:HEROES[a.id].name,detail:'แทนพรที่สวมใส่อยู่',img:HEROES[a.id].images.art,action:()=>{const p=a.progress;p.blessings={slots:[b.id,null],active:0,targets:[[],[]]};advStats(a);}})));}
-function advCloseChoice(){ $('advChoice').hidden=true;advRoom().cleared=true;adventure.phase='walk';advDoors();advHud(true);}
+function advCloseChoice(){ if(adventure.phase!=='choice')return;$('advChoice').hidden=true;advRoom().cleared=true;adventure.phase='walk';advDoors();advHud(true);}
 function advDefeat(e){
  if(!enemies.includes(e))return;
  if(!e.rewarded){e.rewarded=true;adventure.kills++;const r=e.boss?CORE.bossReward(adventure.floor,'normal'):CORE.farmReward(adventure.floor,'normal');adventure.xp+=r.exp;adventure.loot.gold+=r.gold;adventure.loot.heroExp+=r.exp;adventure.loot.rubies+=r.rubies;if(e.boss){adventure.loot.universalShards+=5;adventure.loot.shards+=1;}}
@@ -3524,7 +3540,7 @@ function advDefeat(e){
  if(!combat){advRoom().cleared=true;adventure.phase='walk';adventure.dirty=true;advDoors();if(advRoom().type==='boss')$('advNext').hidden=false;}
 }
 function advMove(a,dx,dy,dt){const h=combatHero(a),mag=Math.hypot(dx,dy);if(!mag)return;const x=a.x,y=a.y,speed=h.move*TFT.movementMultiplier(a,h)*dt*(a===fighters[0]?1.4:1);advSlide(a,dx/mag*speed/TFT.W*100,dy/mag*speed/TFT.H*100,advProps());a.walking=Math.hypot(a.x-x,a.y-y)>.001;if(a.walking)faceDirection(a,a.x-x);}
-function advExitDoor(dir){if(!adventure||adventure.phase!=='walk'||!fighters[0]?.alive)return;const q=advNeighbors().find(n=>n.dir===dir);if(!q)return;const a=fighters[0],near=dir==='n'?a.y<18&&Math.abs(a.x-50)<9:dir==='s'?a.y>82&&Math.abs(a.x-50)<9:dir==='e'?a.x>82&&Math.abs(a.y-50)<9:a.x<18&&Math.abs(a.y-50)<9;if(!near)return;advEnter(q.k,{n:'s',s:'n',w:'e',e:'w'}[dir]);}
+function advExitDoor(dir){if(!adventure||adventure.phase!=='walk'||!fighters[0]?.alive)return;const q=advNeighbors().find(n=>n.dir===dir);if(!q)return;const a=fighters[0],near=dir==='n'?a.y<18&&Math.abs(a.x-50)<9:dir==='s'?a.y>82&&Math.abs(a.x-50)<9:dir==='e'?a.x>82&&Math.abs(a.y-50)<9:a.x<18&&Math.abs(a.y-50)<9;if(!near)return;advEnter(q.k,{n:'s',s:'n',w:'e',e:'w'}[dir]);return true;}
 function advAim(a){const h=combatHero(a),targets=enemies.filter(e=>e.hp>0&&e.alive!==false&&e.cloakUntil<=stageClock&&advCanAttack(a,e,h));
  if(h.passive?.lockTarget||h.passive?.approachDash)return pickEnemy(a);
  if(!adventure.aim||adventure.autoAim)return TFT.selectCombatTarget(a,targets,stageClock,h);
@@ -3605,7 +3621,7 @@ function advTick(dt){
    const target=u.side==='ally'?pickEnemy(u):targetHero(u);if(target){const ready=sarahSkillReady(u,target,h),close=ready||advPursue(u,target,h,t).inRange;
    if((close||dashCharged(u,h))&&u.remaining<=0&&(u.cloakUntil<=stageClock||h.passive?.shootWhileCloaked)){tftAttack(u,target);u.remaining=Math.max(.06,TFT.attackInterval(u,TFT.meiAttackBase(u,combatHero(u),u.side==='ally'?u.cool:u.delay),stageClock)/bearSpeed(u));}}
   }else if(u.side==='ally'&&TFT.pxDist(u,a)>65){const q=advWaypoint(u,a,advProps());if(q)advMove(u,(q.x-u.x)*TFT.W,(q.y-u.y)*TFT.H,t);}
-  position(u);setWidth(u.hpbar||u.bar,Math.max(0,u.hp/u.maxHp*100)+'%');
+  advFree(u,advProps());position(u);setWidth(u.hpbar||u.bar,Math.max(0,u.hp/u.maxHp*100)+'%');
  }
  if(shots.length)advanceTftShots(t);if(fight)advanceFireTrails();
  if(!a.alive||a.hp<=0){advFinish('ตัวละครหลักพ่ายแพ้');return;}
@@ -3618,38 +3634,78 @@ function advHud(full=false){
  $('advVitals').textContent='HP '+fmt(a.hp)+' / '+fmt(a.maxHp)+'  ·  XP '+fmt(adventure.xp)+'  ·  Gold '+fmt(adventure.loot.gold);
  $('advNext').hidden=!(r.type==='boss'&&r.cleared&&adventure.phase==='walk');
  const h=combatHero(a),g=advGauge(a,h),ready=advSkillReady(a,h);$('advSkill').textContent='Q · สกิล '+(ready?'พร้อมใช้':Math.min(g.count,g.need)+'/'+g.need);$('advSkill').disabled=!ready||adventure.phase!=='fight';$('advSkillFill').style.width=Math.min(100,100*g.count/g.need)+'%';
- const rows=[...adventure.rooms.values()];$('advMap').innerHTML=rows.map(q=>'<span style="grid-column:'+(q.x-Math.min(...rows.map(v=>v.x))+1)+';grid-row:'+(q.y-Math.min(...rows.map(v=>v.y))+1)+'" class="'+(q===r?'current':q.cleared?'clear':q.visited?'seen':'')+'" title="'+ADV_NAMES[q.type]+'">'+(q.type==='boss'?'♛':q.type==='recruit'?'＋':q.type==='blessing'?'✦':q.type==='rest'?'♥':q.type==='start'?'⌂':'·')+'</span>').join('');
- $('advTeam').innerHTML=fighters.map(u=>'<div class="adv-member"><img src="'+HEROES[u.id].images.idle+'" alt=""><div><b>'+escapeText(HEROES[u.id].name)+' · Lv.'+u.progress.level+'</b><small>'+progressStars(u.progress)+' · '+(CORE.blessingFor(u.progress)?.name||'ไม่มีพร')+'</small><small>HP '+fmt(u.hp)+'/'+fmt(u.maxHp)+'</small></div><button data-level="'+u.id+'" '+(!u.alive||adventure.xp<CORE.levelCost(u.progress.level).exp||u.progress.level>=CORE.levelCap(u.progress)?'disabled':'')+'>+ Lv<br><small>'+fmt(CORE.levelCost(u.progress.level).exp)+' XP</small></button></div>').join('');
+ const rows=[...adventure.rooms.values()],mapKey=adventure.floor+'|'+adventure.room+'|'+rows.map(q=>q.visited+':'+q.cleared).join(';');if(adventure.mapKey!==mapKey){adventure.mapKey=mapKey;$('advMap').innerHTML=rows.map(q=>'<span style="grid-column:'+(q.x-Math.min(...rows.map(v=>v.x))+1)+';grid-row:'+(q.y-Math.min(...rows.map(v=>v.y))+1)+'" class="'+(q===r?'current':q.cleared?'clear':q.visited?'seen':'')+'" title="'+ADV_NAMES[q.type]+'">'+(q.type==='boss'?'♛':q.type==='recruit'?'＋':q.type==='blessing'?'✦':q.type==='rest'?'♥':q.type==='treasure'?'◆':q.type==='start'?'⌂':'·')+'</span>').join('');}
+ const teamKey=fighters.map(u=>u.id).join('|');
+ if(adventure.teamKey!==teamKey){adventure.teamKey=teamKey;$('advTeam').innerHTML=fighters.map(u=>'<div class="adv-member" data-member="'+u.id+'"><img src="'+HEROES[u.id].images.idle+'" alt=""><div><b></b><small class="adv-member-bless"></small><div class="adv-member-hp"><i></i></div><small class="adv-member-vitals"></small></div><button data-level="'+u.id+'">+ Lv</button></div>').join('');}
+ for(const u of fighters){const node=$('advTeam').querySelector('[data-member="'+u.id+'"]'),cost=CORE.levelCost(u.progress.level).exp;node.querySelector('b').textContent=HEROES[u.id].name+' · Lv.'+u.progress.level;node.querySelector('.adv-member-bless').textContent=progressStars(u.progress)+' · '+(CORE.blessingFor(u.progress)?.name||'ไม่มีพร');node.querySelector('.adv-member-hp i').style.width=Math.max(0,100*u.hp/u.maxHp)+'%';node.querySelector('.adv-member-vitals').textContent='HP '+fmt(u.hp)+'/'+fmt(u.maxHp);const b=node.querySelector('button');b.disabled=!u.alive||adventure.xp<cost||u.progress.level>=CORE.levelCap(u.progress);b.textContent='+ Lv · '+fmt(cost)+' XP';}
+ if($('advPortrait').getAttribute('src')!==HEROES[a.id].images.idle)$('advPortrait').src=HEROES[a.id].images.idle;$('advHeroName').textContent=HEROES[a.id].name+' · Lv.'+a.progress.level;
+ $('advHpFill').style.width=Math.min(100,Math.max(0,100*a.hp/a.maxHp))+'%';$('advXpFill').style.width=Math.min(100,100*adventure.xp/Math.max(1,CORE.levelCost(a.progress.level).exp))+'%';
+ $('advHpText').textContent=fmt(a.hp)+' / '+fmt(a.maxHp);$('advXpText').textContent=fmt(adventure.xp)+' XP';$('advGold').textContent=fmt(adventure.loot.gold);$('advShards').textContent=fmt(adventure.loot.universalShards);$('advRoomCount').textContent=rows.filter(q=>q.cleared).length+'/'+rows.length+' ห้อง';
  $('advTags').textContent=advTags().filter(t=>t.active).map(t=>t.name+' '+t.active.count).join(' · ')||'ยังไม่มีแท็กทำงาน';
 }
+const ADV_PENDING_KEY=CORE.KEY+':adventure-pending-v1';
+function advReceipt(a,epoch){return {id:a.runId,hero:a.id,epoch,loot:{...a.loot},floor:a.floor,kills:a.kills};}
+function advApplyReceipt(latest,receipt){
+ if(!receipt||typeof receipt.id!=='string'||receipt.id.length>100||receipt.epoch!==(latest.accountEpoch||'')||!latest.owned[receipt.hero])throw Error('บัญชีหรือใบรับรางวัลไม่ตรงกัน');
+ const keys=['gold','heroExp','rubies','universalShards','shards'];
+ for(const k of keys)if(!Number.isSafeInteger(receipt.loot?.[k])||receipt.loot[k]<0||receipt.loot[k]>1e12)throw Error('ข้อมูลรางวัลไม่ถูกต้อง');
+ if((latest.adventureReceipts||[]).includes(receipt.id))return false;
+ for(const k of keys.slice(0,4))latest[k]=Math.min(1e12,(latest[k]||0)+receipt.loot[k]);
+ latest.owned[receipt.hero].shards=Math.min(999999,(latest.owned[receipt.hero].shards||0)+receipt.loot.shards);
+ latest.adventureReceipts=[...(latest.adventureReceipts||[]),receipt.id].slice(-64);
+ return true;
+}
+function advShowReceipt(receipt,reason){
+ const p=$('advEnd');p.hidden=false;$('advEndTitle').textContent=reason;
+ const L=receipt.loot;$('advEndLoot').textContent='ชั้น '+receipt.floor+' · กำจัด '+receipt.kills+' ตัว · Gold '+fmt(L.gold)+' · EXP '+fmt(L.heroExp)+' · Rubies '+fmt(L.rubies)+' · Universal Shards '+fmt(L.universalShards)+' · เศษตัวละครหลัก '+fmt(L.shards);
+ $('advBank').disabled=false;
+}
 function advFinish(reason){
- if(!adventure||adventure.phase==='end')return;adventure.phase='end';adventure.fire=false;adventure.keys.clear();
- clearTftShots();$('advChoice').hidden=true;advDoors();const p=$('advEnd');p.hidden=false;$('advEndTitle').textContent=reason;
- const L=adventure.loot;$('advEndLoot').textContent='Gold '+fmt(L.gold)+' · EXP '+fmt(L.heroExp)+' · Rubies '+fmt(L.rubies)+' · Universal Shards '+fmt(L.universalShards)+' · เศษตัวละครหลัก '+fmt(L.shards);
+ if(!adventure||adventure.phase==='end')return;adventure.phase='end';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.keys.clear();
+ clearTftShots();$('advChoice').hidden=true;advDoors();
+ adventure.receipt=advReceipt(adventure,state.accountEpoch||'');
+ advShowReceipt(adventure.receipt,reason);
+ try{localStorage.setItem(ADV_PENDING_KEY,JSON.stringify(adventure.receipt));}catch(e){$('advEndLoot').textContent+=' · ไม่สามารถเก็บใบรับรางวัลชั่วคราว กรุณากดบันทึกก่อนออก';}
+}
+function advRecoverReceipt(){
+ try{const pending=JSON.parse(localStorage.getItem(ADV_PENDING_KEY)||'null');if(!pending)return;
+ if(pending.epoch!==(state.accountEpoch||'')||!state.owned[pending.hero])return;
+ if((state.adventureReceipts||[]).includes(pending.id)){localStorage.removeItem(ADV_PENDING_KEY);return;}
+ // Validate against a copy before presenting an unclaimed receipt.
+ advApplyReceipt(JSON.parse(JSON.stringify(state)),pending);
+ adventure={phase:'end',receipt:pending,settled:false,keys:new Set(),fire:false};$('advPicker').hidden=true;advShowReceipt(pending,'รางวัลที่ยังไม่ได้รับ');
+ }catch(e){console.warn('Adventure receipt recovery:',e.message);}
 }
 function advBank(){
  if(!adventure||adventure.phase!=='end'||adventure.settled)return;
- try{const raw=JSON.parse(localStorage.getItem(CORE.KEY)||'null'),latest=raw?CORE.normalized(raw,HEROES):state;if((latest.accountEpoch||'')!==(state.accountEpoch||''))throw Error('บัญชีถูกเปลี่ยน');
- const L=adventure.loot;for(const k of ['gold','heroExp','rubies','universalShards'])latest[k]=(latest[k]||0)+L[k];if(latest.owned[adventure.id])latest.owned[adventure.id].shards=(latest.owned[adventure.id].shards||0)+L.shards;latest.lastSaved=Date.now();localStorage.setItem(CORE.KEY,JSON.stringify(latest));adventure.settled=true;$('advBank').disabled=true;$('advEndLoot').textContent+=' · บันทึกเข้าบัญชีแล้ว';}
- catch(e){$('advEndLoot').textContent+=' · บันทึกไม่สำเร็จ: '+e.message;}
+ try{const raw=JSON.parse(localStorage.getItem(CORE.KEY)||'null'),latest=raw?CORE.normalized(raw,HEROES):JSON.parse(JSON.stringify(state));if((latest.accountEpoch||'')!==(state.accountEpoch||''))throw Error('บัญชีถูกเปลี่ยน');
+ const credited=advApplyReceipt(latest,adventure.receipt);latest.lastSaved=Date.now();localStorage.setItem(CORE.KEY,JSON.stringify(latest));
+ adventure.settled=true;$('advBank').disabled=true;
+ try{const pending=JSON.parse(localStorage.getItem(ADV_PENDING_KEY)||'null');if(pending?.id===adventure.receipt.id)localStorage.removeItem(ADV_PENDING_KEY);}catch(e){}
+ $('advEndLoot').textContent+=credited?' · บันทึกเข้าบัญชีแล้ว':' · รางวัลนี้บันทึกแล้ว';
+ }catch(e){$('advEndLoot').textContent+=' · บันทึกไม่สำเร็จ: '+e.message;}
 }
 function advInit(){
  document.body.classList.add('adventure-page');const root=el('main',{id:'adventureShell'});
- root.innerHTML='<header class="adv-header"><div><small>WORLD NEXUS / PLAYABLE ALPHA</small><h1>Dungeon Adventure</h1></div><a href="./index.html">กลับเกมหลัก</a></header><section id="advPicker"><h2>เลือกฮีโร่เริ่มต้น</h2><p>Lv.1 · ใช้ดาวเดิม · เริ่มโดยไม่มีพร</p><div id="advRoster"></div></section><section id="advPlay" hidden><div class="adv-hud"><div><b id="advTitle"></b><small id="advStatus"></small><small id="advVitals"></small></div><div id="advMap"></div></div><div class="adv-layout"><div id="advArenaWrap"></div><aside><div class="adv-controls"><button id="advAuto">ตีปกติอัตโนมัติ: ปิด</button><button id="advSkill" disabled>Q · สกิล</button><div class="adv-skill-track"><i id="advSkillFill"></i></div><button id="advLeave">จบและรับรางวัล</button><button id="advNext" hidden>ลงชั้นถัดไป</button></div><h3>ทีมของเรา</h3><div id="advTeam"></div><small id="advTags"></small><p>WASD / ลูกศร · คลิกซ้าย / Space ตีปกติ · Q ใช้สกิลเมื่อเกจเต็ม · E เข้าประตู · + Lv อัปเลเวล</p><div id="advTouch"><button data-key="w">↑</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button><button data-key="fire">⚔</button></div></aside></div></section><section id="advChoice" class="adv-modal" hidden></section><section id="advEnd" class="adv-modal" hidden><h2 id="advEndTitle"></h2><p id="advEndLoot"></p><button id="advBank">บันทึกรางวัลเข้าบัญชี</button><a href="./index.html">กลับเมือง</a><a href="?adventure=1">เริ่มใหม่</a></section>';
+ root.innerHTML='<header class="adv-header"><div><small>WORLD NEXUS · ADVENTURE</small><h1>Dungeon Adventure</h1></div><a id="advHome" href="./index.html">กลับเมือง</a></header><section id="advPicker"><h2>เลือกนักผจญภัย</h2><p>เริ่ม Lv.1 · ใช้ดาวจากคลังเดิม · ค้นหาพรและเพื่อนในดันเจี้ยน</p><div id="advRoster"></div></section><section id="advPlay" hidden><div class="adv-hud"><div class="adv-hero-hud"><img id="advPortrait" alt=""><div class="adv-vital-stack"><b id="advHeroName"></b><div class="adv-meter hp"><i id="advHpFill"></i><span id="advHpText"></span></div><div class="adv-meter xp"><i id="advXpFill"></i><span id="advXpText"></span></div></div></div><div class="adv-room-hud"><b id="advTitle"></b><small id="advStatus"></small><small id="advRoomCount"></small><small id="advVitals" hidden></small></div><div class="adv-wallet"><span>GOLD <b id="advGold">0</b></span><span>เศษรวม <b id="advShards">0</b></span></div><div id="advMap" aria-label="แผนที่ชั้น"></div></div><div class="adv-layout"><div id="advArenaWrap"></div><aside><div class="adv-controls"><button id="advAuto">ตีปกติอัตโนมัติ: ปิด</button><button id="advSkill" disabled>Q · สกิล</button><div class="adv-skill-track"><i id="advSkillFill"></i></div><button id="advLeave">จบและรับรางวัล</button><button id="advNext" hidden>ลงชั้นถัดไป</button></div><h3>ปาร์ตี้</h3><div id="advTeam"></div><small id="advTags"></small><p>WASD / ลูกศร · คลิกซ้าย / Space ตีปกติ · Q ใช้สกิลเมื่อเกจเต็ม · E เข้าประตู · + Lv อัปเลเวล</p><div id="advTouch"><button data-key="w">↑</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button><button data-key="fire">⚔</button></div></aside></div></section><section id="advChoice" class="adv-modal" hidden></section><section id="advEnd" class="adv-modal" hidden><h2 id="advEndTitle"></h2><p id="advEndLoot"></p><button id="advBank">บันทึกรางวัลเข้าบัญชี</button><a href="./index.html">กลับเมือง</a><a href="?adventure=1">เริ่มใหม่</a></section>';
  document.body.append(root);const arena=$('stageViewport');$('advArenaWrap').append(arena);const doors=el('div',{id:'advDoors'}),props=el('div',{id:'advProps','aria-hidden':'true'});arena.prepend(props);arena.append(doors);
  $('advRoster').innerHTML=IDS.filter(id=>state.owned[id]).map(id=>'<button data-start="'+id+'"><img src="'+HEROES[id].images.art+'" alt=""><b>'+escapeText(HEROES[id].name)+'</b><small>'+HEROES[id].rarity+' · '+progressStars(state.owned[id])+'</small></button>').join('');
+ advRecoverReceipt();
+ root.querySelectorAll('#advEnd a').forEach(link=>link.addEventListener('click',e=>{if(adventure&&!adventure.settled){e.preventDefault();$('advEndLoot').textContent+=' · กรุณากดบันทึกรางวัลก่อนออก';}}));
+ window.addEventListener('beforeunload',e=>{if(adventure&&!adventure.settled){e.preventDefault();e.returnValue='';}});
  $('advRoster').onclick=e=>{const b=e.target.closest('[data-start]');if(b)advStart(b.dataset.start);};
  $('advTeam').onclick=e=>{const b=e.target.closest('[data-level]');if(b)advLevel(b.dataset.level);};
  $('advAuto').onclick=()=>{if(adventure){adventure.autoAim=!adventure.autoAim;$('advAuto').textContent='ตีปกติอัตโนมัติ: '+(adventure.autoAim?'เปิด':'ปิด');}};
  $('advSkill').onclick=()=>{if(adventure)adventure.skillTap=true;};
+ $('advHome').onclick=e=>{if(adventure&&!adventure.settled){e.preventDefault();if(adventure.phase!=='end')advFinish('กลับจากการผจญภัย');}};
  $('advLeave').onclick=()=>advFinish('กลับจากการผจญภัย');$('advBank').onclick=advBank;
  $('advNext').onclick=()=>{if(adventure.phase!=='walk'||!advRoom().cleared||advRoom().type!=='boss')return;adventure.floor++;adventure.rooms=advMap();advEnter('0,0','s');};
  doors.onclick=e=>{const b=e.target.closest('[data-door]');if(b)advExitDoor(b.dataset.door);};
- function aim(e){const r=arena.getBoundingClientRect();if(adventure)adventure.aim={x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100};}
+ function aim(e){const r=arena.getBoundingClientRect();if(adventure)adventure.aim={x:(e.clientX-r.left-arena.clientLeft)/arena.clientWidth*100,y:(e.clientY-r.top-arena.clientTop)/arena.clientHeight*100};}
  arena.addEventListener('pointermove',aim);arena.addEventListener('pointerdown',e=>{if(!adventure||e.target.closest('[data-door]')||e.button!==0)return;aim(e);adventure.fire=true;adventure.fireTap=true;});
  window.addEventListener('pointerup',()=>{if(adventure)adventure.fire=false;});
  const advKey=e=>({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',KeyQ:'q',Space:' '}[e.code]||e.key.toLowerCase());
- window.addEventListener('keydown',e=>{if(!adventure)return;const k=advKey(e);if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e','q',' '].includes(k)){e.preventDefault();adventure.keys.add(k);if(k===' '){adventure.fire=true;if(!e.repeat)adventure.fireTap=true;}if(k==='q'&&!e.repeat)adventure.skillTap=true;if(k==='e'&&!e.repeat)for(const {dir} of advNeighbors())advExitDoor(dir);}});
+ window.addEventListener('keydown',e=>{if(!adventure||adventure.phase==='end'||adventure.phase==='choice')return;const k=advKey(e);if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e','q',' '].includes(k)){e.preventDefault();adventure.keys.add(k);if(k===' '){adventure.fire=true;if(!e.repeat)adventure.fireTap=true;}if(k==='q'&&!e.repeat)adventure.skillTap=true;if(k==='e'&&!e.repeat)for(const {dir} of advNeighbors()){if(advExitDoor(dir))break;}}});
  window.addEventListener('keyup',e=>{if(adventure){adventure.keys.delete(advKey(e));if(advKey(e)===' ')adventure.fire=false;}});
  const release=()=>{if(adventure){adventure.keys.clear();adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;}};window.addEventListener('blur',release);document.addEventListener('visibilitychange',release);
  $('advTouch').querySelectorAll('button').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(adventure){if(k==='fire'){adventure.fire=true;adventure.fireTap=true;}else adventure.keys.add(k);}};b.onpointerup=b.onpointercancel=()=>{if(adventure){if(k==='fire')adventure.fire=false;else adventure.keys.delete(k);}};});
