@@ -64,3 +64,15 @@
 #advRoster img{background:#e3e1dc;border-radius:2px}
 @media(max-width:850px){#adventureShell{padding:8px}.adv-hud{grid-template-columns:minmax(140px,1fr) minmax(110px,1fr) auto;gap:8px;padding:6px}.adv-wallet{display:none}.adv-layout{grid-template-columns:minmax(0,1fr)}.adventure-page #stageViewport{width:100%!important;max-width:760px!important}.adv-layout aside{padding:10px}.adv-hero-hud>img{width:35px;height:48px}.adv-room-hud b{font-size:13px}.adv-room-hud small{font-size:10px}#advMap{grid-auto-columns:13px;grid-auto-rows:13px}#advMap span{font-size:9px;line-height:11px}}
 @media(prefers-reduced-motion:reduce){.adv-enter{animation:none!important}.adv-meter i,.adv-skill-track i{transition:none}}
+
+/* Dungeon dash and timing feedback; no new sprite downloads. */
+.adv-controls #advDash,.adv-dash-meter,#advPerfectCount{grid-column:1/-1}
+.adv-controls #advDash:not(:disabled){background:#22434b;border-color:#7ecdc8;color:#d2fff9}
+.adv-dash-meter{height:5px;overflow:hidden;background:#182d35;border:1px solid #43515a}
+.adv-dash-meter i{display:block;width:100%;height:100%;background:#68d8d1;transition:width .1s linear}
+#advPerfectCount{color:#8ae9e1;font-size:11px;font-variant-numeric:tabular-nums}
+.adv-dash-echo{position:absolute;width:10%;height:14%;object-fit:contain;pointer-events:none;transform:translate(-50%,-85%) scaleX(var(--echo-facing,1));opacity:.35;filter:brightness(1.3) saturate(.7);animation:adv-dash-fade .18s linear forwards}
+@keyframes adv-dash-fade{to{opacity:0}}
+.adventure-page .fighter.adv-dashing img{filter:drop-shadow(0 0 3px #85e9e9)}
+.adventure-page .fighter.adv-perfect img{filter:drop-shadow(0 0 4px #a8fff2) drop-shadow(0 0 7px #f9efb1)}
+@media(prefers-reduced-motion:reduce){.adv-dash-echo{display:none}.adv-dash-meter i{transition:none}}
