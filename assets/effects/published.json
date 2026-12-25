@@ -3238,6 +3238,16 @@
         "attackFlipX": false,
         "attackFlipY": false
       }
+    },
+    "sukuna": {
+      "original": {
+        "idle": 1.03,
+        "attack": 1.75,
+        "idleFlipX": false,
+        "idleFlipY": false,
+        "attackFlipX": false,
+        "attackFlipY": false
+      }
     }
   }
 }
