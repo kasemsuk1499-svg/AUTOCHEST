@@ -270,7 +270,9 @@
  }
  const bossDamageMultiplier=(hero,target)=>target?.boss===true?Math.max(1,hero?.passive?.bossMultiplier||1):1;
  const cleaveTargets=(target,others,radius)=>others.filter(u=>u!==target&&u.hp>0&&u.alive!==false&&pxDist(u,target)<=radius);
- const incomingDamage=(raw,hero,damageType)=>Math.max(0,raw*(1-clamp(hero?.passive?.damageReduction||0,0,.95))*(damageType==='magic'?1-clamp(hero?.passive?.magicResistance||0,0,1):1));
+ // Flat defense is opt-in. Legacy heroes keep their existing percentage reductions.
+ const defenseMultiplier=(hero,type,penetration=0)=>100/(100+Math.max(0,Number(type==='magic'?hero?.magicDefense:hero?.physicalDefense)||0)*(1-clamp(Number(penetration)||0,0,1)));
+ const incomingDamage=(raw,hero,damageType,penetration=0)=>Math.max(0,raw*defenseMultiplier(hero,damageType,penetration)*(1-clamp(hero?.passive?.damageReduction||0,0,.95))*(damageType==='magic'?1-clamp(hero?.passive?.magicResistance||0,0,1):1));
  // Timed debuffs refresh; overlapping applications retain the strongest active amount.
  function applyDebuff(target,config,clock){
   if(!target||target.hp<=0||target.alive===false||!config)return false;
@@ -422,5 +424,19 @@ function resolveDamage(target,raw,pierceShield=false){
   if(!target.shield)target.shieldSource=null;
   return {damage,absorbed,total};
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
+ // Combo progress is separate from generic skill charge, so blessings cannot bypass it.
+ function sukunaGauge(actor,hero){
+  const need=4*hero.passive.comboRounds;
+  return {count:Math.min(need,Math.max(0,actor.sukunaCombo||0)),need};
+ }
+ function sukunaAction(actor,hero,allowFuga=true){
+  const g=sukunaGauge(actor,hero);
+  if(g.count>=g.need&&allowFuga){actor.sukunaCombo=0;return {fuga:true,power:hero.skillPower};}
+  const step=(actor.sukunaStep||0)%4,p=hero.passive;
+  actor.sukunaStep=(step+1)%4;
+  actor.sukunaCombo=Math.min(g.need,g.count+1);
+  return {step,ready:g.count<g.need&&actor.sukunaCombo===g.need,event:['sukunaDismantle','sukunaDouble','sukunaCleave','sukunaSlaughter'][step],
+   hits:[1,2,1,p.slaughterHits][step],power:[1,.75,1.8,.6][step],penetration:step===2?p.cleavePenetration:0};
+ }
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({sukunaGauge,sukunaAction,defenseMultiplier,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
 })();

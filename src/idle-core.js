@@ -192,7 +192,8 @@
   "daisy": "ยอดผาแห่งการพิพากษา",
   "mei": "หุบเขาพยัคฆ์ขาว",
   "rin": "ตำหนักมังกรสุริยันจันทรา",
-  "madara": "สมรภูมิเทพสงครามอุจิวะ"
+  "madara": "สมรภูมิเทพสงครามอุจิวะ",
+  "sukuna": "อาณาเขตแห่งราชาคำสาป"
 });
  function stageName(stage,roster=window.AUTOCHEST_CHARACTERS?.HEROES){
   const id=floorBossId(stage,roster),hero=id&&roster?.[id];
@@ -300,7 +301,7 @@
  // No universal skill cooldown; attack charge and each skill's own cast/rest govern cadence.
  const SKILL_MIN_INTERVAL=0;
  // Compensate for removing the universal cooldown with two more charge actions.
- const skillAttackCount=hero=>Math.max(1,Math.max(1,Math.floor(number(hero?.triggerEvery,4)))+(hero?.effect==='madara'||hero?.effect==='dragonNova'?0:5)-(hero?.blessingCharge||0));
+ const skillAttackCount=hero=>hero?.effect==='fuga'?4*hero.passive.comboRounds:Math.max(1,Math.max(1,Math.floor(number(hero?.triggerEvery,4)))+(hero?.effect==='madara'||hero?.effect==='dragonNova'?0:5)-(hero?.blessingCharge||0));
  const openingSkillStacks=hero=>hero?.effect==='dash'&&hero.passive?.openingDash?skillAttackCount(hero):0;
  const explosionCastSeconds=hero=>Math.max(1,number(hero?.castSeconds,5))+1;
  const explosionRestSeconds=rest=>Math.max(0,number(rest,2))+2;
@@ -350,6 +351,7 @@
  const isTankHero=h=>h.team==='ป้องกัน'||!!h.guard;
  const isSupportHero=h=>!!(h.support?.healHp||h.support?.reviveHp||h.support?.attackUp||h.support?.physicalAttackUp||h.support?.magicAttackUp||h.support?.speedUp||h.passive?.healOnAttack||/SUPPORT|HEALER|REVIVER/i.test(h.role||''));
  const synergyDefs=[
+  {id:'curse_king',name:'ราชาคำสาป',icon:'⛩️',match:h=>h.id==='sukuna',allAllies:true,noWildcard:true,tiers:[{count:1,crit:.20}]},
   {id:'konosuba_trio',name:'ปาร์ตี้มหาวิบัติ',icon:'🍀',match:h=>['kazuma','aqua','megumin'].includes(h.id),tiers:[{count:3,special:'เมกุมิน + อควา + คาซึมะมีชีวิตครบ (อาเธอเรียแทนผู้ที่ไม่ได้ลงทีมได้ 1 ตัว): EXPLOSION ซ้ำได้'}]},
   {id:'celestial_beast',name:'สัตว์สวรรค์',icon:'🦊',match:h=>factionOf(h)==='celestial_beast',allAllies:true,showFuture:true,tiers:[{count:2,atk:.35},{count:4,atk:.35,dotRecoveryDown:.40},{count:7,atk:.35,dotRecoveryDown:.40,phoenixRebirth:1}]},
   {id:'uchiha',name:'อุจิวะ',icon:'🔴',match:h=>h.clan==='uchiha',tiers:[{count:2,atk:.20,crit:.15}]},
@@ -400,7 +402,7 @@
    const members=ids.filter(id=>available.includes(id));
    // One virtual count per tag, only when it reaches an existing threshold exactly.
    // Native members remain unchanged: membership-only effects never spread to the wildcard.
-   const assistedBy=wildcard&&tiers.some(t=>t.count===members.length+1)?wildcard:null;
+   const assistedBy=!def.noWildcard&&wildcard&&tiers.some(t=>t.count===members.length+1)?wildcard:null;
    const effectiveCount=members.length+(assistedBy?1:0);
    const active=tiers.filter(t=>t.count<=effectiveCount).at(-1)||null;
    const next=tiers.find(t=>t.count>effectiveCount)||null;

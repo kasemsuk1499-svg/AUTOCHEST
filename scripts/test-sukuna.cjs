@@ -1,0 +1,39 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),ctx=vm.createContext({window:{},Date,Math,URLSearchParams});
+const run=f=>vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
+run('src/characters.js');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+for(const m of html.matchAll(/src="\.\/(src\/characters\/heroes\/[^?"]+)\?/g))run(m[1]);
+run('src/idle-core.js');run('src/idle-tft-combat.js');run('src/idle-vfx.js');
+const H=ctx.window.AUTOCHEST_CHARACTERS.HEROES,C=ctx.window.AUTOCHEST_IDLE_CORE,T=ctx.window.AUTOCHEST_TFT_COMBAT,V=ctx.window.AUTOCHEST_VFX,h=H.sukuna;
+assert.equal(h.rarity,'UR');assert.equal(C.floorBossId(111,H),'sukuna');assert.equal(C.maxStage(H),115);
+assert(C.summonOdds(H).some(x=>x.id==='sukuna'&&x.rate>0));
+const state=C.initial();state.owned.sukuna={level:1,stars:1};state.owned.artoria={level:1,stars:1};state.squad=['sukuna','asuna','kirito','artoria'];
+const tags=C.teamSynergies(state,H);assert.equal(tags.find(x=>x.id==='curse_king').active.crit,.2);
+for(const id of state.squad)assert(Math.abs(C.synergyBonus(id,tags).crit-.2)<1e-9);
+assert.equal(C.teamSynergies(state,H,'enemy').length,0);
+state.squad=['asuna','artoria'];assert.equal(C.teamSynergies(state,H).find(x=>x.id==='curse_king').active,null);
+for(const n of [1,2,3,4,5]){
+ const hero=C.heroAtStars(h,n),a={attacks:999};
+ const need=n===5?8:12;
+ for(let i=0;i<need;i++){
+  const action=T.sukunaAction(a,hero);
+  assert.equal(action.step,i%4);assert.equal(action.hits,[1,2,1,n>=4?8:5][i%4]);
+  assert.equal(action.power,[1,.75,1.8,.6][i%4]);assert.equal(action.penetration,i%4===2?(n>=5?1:n>=3?.6:.3):0);
+  assert.equal(!!action.ready,i===need-1);assert.equal(T.sukunaGauge(a,hero).count,i+1);
+ }
+ assert.equal(T.sukunaAction(a,hero,false).fuga,undefined);
+ assert.equal(T.sukunaGauge(a,hero).count,need);
+ const f=T.sukunaAction(a,hero);
+ assert.equal(f.fuga,true);assert.equal(f.power,n>=5?18:12);assert.equal(T.sukunaGauge(a,hero).count,0);
+}
+assert.equal(T.incomingDamage(100,{physicalDefense:100},'physical'),50);
+assert.equal(T.incomingDamage(100,{physicalDefense:100},'physical',1),100);
+assert.equal(T.incomingDamage(100,{},'physical'),100);
+assert.equal(T.incomingDamage(100,{magicDefense:100},'magic'),50);
+for(const k of Object.keys(h.visual.fxLabels)){
+ const spec=V.getSpec(h,k),p=path.resolve(root,spec.src),b=fs.readFileSync(p);
+ assert(b.length<1.5*1024*1024);assert.equal(b.readUInt32BE(16)%spec.cols,0);assert.equal(b.readUInt32BE(20)%spec.rows,0);assert(spec.frames<=spec.cols*spec.rows);
+}
+for(const n of ['floor-23','nightmare-floor-23']){const b=fs.readFileSync(path.join(root,'assets/backgrounds',n+'.png'));assert.equal(b.readUInt32BE(16),1520);assert.equal(b.readUInt32BE(20),1550)}
+console.log('Sukuna: roster, floor, player-only tag, wildcard exclusion, combo gates, star bonuses, typed defense, and VFX grids passed.');
