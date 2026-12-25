@@ -12,10 +12,12 @@ for(const [,name] of html.matchAll(/data-open-panel="([^"]+)"/g))assert(ids.incl
 for(const id of ['stageViewport','boardGrid','heroLayer','monsterLayer','fxLayer','challengeBtn','autoQuickBtn','formationQuickBtn','teamSlots','heroList','collectionDisclosure','summonHundredBtn','farmMode','enterDungeonBtn','offlineBtn','resetAccountBtn'])assert(ids.includes(id),id);
 assert.match(html,/class="game-nav hub-nav game-dock"/);
 assert.match(html,/href="\.\/adventure\.html"/);
-assert.match(html,/src\/game-hud\.js\?v=0\.20\.165/);
+assert.match(html,/src\/game-hud\.js\?v=0\.20\.166/);
 assert.match(css,/aspect-ratio:1520\/1550/);
 assert.match(css,/#stageViewport:not\(\.formation-active\)/);
 assert(!html.match(/id="formationQuickBtn"[^>]*hidden/));
+assert.match(css,/#formationQuickBtn\{display:block\}/);
+assert.match(css,/grid-template-areas:"arena mission" "arena party"/);
 class Node {
  constructor(id){this.id=id;this.events={};this.attrs={};this.hidden=false;this.open=false;this.checked=false;this.textContent='';this.classes=new Set();this.classList={contains:x=>this.classes.has(x),toggle:(x,v)=>v?this.classes.add(x):this.classes.delete(x)};this.dataset={};}
  addEventListener(name,fn){this.events[name]=fn}

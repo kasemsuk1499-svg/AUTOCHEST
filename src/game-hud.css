@@ -152,3 +152,21 @@
  .world-nexus-hud .main-layout,.world-nexus-hud .startup-error,.world-nexus-hud .game-footnote{grid-column:1/-1}
  .world-nexus-hud .main-layout{margin-top:10px;grid-template-columns:minmax(0,min(790px,max(360px,calc((100dvh - 345px)*.981)))) minmax(320px,390px)}
 }
+
+/* Game mode has a dedicated mission HUD: desktop arena can use the full height. */
+.world-nexus-hud .mission-card{grid-area:mission;min-width:0;overflow:hidden;padding:0 0 3px;border:1px solid #87724b85;border-radius:5px;background:linear-gradient(155deg,#1b2636,#111925 75%);box-shadow:0 7px 28px #0005}
+.world-nexus-hud .stage-card{grid-area:arena}
+.world-nexus-hud .sidebar{grid-area:party}
+.world-nexus-hud #formationQuickBtn{display:block}
+.world-nexus-hud .battle-actions{align-items:stretch}
+@media(min-width:900px){
+ .world-nexus-hud .main-layout{grid-template-areas:"arena mission" "arena party";grid-template-rows:auto 1fr;grid-template-columns:minmax(0,min(790px,max(320px,calc((100dvh - 270px)*.981)))) minmax(320px,390px);align-items:start}
+ .world-nexus-hud .sidebar{max-height:calc(100dvh - 340px)}
+}
+@media(min-width:1150px){
+ .world-nexus-hud .main-layout{grid-template-columns:minmax(0,min(790px,max(320px,calc((100dvh - 230px)*.981)))) minmax(320px,390px)}
+ .world-nexus-hud .sidebar{max-height:calc(100dvh - 290px)}
+}
+@media(max-width:899px){
+ .world-nexus-hud .main-layout{grid-template-areas:"mission" "arena" "party";grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
+}
