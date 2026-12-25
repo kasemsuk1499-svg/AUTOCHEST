@@ -2763,6 +2763,37 @@
         "airtimeMs": 0,
         "loopFrames": false
       }
+    },
+    "sukuna": {
+      "sukunaDismantle": {
+        "src": "./assets/effects/sukuna/dismantle.png",
+        "cols": 4,
+        "rows": 5,
+        "row": 0,
+        "col": 0,
+        "frames": 20,
+        "size": 140,
+        "ms": 300,
+        "mode": "point",
+        "flipX": false,
+        "flipY": false,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -90,
+        "spin": 0,
+        "offsetX": 0,
+        "offsetY": 0,
+        "thickness": 48,
+        "orientation": "horizontal",
+        "hue": 0,
+        "saturation": 100,
+        "brightness": 100,
+        "opacity": 100,
+        "colorize": false,
+        "delayMs": 0,
+        "airtimeMs": 0,
+        "loopFrames": false
+      }
     }
   },
   "costumes": {
