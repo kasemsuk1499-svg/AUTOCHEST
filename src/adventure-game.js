@@ -2561,11 +2561,26 @@ function sukunaAttack(attacker,target,hero,allowFuga=true){
  attacker.attackUntil=stageClock+(hero.visual?.attackMs||340)/1000;
  pose(attacker,true);playAttackAnimation(attacker);
  if(TFT.sukunaDomainActive(attacker,stageClock)){
-  for(const u of foes.slice()){
-   if((!trialContext&&!combat)||attacker.hp<=0||attacker.alive===false)break;
-   if(u.hp<=0||u.alive===false)continue;
-   visualEffect('sukunaDomainSlash',attacker,u.x,u.y);
-   tftDamage(attacker,u,attacker.atk,0,false,false,null,false,false,null,null,{type:'physical'});
+  const action=TFT.sukunaDomainAction(hero),victims=foes.filter(u=>u.hp>0&&u.alive!==false);
+  const inRoster=()=>trialContext||(attacker.side==='ally'?fighters:enemies).includes(attacker);
+  let landed=0;
+  if(trialContext)attacker.lastDomainAttack=action.name;
+  for(let i=0;i<action.hits;i++){
+   for(const u of victims){
+    if((!trialContext&&(!combat||!inRoster()))||attacker.hp<=0||attacker.alive===false)break;
+    if(u.hp<=0||u.alive===false)continue;
+    if(tftDamage(attacker,u,attacker.atk*action.power,0,false,false,null,false,false,null,null,{type:'physical',penetration:action.penetration}))landed++;
+   }
+  }
+  if(inRoster()&&landed>0)showHealing(TFT.sukunaDomainHeal(attacker,hero,landed,stageClock,healingBonus(attacker)),attacker,'lifesteal');
+  // Project each rolled move directly onto each victim; the domain ignores the normal slash range.
+  // Render after the damage numbers so multihit bursts cannot evict the actual slash artwork.
+  if(!backgroundSession&&(trialContext||combat&&inRoster())){
+   const authored=VFX?.getSpec(HEROES[attacker.id],action.event,costumeFxFor(attacker),actorCostume(attacker)?.id||'');
+   if(authored){
+    const spec={...authored,mode:'point',delayMs:0};
+    for(const u of victims)renderVfxRegion(spec,{x:u.x,y:u.y},null,.7);
+   }else for(const u of victims)visualEffect('sukunaDomainSlash',attacker,u.x,u.y);
   }
   return;
  }
@@ -2977,7 +2992,7 @@ function resetTrial(){
  $('trialSkillName').innerHTML=rarityBadge(h)+' '+escapeText(h.skill)+(trial.costume?' <span class="costume-rarity '+(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.rarity==='LEGENDARY'?'legendary':'epic')+'">'+escapeText(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.name||trial.costume)+'</span>':'');
  $('trialStats').textContent='HP '+fmt(st.hp)+' · '+attackTypeLabel(trial.hero)+' '+fmt(trial.hero.atk)+' · '+(h.globalRange?'ทั่วสนาม':h.range+' ช่อง');
  $('trialPassive').disabled=!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
- $('trialPassive').textContent=id==='sukuna'?(h.passive.domainCasts?'ทดลองฟูกะ 3 ครั้ง → อาณาเขต':'ทดลองคอมโบครบเงื่อนไข → ฟูกะ'):id==='rin'?'ทดลองตรา + เพื่อนโจมตี':h.effect==='madara'?'ทดสอบพลังสงคราม ×20':h.passive?.tigerFormSeconds?'ทดสอบสะสม 2 สกิล / แปลงร่าง':h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบต้านเวท / Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
+ $('trialPassive').textContent=id==='sukuna'?(h.passive.domainCasts?'ทดลองฟูกะ '+h.passive.domainCasts+' ครั้ง → อาณาเขต':h.passive.domainRevive?'ทดลองคืนชีพ → อาณาเขต':'ทดลองคอมโบครบเงื่อนไข → ฟูกะ'):id==='rin'?'ทดลองตรา + เพื่อนโจมตี':h.effect==='madara'?'ทดสอบพลังสงคราม ×20':h.passive?.tigerFormSeconds?'ทดสอบสะสม 2 สกิล / แปลงร่าง':h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบต้านเวท / Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
  withTrial(()=>{applyOpeningCritBuff(fighters);renderTrial();warmActiveActors();});
 }
 // Keep the whole delayed skill sequence visible in Hero Trial.
@@ -3010,7 +3025,7 @@ function renderTrial(){
  const h=combatHero(scene.hero);
  $('trialPassive').disabled=busy||!scene.hero.alive||!!scene.hero.exhausted||!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
  if($('trialRevive')){$('trialRevive').hidden=!(h.passive?.finalFlameSeconds||h.passive?.tigerFormSeconds||h.passive?.domainRevive);$('trialRevive').disabled=busy||!scene.hero.alive||!!scene.hero.finalFlameUntil||!!scene.hero.tigerUsed||!!scene.hero.sukunaRevived;$('trialRevive').textContent=h.passive?.domainRevive?'ทดสอบคืนชีพ '+(scene.hero.sukunaRevived?1:0)+'/1':h.passive?.tigerFormSeconds?'🐯 ทดสอบคืนชีพ '+(scene.hero.tigerUsed?1:0)+'/1':(h.id==='sarah'?'❄ ทดสอบอมตะ ':'🔥 ทดสอบคืนชีพ ')+(scene.hero.reviveCount||0)+'/'+(h.passive.reviveLimit||1);}
- $('trialNote').textContent=domainPaused()?'กางอาณาเขต · หยุดการต่อสู้ชั่วคราว':TFT.sukunaDomainActive(scene.hero,stageClock)?'อาณาเขต '+Math.max(0,scene.hero.sukunaDomainUntil-stageClock).toFixed(1)+' วิ'+(TFT.isImmortal(scene.hero,stageClock)?' · อมตะ':''):scene.hero.tigerUntil?'🐯 ร่างพยัคฆ์ ('+(scene.hero.tigerFromSkill?'จากสกิล':'จากคืนชีพ')+') · ยั่วยุ · เหลือ '+Math.max(0,scene.hero.tigerUntil-stageClock).toFixed(1)+' วิ':scene.hero.totsukaCast?'ซูซาโนะโอะ · ฮิต '+scene.hero.totsukaCast.hits+'/2 · เหลือ '+Math.max(0,scene.hero.castUntil-stageClock).toFixed(1)+' วิ':scene.hero.finalFlameSpent?'🔥 เพลิงสุดท้ายดับ · ตายถาวร':scene.hero.finalFlameUntil?'🔥 อมตะ '+Math.max(0,scene.hero.finalFlameUntil-stageClock).toFixed(1)+' วินาที · โจมตีและใช้สกิลได้':fireTrails.length?'🔥 ทางไฟ '+fireTrails.length+' เส้น · ซ้อนทับได้ · จางตามแนวบิน':progress.frozen?'❄ แช่แข็ง '+progress.frozen+' เป้าหมาย · เหลือ '+(Math.ceil(progress.seconds*10)/10).toFixed(1)+' วินาที':progress.pending?'คำสาปกำลังทำงาน · เหลือ '+progress.left+' ครั้งก่อนจบ'+(h.passive?.dotFreezeSeconds?'และแช่แข็ง':''):scene.note;
+ $('trialNote').textContent=domainPaused()?'กางอาณาเขต · หยุดการต่อสู้ชั่วคราว':TFT.sukunaDomainActive(scene.hero,stageClock)?'อาณาเขต '+Math.max(0,scene.hero.sukunaDomainUntil-stageClock).toFixed(1)+' วิ'+(scene.hero.lastDomainAttack?' · '+scene.hero.lastDomainAttack:'')+(TFT.isImmortal(scene.hero,stageClock)?' · อมตะ':''):scene.hero.tigerUntil?'🐯 ร่างพยัคฆ์ ('+(scene.hero.tigerFromSkill?'จากสกิล':'จากคืนชีพ')+') · ยั่วยุ · เหลือ '+Math.max(0,scene.hero.tigerUntil-stageClock).toFixed(1)+' วิ':scene.hero.totsukaCast?'ซูซาโนะโอะ · ฮิต '+scene.hero.totsukaCast.hits+'/2 · เหลือ '+Math.max(0,scene.hero.castUntil-stageClock).toFixed(1)+' วิ':scene.hero.finalFlameSpent?'🔥 เพลิงสุดท้ายดับ · ตายถาวร':scene.hero.finalFlameUntil?'🔥 อมตะ '+Math.max(0,scene.hero.finalFlameUntil-stageClock).toFixed(1)+' วินาที · โจมตีและใช้สกิลได้':fireTrails.length?'🔥 ทางไฟ '+fireTrails.length+' เส้น · ซ้อนทับได้ · จางตามแนวบิน':progress.frozen?'❄ แช่แข็ง '+progress.frozen+' เป้าหมาย · เหลือ '+(Math.ceil(progress.seconds*10)/10).toFixed(1)+' วินาที':progress.pending?'คำสาปกำลังทำงาน · เหลือ '+progress.left+' ครั้งก่อนจบ'+(h.passive?.dotFreezeSeconds?'และแช่แข็ง':''):scene.note;
  const key=JSON.stringify(scene.events);
  if(scene.lastLog!==key){
   scene.lastLog=key;$('trialLog').innerHTML=scene.events.map(e=>'<div class="trial-event '+e.kind+'"><span>'+escapeText(e.name)+'</span><b>'+escapeText(e.label)+'</b></div>').join('');
@@ -3024,7 +3039,7 @@ function queueTrial(mode){
  else if(mode==='reviveTest'&&h.passive?.finalFlameSeconds){trial.queue=Array(Math.max(1,(h.passive.reviveLimit||1)-(trial.hero.reviveCount||0))).fill('lethal');}
  else if(mode==='passive'){
   if(h.passive?.tigerFormSeconds){trial.queue=trial.hero.tigerUntil?['normal','skill','healTest']:Array(Math.max(1,h.passive.humanGuardHits*(h.passive.humanTransformSkills-(trial.hero.meiSkillStacks||0))-(trial.hero.meiCharge||0))).fill('normal');}
- else if(h.effect==='fuga'){const g=TFT.sukunaGauge(trial.hero,h);trial.queue=TFT.sukunaDomainActive(trial.hero,trial.clock)?['normal']:Array(g.need-g.count).fill('normal').concat('skill',...Array.from({length:Math.max(0,(h.passive.domainCasts||1)-(trial.hero.sukunaCasts||0)-1)},()=>Array(g.need).fill('normal').concat('skill')).flat(),...(h.passive.domainCasts?['normal']:[]));}
+ else if(h.effect==='fuga'){const g=TFT.sukunaGauge(trial.hero,h);trial.queue=TFT.sukunaDomainActive(trial.hero,trial.clock)?['normal']:h.passive.domainRevive&&!h.passive.domainCasts&&!trial.hero.sukunaRevived?['lethal','normal']:Array(g.need-g.count).fill('normal').concat('skill',...Array.from({length:Math.max(0,(h.passive.domainCasts||1)-(trial.hero.sukunaCasts||0)-1)},()=>Array(g.need).fill('normal').concat('skill')).flat(),...(h.passive.domainCasts?['normal']:[]));}
  else if(h.effect==='dragonNova')trial.queue=['skill','rinTest'];
  else if(h.effect==='madara')trial.queue=Array(Math.max(1,h.passive.warMax-(trial.hero.warStacks||0))).fill('normal');
  else if(h.effect==='explosion')trial.queue=['skill'];

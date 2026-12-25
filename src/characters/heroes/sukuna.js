@@ -1,6 +1,6 @@
 /* Sukuna — six-action combo and conditional Fuga, using the supplied Studio sheets. */
 (()=>{
- const fxLabels={sukunaDismantle:'Dismantle · คมพลังพุ่ง',sukunaDouble:'Double Slash · ฟันคู่',sukunaCleave:'Cleave · ฟันเจาะเกราะ',sukunaSlaughter:'Slaughter · ฟันต่อเนื่อง',sukunaImpact:'คมฟันกระทบ',sukunaUnlock:'ฟูกะพร้อมใช้',sukunaCharge:'ฟูกะ · รวมพลัง',sukunaArrow:'ฟูกะ · ยิงเพลิง',sukunaFuga:'ฟูกะ · เสาระเบิดเพลิง',sukunaDomainSlash:'อาณาเขต · ฟันศัตรูทั่วสนาม',sukunaDomainOpen:'อาณาเขต · ปลดปล่อยพลัง',sukunaImmortal:'อาณาเขต · ออร่าอมตะ'};
+ const fxLabels={sukunaDismantle:'Dismantle · คมพลังพุ่ง',sukunaDouble:'Double Slash · ฟันคู่',sukunaCleave:'Cleave · ฟันเจาะเกราะ',sukunaSlaughter:'Slaughter · ฟันต่อเนื่อง',sukunaImpact:'คมฟันกระทบ',sukunaUnlock:'ฟูกะพร้อมใช้',sukunaCharge:'ฟูกะ · รวมพลัง',sukunaArrow:'ฟูกะ · ยิงเพลิง',sukunaFuga:'ฟูกะ · เสาระเบิดเพลิง',sukunaDomainSlash:'อาณาเขต · เอฟเฟกต์สำรอง',sukunaDomainOpen:'อาณาเขต · ปลดปล่อยพลัง',sukunaImmortal:'อาณาเขต · ออร่าอมตะ'};
  const sheet=(name,cols,rows,frames,size,ms,extra={})=>({src:'./assets/effects/sukuna/'+name+'.png',cols,rows,frames,size,ms,...extra});
  window.AUTOCHEST_CHARACTERS.registerHero({
   id:'sukuna',name:'สุคุนะ',subtitle:'ราชาคำสาป · ร่างยูจิ',faction:'curse_king',
@@ -11,9 +11,9 @@
   starBaseLabel:'ความเร็วโจมตี +15% · คอมโบ 4 ท่า · ฟัน 1 ×2 · ฟัน 2 ×2 · ฟัน 3 ×1 · ฟัน 4 ×1 → ฟูกะ',
   starUpgrades:[
    {star:2,label:'ความแรงคริติคอล +30%',patch:{critDamage:2.05}},
-   {star:3,label:'Cleave เจาะเกราะ 60% · ฟูกะ 3 ครั้ง → อาณาเขตฟันทั่วสนาม 15 วิ (ไม่ใช้ฟูกะ)',patch:{passive:{cleavePenetration:.60,domainCasts:3,domainSeconds:15}}},
+   {star:3,label:'Cleave เจาะเกราะ 60% · คืนชีพ 1 HP + อมตะและอาณาเขต 15 วิ (1 ครั้ง/การต่อสู้) · อาณาเขตสุ่มฟัน 4 ท่าทั่วสนาม ฟื้น HP 0.5% ต่อฮิต',patch:{passive:{cleavePenetration:.60,domainRevive:true,domainSeconds:15,domainHealPerHit:.005}}},
    {star:4,label:'Slaughter ฟันหมู่เพิ่มจาก 5 เป็น 8 ฮิตต่อเป้าหมาย',patch:{passive:{slaughterHits:8}}},
-   {star:5,label:'ฟูกะดาเมจ +50% · Cleave เจาะเกราะ 100% · คืนชีพ 1 HP + อมตะและอาณาเขต 15 วิ (1 ครั้ง/การต่อสู้)',patch:{skillPower:18,passive:{cleavePenetration:1,domainRevive:true}}}
+   {star:5,label:'ฟูกะดาเมจ +50% · Cleave เจาะเกราะ 100% · ฟูกะ 1 ครั้งเปิดอาณาเขต 15 วิ (นอกเหนือจากคืนชีพ 3 ดาว)',patch:{skillPower:18,passive:{cleavePenetration:1,domainCasts:1,domainRevive:true}}}
   ],
   col:'#ff394d',e:'⛩️',portrait:'./assets/heroes/sukuna/art.png',
   images:{art:'./assets/heroes/sukuna/art.png',idle:'./assets/heroes/sukuna/idle.png',attack:'./assets/heroes/sukuna/attack.png'},

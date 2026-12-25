@@ -56,16 +56,36 @@ assert.equal(C.shardExchangeRate(h),100);assert.equal(C.universalShardYield(h),5
 const saved=C.normalized(JSON.parse(JSON.stringify(state)),H);assert.equal(saved.owned.sukuna.stars,1);
 for(const stars of [1,2,3,4,5]){
  const hero=C.heroAtStars(h,stars),actor={hp:100,alive:true,sukunaCombo:6};
- assert.equal(T.sukunaRegisterFuga(actor,hero,1),false);
+ assert.equal(T.sukunaRegisterFuga(actor,hero,1),stars===5);
  assert.equal(T.sukunaRegisterFuga(actor,hero,2),false);
- assert.equal(T.sukunaRegisterFuga(actor,hero,3),stars>=3);
- assert.equal(T.sukunaDomainActive(actor,17.999),stars>=3);
- assert.equal(T.sukunaDomainActive(actor,18),false);
- if(stars>=3)assert.equal(actor.sukunaCombo,0);
- actor.hp=0;assert.equal(T.sukunaTryRevive(actor,hero,20),stars===5);
- if(stars===5){assert.equal(actor.hp,1);assert(T.isImmortal(actor,34.999));assert(T.sukunaDomainActive(actor,34.999));assert(!T.isImmortal(actor,35));actor.hp=0;assert(!T.sukunaTryRevive(actor,hero,35));}
+ assert.equal(T.sukunaRegisterFuga(actor,hero,3),false);
+ const end=stars===5?16:18;
+ assert.equal(T.sukunaDomainActive(actor,end-.001),stars===5);
+ assert.equal(T.sukunaDomainActive(actor,end),false);
+ // All four moves retain their normal hit count and penetration while becoming full-field.
+ for(const [i,draw] of [.01,.26,.51,.76].entries()){
+  const r=T.sukunaDomainAction(hero,()=>draw);
+  assert.equal(r.step,i);assert.equal(r.area,true);assert.equal(r.domain,true);
+  assert.equal(r.hits,[1,2,1,stars>=4?8:5][i]);
+  assert.equal(r.power,[1,.75,1.8,.6][i]);
+  assert.equal(r.penetration,i===2?(stars>=5?1:stars>=3?.6:.3):0);
+  assert.equal(r.fuga,undefined);
+ }
+ if(stars===5)assert.equal(actor.sukunaCombo,0);
+ actor.hp=0;assert.equal(T.sukunaTryRevive(actor,hero,20),stars>=3);
+ if(stars>=3){assert.equal(actor.hp,1);assert(T.isImmortal(actor,34.999));assert(T.sukunaDomainActive(actor,34.999));assert(!T.isImmortal(actor,35));actor.hp=0;assert(!T.sukunaTryRevive(actor,hero,35));}
 }
 const target={x:90,y:50,hp:100},shot={x:10,y:50,target,destination:{x:90,y:50},speed:1050,life:3};
 assert.equal(T.advanceFugaShot(shot,.01).hit,false);assert(shot.x>10&&shot.x<90);
 target.x=80;assert.equal(T.advanceFugaShot(shot,1).hit,true);assert.equal(shot.x,80);
 console.log('LR odds, exchange, save, 3/5-star domain, revival and homing projectile passed.');
+
+const rngCounts=[0,0,0,0];for(let i=0;i<4000;i++)rngCounts[T.sukunaDomainAction(C.heroAtStars(h,5),()=>i/4000).step]++;assert.deepEqual(rngCounts,[1000,1000,1000,1000]);
+console.log('Domain four-way RNG, 5-star-only Fuga gate, preserved hit counts and penetration passed.');
+
+const healHero=C.heroAtStars(h,3),wounded={hp:100,maxHp:1000,alive:true,sukunaDomainUntil:15};
+assert.equal(T.sukunaDomainHeal(wounded,healHero,6,1)[0].healed,30);assert.equal(wounded.hp,130);
+assert.equal(T.sukunaDomainHeal(wounded,healHero,0,1).length,0);assert.equal(T.sukunaDomainHeal(wounded,healHero,6,15).length,0);
+wounded.healDown={amount:.5,until:10};assert.equal(T.sukunaDomainHeal(wounded,healHero,6,1)[0].healed,15);
+wounded.hp=999;assert.equal(T.sukunaDomainHeal(wounded,healHero,100,1)[0].healed,1);
+console.log('Domain healing: 0.5% max HP per landed hit; no heal outside domain or on misses; anti-heal and max HP respected.');

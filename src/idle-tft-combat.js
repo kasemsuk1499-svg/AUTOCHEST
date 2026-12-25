@@ -430,7 +430,7 @@ function resolveDamage(target,raw,pierceShield=false){
  const SUKUNA_SEQUENCE=Object.freeze([0,0,1,1,2,3]);
  function sukunaDomainActive(actor,clock){return (actor?.sukunaDomainUntil||0)>clock;}
  function sukunaStartDomain(actor,hero,clock){
-  actor.sukunaCombo=0;actor.sukunaStep=0;actor.sukunaCasts=0;actor.sukunaDomainUntil=clock+(hero.passive.domainSeconds||15);
+  actor.sukunaCombo=0;actor.sukunaStep=0;actor.sukunaCasts=0;actor.lastDomainAttack=null;actor.sukunaDomainUntil=clock+(hero.passive.domainSeconds||15);
  }
  function sukunaRegisterFuga(actor,hero,clock){
   if(!hero.passive.domainCasts||sukunaDomainActive(actor,clock)||actor.hp<=0||actor.alive===false)return false;
@@ -459,11 +459,28 @@ function resolveDamage(target,raw,pierceShield=false){
   const g=sukunaGauge(actor,hero);
   if(g.count>=g.need&&allowFuga){actor.sukunaCombo=0;actor.sukunaStep=0;return {fuga:true,power:hero.skillPower};}
   const index=g.count<g.need?g.count:Math.max(0,Math.floor(actor.sukunaStep||0))%g.need;
-  const step=SUKUNA_SEQUENCE[index],p=hero.passive;
+  const step=SUKUNA_SEQUENCE[index];
   actor.sukunaStep=(index+1)%g.need;
   actor.sukunaCombo=Math.min(g.need,g.count+1);
-  return {step,ready:g.count<g.need&&actor.sukunaCombo===g.need,event:['sukunaDismantle','sukunaDouble','sukunaCleave','sukunaSlaughter'][step],
+  return {...sukunaSlash(hero,step),ready:g.count<g.need&&actor.sukunaCombo===g.need};
+ }
+ function sukunaSlash(hero,step){
+  const p=hero.passive;
+  return {step,event:['sukunaDismantle','sukunaDouble','sukunaCleave','sukunaSlaughter'][step],
+   name:['Dismantle','Double Slash','Cleave','Slaughter'][step],
    area:step===3,hits:[1,2,1,p.slaughterHits][step],power:[1,.75,1.8,.6][step],penetration:step===2?p.cleavePenetration:0};
+ }
+ // One unbiased roll per attack action, applied to the entire domain. No combo or Fuga charge.
+ function sukunaDomainAction(hero,rng=Math.random){
+  const step=Math.min(3,Math.max(0,Math.floor(rng()*4)));
+  return {...sukunaSlash(hero,step),area:true,domain:true};
+ }
+ // Only landed hits count, including damage to a shield. Normal healing rules
+ // still apply: healing reduction, heal power, alive check, and max HP.
+ function sukunaDomainHeal(actor,hero,landed,clock,healPower=0){
+  const rate=hero?.passive?.domainHealPerHit||0;
+  if(!sukunaDomainActive(actor,clock)||!rate||landed<=0)return [];
+  return healWeakest([actor],1,u=>u.maxHp*rate*landed,clock,healPower);
  }
  // Slaughter's visible stroke envelope: the sprite's nontransparent peak spans
  // ~74% width and ~60% height of a cell. Use the same logical arena for display
@@ -483,5 +500,5 @@ function resolveDamage(target,raw,pierceShield=false){
    return Math.abs(dx*c+dy*s)<=region.width*.37&&Math.abs(-dx*s+dy*c)<=region.height*.30;
   });
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({sukunaDomainActive,sukunaStartDomain,sukunaRegisterFuga,sukunaTryRevive,advanceFugaShot,sukunaGauge,sukunaAction,sukunaSlaughterRegion,sukunaSlaughterTargets,defenseMultiplier,armorPenetration,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({sukunaDomainActive,sukunaStartDomain,sukunaRegisterFuga,sukunaTryRevive,advanceFugaShot,sukunaGauge,sukunaAction,sukunaDomainAction,sukunaDomainHeal,sukunaSlaughterRegion,sukunaSlaughterTargets,defenseMultiplier,armorPenetration,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
 })();
