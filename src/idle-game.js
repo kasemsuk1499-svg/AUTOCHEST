@@ -986,9 +986,9 @@ function starUpgradeHtml(hero,stars=1){
 }
 function skillDescription(t,enemy=false){
  if(t.effect==='fuga'){const p=t.passive;return [
-  'คอมโบกายภาพ 4 ท่า วนตามลำดับ · ทุกฮิตมีโอกาสคริติคอลแยกกัน',
-  'Dismantle 100% ATK · Double Slash 75% × 2 · Cleave 180% (เจาะ P.DEF '+Math.round(p.cleavePenetration*100)+'%) · Slaughter 60% × '+p.slaughterHits,
-  'ฟูกะ: ครบ '+p.comboRounds+' รอบคอมโบ จึงใช้ได้ · เวท '+Math.round(t.skillPower*100)+'% ATK รอบเป้าหมาย '+p.fugaRadius+' ช่อง · ติดคริได้',
+  'คอมโบกายภาพ 6 จังหวะ: ฟัน 1 → 1 → 2 → 2 → 3 → 4 · ทุกฮิตคริแยกกัน',
+  'Dismantle 100% ATK · Double Slash 75% × 2 · Cleave 180% (เจาะ P.DEF '+Math.round(p.cleavePenetration*100)+'%) · Slaughter ฟันหมู่ตามพื้นที่ VFX 60% × '+p.slaughterHits+' ต่อเป้าหมาย',
+  'ฟูกะ: ครบ 6 จังหวะ (1×2, 2×2, 3×1, 4×1) จึงใช้ได้ · เวท '+Math.round(t.skillPower*100)+'% ATK รอบเป้าหมาย '+p.fugaRadius+' ช่อง · ติดคริได้',
   ...(!enemy?['แท็กราชาคำสาป: เพิ่มอัตราคริติคอลทั้งทีม 20 จุดเปอร์เซ็นต์']:[])
  ];}
 
@@ -1139,7 +1139,7 @@ function openSkill(id,source='hero',unit=null){
   ['เจาะ DEF / MDEF',Math.round((defense.physicalPenetration||0)*100)+'% / '+Math.round((defense.magicPenetration||0)*100)+'%'],
   ['ความแรงคริ','×'+Number(enemy?(active?.critDamage||h.critDamage||1.5):stat.critDamage).toFixed(2)],
   ...(!enemy&&stat.dotDamage>0&&(h.passive?.dotPower||h.fireTrail)?[['โบนัส DOT','+'+Math.round(stat.dotDamage*100)+'%']]:[]),
-  ['ความถี่สกิล',h.effect==='fuga'?'ครบ '+h.passive.comboRounds+' รอบคอมโบ':h.passive?.humanGuardHits?'มนุษย์ '+h.passive.humanGuardHits+' ฮิต/สกิล · '+h.passive.humanTransformSkills+' สกิลแปลงร่าง · พยัคฆ์ '+CORE.skillAttackCount(h)+' ครั้ง':h.effect==='explosion'?'ร่าย '+CORE.explosionCastSeconds(h)+' วินาที':'ทุก '+CORE.skillAttackCount(h)+' ครั้ง']
+  ['ความถี่สกิล',h.effect==='fuga'?'ฟัน 1×2 · 2×2 · 3×1 · 4×1':h.passive?.humanGuardHits?'มนุษย์ '+h.passive.humanGuardHits+' ฮิต/สกิล · '+h.passive.humanTransformSkills+' สกิลแปลงร่าง · พยัคฆ์ '+CORE.skillAttackCount(h)+' ครั้ง':h.effect==='explosion'?'ร่าย '+CORE.explosionCastSeconds(h)+' วินาที':'ทุก '+CORE.skillAttackCount(h)+' ครั้ง']
  ];
  const label=enemy?(active?.boss?'👑 บอสประจำชั้น · '+'★'.repeat(stars):'👹 ฮีโร่เงาศัตรู · '+'★'.repeat(stars))+' · Lv.'+(active?.level||1)+' · ด่าน '+(dungeon?.stage||battleStage()):progress?
   '⭐ Lv.'+progress.level+' / '+CORE.levelCap(progress)+' · '+progress.stars+' ดาว'+(CORE.limitStars(progress)?' · ดาวม่วง '+CORE.limitStars(progress):''):'🔒 ยังไม่อัญเชิญ · ค่าสถานะพื้นฐาน';
@@ -1550,6 +1550,10 @@ function visualEffect(event,actor,x=actor.x,y=actor.y,scale=1){
   const target={x,y},region=VFX.geometry(spec,arenaSize,target,null,scale);
   const {angle}=VFX.aimedPointGeometry(spec,arenaSize,actor,target,scale);
   renderVfxRegion(spec,target,null,scale,{...region,angle});return;
+ }
+ if(actor.id==='sukuna'&&event==='sukunaSlaughter'&&spec.mode==='point'){
+  const r=TFT.sukunaSlaughterRegion(actor,{x,y},spec),sx=arenaSize.width/TFT.W,sy=arenaSize.height/TFT.H;
+  renderVfxRegion(spec,{x,y},null,scale,{left:r.left*sx,top:r.top*sy,width:r.width*sx,height:r.height*sy,angle:r.angle});return;
  }
  if(actor.id==='sukuna'&&spec.mode==='point'&&['sukunaDismantle','sukunaDouble','sukunaCleave','sukunaSlaughter','sukunaArrow'].includes(event)){
   const target={x,y};renderVfxRegion(spec,target,null,scale,VFX.aimedPointGeometry(spec,arenaSize,actor,target,scale),['sukunaDismantle','sukunaArrow'].includes(event)?actor:null);return;
@@ -2506,7 +2510,19 @@ function sukunaAttack(attacker,target,hero,allowFuga=true){
   return;
  }
  visualEffect(action.event,attacker,target.x,target.y);
- for(let i=0;i<action.hits;i++){
+ if(action.area){
+  const spec=VFX?.getSpec(HEROES[attacker.id],action.event,costumeFxFor(attacker),actorCostume(attacker)?.id||'')||HEROES[attacker.id].visual.fx[action.event];
+  const region=TFT.sukunaSlaughterRegion(attacker,target,spec);
+  const victims=TFT.sukunaSlaughterTargets(foes,region);
+  for(let i=0;i<action.hits;i++){
+   if((!trialContext&&!combat)||attacker.hp<=0||attacker.alive===false)break;
+   for(const u of victims){
+    if((!trialContext&&!combat)||attacker.hp<=0||attacker.alive===false)break;
+    if(u.hp<=0||u.alive===false)continue;
+    tftDamage(attacker,u,attacker.atk*action.power,0,false,false,i===0?'sukunaImpact':null,false,false,null,null,{type:'physical',penetration:action.penetration});
+   }
+  }
+ }else for(let i=0;i<action.hits;i++){
   if((!trialContext&&!combat)||attacker.hp<=0||attacker.alive===false)break;
   if(target.hp<=0||target.alive===false){
    target=foes.filter(u=>u.hp>0&&u.alive!==false&&(u.cloakUntil||0)<=stageClock&&TFT.pxDist(attacker,u)<=TFT.attackRange(hero)+3).sort((a,b)=>TFT.pxDist(attacker,a)-TFT.pxDist(attacker,b))[0];

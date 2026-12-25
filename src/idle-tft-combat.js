@@ -426,19 +426,39 @@ function resolveDamage(target,raw,pierceShield=false){
   if(!target.shield)target.shieldSource=null;
   return {damage,absorbed,total};
  }
- // Combo progress is separate from generic skill charge, so blessings cannot bypass it.
+ // Six successful attack actions, independent of generic charge and star tier.
+ const SUKUNA_SEQUENCE=Object.freeze([0,0,1,1,2,3]);
  function sukunaGauge(actor,hero){
-  const need=4*hero.passive.comboRounds;
-  return {count:Math.min(need,Math.max(0,actor.sukunaCombo||0)),need};
+  const need=SUKUNA_SEQUENCE.length;
+  return {count:Math.min(need,Math.max(0,Math.floor(actor.sukunaCombo||0))),need};
  }
  function sukunaAction(actor,hero,allowFuga=true){
   const g=sukunaGauge(actor,hero);
-  if(g.count>=g.need&&allowFuga){actor.sukunaCombo=0;return {fuga:true,power:hero.skillPower};}
-  const step=(actor.sukunaStep||0)%4,p=hero.passive;
-  actor.sukunaStep=(step+1)%4;
+  if(g.count>=g.need&&allowFuga){actor.sukunaCombo=0;actor.sukunaStep=0;return {fuga:true,power:hero.skillPower};}
+  const index=g.count<g.need?g.count:Math.max(0,Math.floor(actor.sukunaStep||0))%g.need;
+  const step=SUKUNA_SEQUENCE[index],p=hero.passive;
+  actor.sukunaStep=(index+1)%g.need;
   actor.sukunaCombo=Math.min(g.need,g.count+1);
   return {step,ready:g.count<g.need&&actor.sukunaCombo===g.need,event:['sukunaDismantle','sukunaDouble','sukunaCleave','sukunaSlaughter'][step],
-   hits:[1,2,1,p.slaughterHits][step],power:[1,.75,1.8,.6][step],penetration:step===2?p.cleavePenetration:0};
+   area:step===3,hits:[1,2,1,p.slaughterHits][step],power:[1,.75,1.8,.6][step],penetration:step===2?p.cleavePenetration:0};
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({sukunaGauge,sukunaAction,defenseMultiplier,armorPenetration,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
+ // Slaughter's visible stroke envelope: the sprite's nontransparent peak spans
+ // ~74% width and ~60% height of a cell. Use the same logical arena for display
+ // and collision, so zoom, mobile and background simulation cannot change range.
+ function sukunaSlaughterRegion(from,to,spec={}){
+  const f=W/540,dx=(to.x-from.x)*W/100,dy=(to.y-from.y)*H/100;
+  const heading=Math.hypot(dx,dy)>.001?Math.atan2(dx,-dy):0;
+  const c=Math.cos(heading),s=Math.sin(heading),ox=(spec.offsetX||0)*f,oy=(spec.offsetY||0)*f;
+  const size=clamp(Number(spec.size)||250,16,400),sx=clamp(Number(spec.scaleX)||3,.1,5),sy=clamp(Number(spec.scaleY)||1,.1,5);
+  return {left:to.x*W/100+ox*c-oy*s,top:to.y*H/100+ox*s+oy*c,width:size*f*sx,height:size*f*sy,angle:(Number(spec.rotation)||0)+heading*180/Math.PI};
+ }
+ function sukunaSlaughterTargets(foes,region){
+  const r=region.angle*Math.PI/180,c=Math.cos(r),s=Math.sin(r);
+  return foes.filter(u=>{
+   if(!u||u.hp<=0||u.alive===false)return false;
+   const dx=u.x*W/100-region.left,dy=u.y*H/100-region.top;
+   return Math.abs(dx*c+dy*s)<=region.width*.37&&Math.abs(-dx*s+dy*c)<=region.height*.30;
+  });
+ }
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({sukunaGauge,sukunaAction,sukunaSlaughterRegion,sukunaSlaughterTargets,defenseMultiplier,armorPenetration,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
 })();

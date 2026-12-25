@@ -301,7 +301,7 @@
  // No universal skill cooldown; attack charge and each skill's own cast/rest govern cadence.
  const SKILL_MIN_INTERVAL=0;
  // Compensate for removing the universal cooldown with two more charge actions.
- const skillAttackCount=hero=>hero?.effect==='fuga'?4*hero.passive.comboRounds:Math.max(1,Math.max(1,Math.floor(number(hero?.triggerEvery,4)))+(hero?.effect==='madara'||hero?.effect==='dragonNova'?0:5)-(hero?.blessingCharge||0));
+ const skillAttackCount=hero=>hero?.effect==='fuga'?6:Math.max(1,Math.max(1,Math.floor(number(hero?.triggerEvery,4)))+(hero?.effect==='madara'||hero?.effect==='dragonNova'?0:5)-(hero?.blessingCharge||0));
  const openingSkillStacks=hero=>hero?.effect==='dash'&&hero.passive?.openingDash?skillAttackCount(hero):0;
  const explosionCastSeconds=hero=>Math.max(1,number(hero?.castSeconds,5))+1;
  const explosionRestSeconds=rest=>Math.max(0,number(rest,2))+2;

@@ -15,18 +15,28 @@ assert.equal(C.teamSynergies(state,H,'enemy').length,0);
 state.squad=['asuna','artoria'];assert.equal(C.teamSynergies(state,H).find(x=>x.id==='curse_king').active,null);
 for(const n of [1,2,3,4,5]){
  const hero=C.heroAtStars(h,n),a={attacks:999};
- const need=n===5?8:12;
+ const steps=[0,0,1,1,2,3],need=steps.length;
+ assert.equal(C.skillAttackCount(hero),6);
  for(let i=0;i<need;i++){
   const action=T.sukunaAction(a,hero);
-  assert.equal(action.step,i%4);assert.equal(action.hits,[1,2,1,n>=4?8:5][i%4]);
-  assert.equal(action.power,[1,.75,1.8,.6][i%4]);assert.equal(action.penetration,i%4===2?(n>=5?1:n>=3?.6:.3):0);
+  assert.equal(action.step,steps[i]);assert.equal(action.hits,[1,2,1,n>=4?8:5][steps[i]]);assert.equal(action.area,steps[i]===3);
+  assert.equal(action.power,[1,.75,1.8,.6][steps[i]]);assert.equal(action.penetration,steps[i]===2?(n>=5?1:n>=3?.6:.3):0);
   assert.equal(!!action.ready,i===need-1);assert.equal(T.sukunaGauge(a,hero).count,i+1);
  }
  assert.equal(T.sukunaAction(a,hero,false).fuga,undefined);
  assert.equal(T.sukunaGauge(a,hero).count,need);
  const f=T.sukunaAction(a,hero);
- assert.equal(f.fuga,true);assert.equal(f.power,n>=5?18:12);assert.equal(T.sukunaGauge(a,hero).count,0);
+ assert.equal(f.fuga,true);assert.equal(f.power,n>=5?18:12);assert.equal(T.sukunaGauge(a,hero).count,0);assert.equal(T.sukunaAction(a,hero).step,0);
 }
+// Slaughter uses the active VFX scale, orientation and offset, independent of viewport.
+const spec=V.getSpec(h,'sukunaSlaughter'),from={x:50,y:70},to={x:50,y:40};
+const center={x:50,y:40,hp:100},left={x:24,y:37,hp:100},right={x:76,y:43,hp:100},outside={x:50,y:65,hp:100},dead={x:50,y:40,hp:0};
+const area=T.sukunaSlaughterRegion(from,to,spec);
+assert.deepEqual(Array.from(T.sukunaSlaughterTargets([center,left,right,outside,dead],area)),[center,left,right]);
+const rotated=T.sukunaSlaughterRegion({x:20,y:40},to,spec);
+assert.deepEqual(Array.from(T.sukunaSlaughterTargets([center,left,right,outside,dead],rotated)),[center,outside]);
+const narrow=T.sukunaSlaughterRegion(from,to,{...spec,scaleX:1});
+assert.deepEqual(Array.from(T.sukunaSlaughterTargets([center,left,right],narrow)),[center]);
 assert.equal(T.incomingDamage(100,{physicalDefense:100},'physical'),50);
 assert.equal(T.incomingDamage(100,{physicalDefense:100},'physical',1),100);
 assert.equal(T.incomingDamage(100,{},'physical'),100);
