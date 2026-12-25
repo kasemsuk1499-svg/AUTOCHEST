@@ -1424,6 +1424,7 @@ function showSummonBanner(){
 function showSummonOutcome(){
  if(!lastSummon)return;
  clearTimeout(summonTimer);summonBusy=false;
+ window.AUTOCHEST_SUMMON_FILM?.clear($('summonCinematicHost'));
  const {count,cost,rewards}=lastSummon;
  const fresh=rewards.filter(x=>x.isNew).length,shards=rewards.reduce((sum,x)=>sum+x.shards,0),universal=rewards.reduce((sum,x)=>sum+(x.universal||0),0);
  $('summonBanner').hidden=true;$('summonReveal').hidden=true;$('summonOutcome').hidden=false;
@@ -1448,12 +1449,30 @@ function summon(count){
  summonBusy=true;lastSummon=receipt;
  // Commit rewards before animation so closing or skipping cannot reroll the result.
  save();renderPanels();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('hud-reduced-motion');
+ const film=window.AUTOCHEST_SUMMON_FILM,host=$('summonCinematicHost');
+ const pick=film?.spotlight(receipt.rewards,HEROES);
+ clearTimeout(summonTimer);
+ if(reduced){showSummonOutcome();return;}
+ if(film&&host&&pick){
+  $('summonBanner').hidden=true;$('summonOutcome').hidden=true;$('summonReveal').hidden=false;
+  try{
+   const duration=film.play(host,pick,count);
+   summonTimer=setTimeout(showSummonOutcome,duration);
+  }catch(error){
+   console.warn('Summon cinematic unavailable; preserving rewards:',error);showSummonOutcome();
+  }
+  return;
+ }
+ // Older game pages or unavailable visual module still reveal saved rewards safely.
  const lr=receipt.rewards.some(x=>HEROES[x.id].rarity==='LR'),ur=lr||receipt.rewards.some(x=>HEROES[x.id].rarity==='UR');
+ const title=$('summonRevealTitle');
+ if(!title){showSummonOutcome();return;}
  $('summonReveal').classList.toggle('lr-reveal',lr);
  $('summonReveal').classList.toggle('ur-reveal',ur);
- $('summonRevealTitle').textContent=lr?'✦ LEGENDARY RARE · LR ✦':ur?'✦ ULTRA RARE · UR ✦':'กำลังอัญเชิญ...';
+ title.textContent=lr?'✦ LEGENDARY RARE · LR ✦':ur?'✦ ULTRA RARE · UR ✦':'กำลังอัญเชิญ...';
  $('summonBanner').hidden=true;$('summonOutcome').hidden=true;$('summonReveal').hidden=false;
- clearTimeout(summonTimer);summonTimer=setTimeout(showSummonOutcome,matchMedia('(prefers-reduced-motion: reduce)').matches?0:ur?2100:850);
+ summonTimer=setTimeout(showSummonOutcome,ur?2100:850);
 }
 function openOffline(){
  $('rewardModal').hidden=false;
@@ -3182,6 +3201,7 @@ function searchUpgrade(){
 function closeManagement(){
  if(blessingRun)stopBlessingRun('หยุดสุ่มแล้ว',false);
  if(!managementPanel)return;
+ if(managementPanel.id==='panel-summon'&&summonBusy)showSummonOutcome();
  managementPanel.hidden=true;managementPanel=null;
  document.body.classList.remove('management-open');
  if(managementFocus?.isConnected)managementFocus.focus();managementFocus=null;
