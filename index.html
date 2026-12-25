@@ -8,7 +8,7 @@
 <title>AUTOCHEST: World Nexus</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./assets/favicon.svg?v=2">
 <link rel="stylesheet" href="./src/idle-style.css?v=0.20.164">
-<link rel="stylesheet" href="./src/game-hud.css?v=0.20.166">
+<link rel="stylesheet" href="./src/game-hud.css?v=0.20.167">
 <script>
 window.__AUTOCHEST_IDLE_READY__=false;
 window.__idleBootMessage='';
@@ -35,7 +35,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
  <header class="app-header">
   <div class="logo-box" aria-hidden="true">✦</div>
   <div class="brand"><h1>AUTO<span>CHEST</span></h1><small>WORLD NEXUS</small></div>
-  <div class="header-badge" title="บันทึกข้อมูลในอุปกรณ์นี้ ยังไม่ใช่เซิร์ฟเวอร์ออนไลน์"><span class="local-save-dot"></span><span>เซฟในเครื่อง</span><b>0.20.166</b></div>
+  <div class="header-badge" title="บันทึกข้อมูลในอุปกรณ์นี้ ยังไม่ใช่เซิร์ฟเวอร์ออนไลน์"><span class="local-save-dot"></span><span>เซฟในเครื่อง</span><b>0.20.167</b></div>
   <button type="button" class="hud-settings" data-open-panel="guide" aria-label="ตั้งค่าเกม">⚙</button>
  </header>
  <div id="startupError" class="startup-error" role="alert" hidden><b>⚠️ เกมโหลดไม่สำเร็จ</b><span id="startupErrorText"></span><button type="button" onclick="idleHardReload()">🔄 โหลดเวอร์ชันใหม่</button></div>
@@ -142,20 +142,22 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
    <div class="summon-banner-copy"><small>PERMANENT BANNER</small><h3>CHRONICLE<br>HEROES</h3><p>อัญเชิญเหล่านักผจญภัย</p></div>
   </div>
   <div class="summon-meta"><span>ฮีโร่ทั้งหมด <b id="summonPoolCount">10</b> คน</span><span>🧩 เศษรวม <b id="universalShardValue">0</b></span></div>
+  <button type="button" id="summonLastBtn" class="summon-text-button" hidden>ดูผลอัญเชิญครั้งล่าสุด</button>
   <details id="exchangeDetails" class="summon-rate-details exchange-details"><summary>🧩 ร้านแลกเศษรวม · เลือกตัวละครได้</summary><p>เศษรวม <b id="exchangeShardValue">0</b> ชิ้น · เศษตัวซ้ำที่เกินจำนวนสำหรับ 5 ดาวเปลี่ยนเป็นเศษรวมอัตโนมัติ แม้ยังไม่อัปดาว · R +1 / SR +2 / SSR +5 / UR +20 / LR +50</p><div id="exchangeList"></div></details>
   <div id="summonPool" class="summon-pool"></div><nav id="summonPageNav" class="hero-page-nav" aria-label="หน้ารายชื่อกาชา" hidden><button type="button" id="summonPrevPage">‹ ก่อนหน้า</button><span id="summonPageLabel">1 / 1</span><button type="button" id="summonNextPage">ถัดไป ›</button></nav>
   <details class="summon-rate-details"><summary>รายละเอียดอัตราอัญเชิญ</summary><div id="summonTierRates"></div><p>อัตรารวมทุกเทียร์ · รายละเอียดรายตัวตามหน้าที่กำลังแสดง</p><div id="summonRates"></div><p>ใช้อัตราเดิมทุกครั้ง ไม่มีการันตีหรือเพิ่มเรตตามจำนวนครั้ง</p></details>
-  <div class="summon-actions">
-   <button id="summonOneBtn" class="summon-btn"><strong>อัญเชิญ ×1</strong><small id="summonOneCost"></small></button>
-   <button id="summonTenBtn" class="summon-btn ten"><strong>อัญเชิญ ×10</strong><small id="summonTenCost"></small></button>
-   <button id="summonHundredBtn" class="summon-btn ten"><strong>อัญเชิญ ×100</strong><small id="summonHundredCost"></small></button>
-  </div>
-  <button type="button" id="summonLastBtn" class="summon-text-button" hidden>ดูผลอัญเชิญครั้งล่าสุด</button>
+
  </div>
  <div id="summonReveal" class="summon-reveal" hidden><div class="summon-portal"><div></div><span>✦</span></div><strong id="summonRevealTitle">กำลังอัญเชิญ...</strong><button id="summonSkipBtn" type="button" class="summon-text-button">ข้ามอนิเมชั่น ›</button></div>
  <div id="summonOutcome" hidden><div class="summon-result-heading"><small>SUMMON COMPLETE</small><h3>ผลการอัญเชิญ</h3><p id="summonSummary"></p></div>
-  <div id="summonResults" class="summon-results" aria-live="polite"></div><div id="summonReceipt" class="summon-receipt"></div><button type="button" id="summonBackBtn" class="summon-back">กลับหน้าตู้อัญเชิญ</button>
+  <div class="summon-outcome-toolbar"><div id="summonReceipt" class="summon-receipt"></div><button type="button" id="summonBackBtn" class="summon-back">‹ กลับหน้าตู้</button></div>
+  <div id="summonResults" class="summon-results" aria-live="polite" tabindex="0" aria-label="รายการผลอัญเชิญ เลื่อนดูผลได้"></div>
  </div>
+  <div class="summon-actions summon-action-dock" aria-label="อัญเชิญฮีโร่">
+   <button id="summonOneBtn" class="summon-btn"><strong>อัญเชิญ ×1</strong><small id="summonOneCost"></small></button>
+   <button id="summonTenBtn" class="summon-btn ten"><strong>อัญเชิญ ×10</strong><small id="summonTenCost"></small></button>
+   <button id="summonHundredBtn" class="summon-btn ten summon-hundred-primary"><strong>อัญเชิญ ×100</strong><small id="summonHundredCost"></small></button>
+  </div>
 </section></div></div>
 <div class="modal management-modal" id="panel-guide" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog" role="dialog" aria-modal="true" aria-label="เมนูและตั้งค่าเกม"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card guide-card">
        <div class="card-heading"><div><small>WORLD NEXUS</small><h3>เมนูเกม</h3></div></div>
@@ -225,6 +227,6 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/idle-tft-combat.js?v=0.20.164"></script>
 <script defer src="./src/sukuna-domain-vfx.js?v=0.20.164"></script>
 <script defer src="./src/idle-vfx.js?v=0.20.155"></script>
-<script defer src="./src/idle-game.js?v=0.20.164"></script>
-<script defer src="./src/game-hud.js?v=0.20.166"></script>
+<script defer src="./src/idle-game.js?v=0.20.167"></script>
+<script defer src="./src/game-hud.js?v=0.20.167"></script>
 </body></html>

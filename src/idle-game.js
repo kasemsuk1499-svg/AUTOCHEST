@@ -1435,10 +1435,12 @@ function showSummonOutcome(){
    '<strong>'+escapeText(h.name)+'</strong><small>'+escapeText(h.role||h.team)+'</small></article>';
  }).join('');
  $('summonReceipt').textContent='ใช้ '+summonCostLabel(cost)+' · อัญเชิญ '+count+' ครั้ง';
+ $('summonResults').scrollTop=0;
  updateSummonWallet();
 }
 function summon(count){
- if(summonBusy||$('summonBanner').hidden)return;
+ // Both the banner and completed result screen may start a new draw. The reveal cannot.
+ if(summonBusy||($('summonBanner').hidden&&$('summonOutcome').hidden))return;
  const receipt=CORE.drawDetailed(state,HEROES,count);
  if(!receipt){toast('ตั๋วหรือ Rubies ไม่พอ');return}
  summonBusy=true;lastSummon=receipt;

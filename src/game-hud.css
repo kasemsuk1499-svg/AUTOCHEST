@@ -170,3 +170,53 @@
 @media(max-width:899px){
  .world-nexus-hud .main-layout{grid-template-areas:"mission" "arena" "party";grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
 }
+
+/* v0.20.167 — summon lobby and results share a persistent action dock.
+   Only the banner/results scroll; the wallet and all three summon buttons stay visible. */
+.world-nexus-hud #panel-summon .summon-dialog{
+ width:min(830px,96vw);height:min(91dvh,780px);max-height:91dvh;overflow:hidden;
+}
+.world-nexus-hud #panel-summon .summon-page{
+ height:100%;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;
+}
+.world-nexus-hud #panel-summon .summon-header{flex:0 0 auto;margin:0;padding-bottom:8px;border-bottom:1px solid #a5895350}
+.world-nexus-hud #summonBanner{
+ flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:#927b56 #111925;padding-right:4px;
+}
+.world-nexus-hud #summonOutcome{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.world-nexus-hud #summonOutcome .summon-result-heading{flex:0 0 auto;text-align:left}
+.world-nexus-hud #summonOutcome .summon-result-heading h3{margin:0;font-size:20px;color:#f6ddb0}
+.world-nexus-hud #summonSummary{margin:3px 0;font-size:12px}
+.world-nexus-hud .summon-outcome-toolbar{
+ flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:5px;padding-bottom:5px;border-bottom:1px solid #a5895340;
+}
+.world-nexus-hud .summon-outcome-toolbar .summon-receipt{margin:0;flex:1;text-align:left;font-size:11px;overflow-wrap:anywhere}
+.world-nexus-hud #summonBackBtn{width:auto;flex:none;margin:0;padding:7px 10px;min-height:36px;font-size:12px;border-radius:4px}
+.world-nexus-hud #summonResults{
+ flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+ align-content:start;scrollbar-width:thin;scrollbar-color:#927b56 #111925;margin:0;padding:3px 4px 8px 0;
+ grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;
+}
+.world-nexus-hud #summonResults.single{grid-template-columns:minmax(0,210px)}
+.world-nexus-hud #summonReveal{flex:1 1 0;min-height:0;overflow-y:auto;justify-content:center}
+.world-nexus-hud #panel-summon .summon-action-dock{
+ flex:0 0 auto;position:static;margin:0;z-index:6;padding:8px 0 0;
+ border-top:1px solid #ac905d80;background:transparent;gap:7px;
+}
+.world-nexus-hud #panel-summon .summon-page:has(#summonReveal:not([hidden])) .summon-action-dock{display:none}
+.world-nexus-hud #panel-summon .summon-action-dock .summon-btn{min-height:54px;padding:8px 4px;border-radius:4px;box-shadow:none}
+.world-nexus-hud #panel-summon .summon-action-dock .summon-hundred-primary{background:linear-gradient(180deg,#edce8d,#b58a46);border-color:#ffe4aa;color:#281d0d}
+.world-nexus-hud #panel-summon .summon-action-dock .summon-hundred-primary small{color:#392912}
+.world-nexus-hud #panel-summon .summon-action-dock .summon-btn:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:540px){
+ .world-nexus-hud #panel-summon .summon-dialog{width:100%;height:96dvh;max-height:96dvh}
+ .world-nexus-hud #panel-summon .summon-page{padding:10px 12px 8px;gap:6px}
+ .world-nexus-hud #summonOutcome .summon-result-heading h3{font-size:17px}
+ .world-nexus-hud #summonResults{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .world-nexus-hud #summonResults.single{grid-template-columns:minmax(0,190px)}
+ .world-nexus-hud #summonResults:not(.single) .summon-result-art{height:92px}
+ .world-nexus-hud #summonResults .summon-result-card strong{font-size:10px}
+ .world-nexus-hud #panel-summon .summon-action-dock .summon-btn strong{font-size:13px}
+ .world-nexus-hud #panel-summon .summon-action-dock .summon-btn small{font-size:10px;overflow-wrap:anywhere}
+}
