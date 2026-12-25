@@ -1,0 +1,154 @@
+/* World Nexus game HUD. Presentation only; the tactical arena geometry is untouched. */
+.world-nexus-hud{
+ --hud-bg:#090d15;--hud-panel:#141b28;--hud-panel2:#192436;--hud-gold:#e6c58b;
+ --hud-muted:#a9b4c5;--hud-line:#6b624e;--hud-ice:#9ccfcc;
+ background:radial-gradient(ellipse at 50% -15%,#334353 0%,#111823 46%,#080b12 100%);
+ color:#eef0f5;
+}
+.world-nexus-hud .app-shell{max-width:1440px;padding:10px max(14px,env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom));padding-left:max(14px,env(safe-area-inset-left))}
+.world-nexus-hud .app-header{height:51px;display:flex;gap:11px;margin:0 0 8px;padding:0 3px;border-bottom:1px solid #a891622c}
+.world-nexus-hud .logo-box{height:36px;width:36px;flex:none;transform:rotate(45deg);border-radius:3px;border:1px solid #e4c385;background:linear-gradient(135deg,#976a3b,#302b30 48%,#101c2b);color:#fae8b8;font-size:23px}
+.world-nexus-hud .brand{min-width:0}.world-nexus-hud .brand h1{font-size:25px;letter-spacing:1.6px;color:#f6f0e2}.world-nexus-hud .brand h1 span{color:var(--hud-gold)}
+.world-nexus-hud .brand small{display:block;color:#c1bcae;font-size:9px;letter-spacing:3px;margin-top:3px}
+.world-nexus-hud .header-badge{color:#b3c0ca;display:flex;gap:6px;flex:none;font-size:10px;align-items:center;letter-spacing:0}
+.world-nexus-hud .header-badge b{font-size:10px;color:#aeb7c4;display:block;font-weight:500}
+.local-save-dot{display:block;width:6px;height:6px;background:#a7b3bc;border-radius:50%}
+.hud-settings{width:38px;height:38px;display:grid;place-items:center;background:#19202c;border:1px solid #77694e;color:#e9d4a0;font-size:22px;border-radius:4px;flex:none}
+.world-nexus-hud .resource-ribbon{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;border:none;background:none;border-radius:0;max-width:1040px;margin:0 auto 10px;overflow:visible}
+.world-nexus-hud .resource-box,.world-nexus-hud .resource-box.power{min-width:0;display:flex;justify-content:space-between;align-items:center;gap:6px;border:1px solid #6c728245;border-bottom:1px solid #937b513f;border-radius:4px;padding:7px 12px;background:linear-gradient(180deg,#202b3c,#111824)}
+.world-nexus-hud .resource-box span{font:600 10px Rajdhani,Kanit,sans-serif;color:#bdc6d1;white-space:nowrap}.world-nexus-hud .resource-box strong{font-size:clamp(13px,1.65vw,21px);font-variant-numeric:tabular-nums;color:#f8e8bd;overflow:visible;white-space:nowrap;max-width:100%}
+.world-nexus-hud .resource-box.power{border-color:#a68754;background:linear-gradient(120deg,#3b2b1d,#202335)}
+.world-nexus-hud .resource-box.power strong{color:#ffd992}
+.world-nexus-hud .main-layout{display:grid;gap:12px;align-items:start;justify-content:center;min-width:0}
+.world-nexus-hud .stage-card,.world-nexus-hud .sidebar .side-card{border:1px solid #87724b85;border-radius:5px;background:linear-gradient(155deg,#1b2636,#111925 75%);box-shadow:0 7px 28px #0005}
+.world-nexus-hud .stage-card{position:relative;overflow:hidden;min-width:0}
+.world-nexus-hud .stage-header{padding:9px 12px 6px;border-bottom:1px solid #bb9e6622}
+.world-nexus-hud .stage-header h2{color:#f4deb1;font-size:18px;font-weight:600;margin:0 0 3px}
+.world-nexus-hud .stage-sub{font-size:11px;color:#b8c4d3;letter-spacing:.25px}
+.world-nexus-hud .stage-sub b{color:#f4f3ed;font-size:16px}
+.world-nexus-hud .battle-label{background:#143b3f;border:1px solid #87c5b25e;font-size:10px}
+.world-nexus-hud .battle-label.boss-mode{background:#501e2b;border-color:#b76e6e}
+.world-nexus-hud .stage-badge{border:1px solid #a589536b;border-radius:3px;background:#211e22;min-width:64px;padding:5px 8px}
+.world-nexus-hud .stage-badge b{color:#f8dc9e}
+.world-nexus-hud .difficulty-switch{margin:6px 10px 3px;gap:5px}
+.world-nexus-hud .difficulty-switch button{min-height:29px;border-radius:3px;background:#101722;border-color:#495364;color:#b4c3d2;font-size:11px}
+.world-nexus-hud .difficulty-switch button.selected{color:#f5ddb0;border-color:#d4af6d;background:linear-gradient(180deg,#51412a,#2d261f)}
+.world-nexus-hud .farm-mode-chip{border:none;border-radius:0;width:calc(100% - 20px);background:transparent;color:#bcdcd1;padding:5px 1px;margin:0 10px;font-size:11px;border-bottom:1px solid #8597a12a}
+.world-nexus-hud .monster-track{padding:6px 10px;border-top:0;color:#b8c4d0}
+.world-nexus-hud .track{height:6px;background:#090f17;border:1px solid #56616b;border-radius:2px}
+.world-nexus-hud .track i{background:linear-gradient(90deg,#719b87,#d2d99c)}
+/* Preserve 1520:1550 arena aspect ratio; do not rescale combat positions. */
+.world-nexus-hud .stage-card>.stage-viewport{width:100%;height:auto;aspect-ratio:1520/1550;min-height:0;margin:0;border-radius:0;outline:1px solid #a89673;outline-offset:-1px;box-shadow:inset 0 0 34px #0006}
+.world-nexus-hud .stage-card .arena-caption{left:0;right:0;bottom:0;background:linear-gradient(0deg,#090e16dc,transparent);justify-content:center;padding:12px 8px 5px;pointer-events:none}
+.world-nexus-hud .stage-card .arena-caption span:last-child{max-width:100%;color:#fff0d6;text-align:center}
+.world-nexus-hud .stage-card .board-region{color:#eee6d4;font-weight:700;opacity:.65;letter-spacing:1px}
+.world-nexus-hud.hud-grid-off #stageViewport:not(.formation-active) .board-cell{border-color:transparent!important;background:none!important;box-shadow:none!important}
+.world-nexus-hud.hud-grid-off #stageViewport:not(.formation-active) .board-region{display:none}
+.world-nexus-hud.hud-numbers-off #stageViewport .fx-number{visibility:hidden}
+.world-nexus-hud .battle-actions{display:grid;grid-template-columns:1.6fr 1fr .84fr 1fr;gap:5px;padding:8px 9px 5px}
+.world-nexus-hud .battle-actions button{border-radius:4px;font-weight:600;font-size:11px;min-height:40px;line-height:1.25;white-space:normal}
+.world-nexus-hud .battle-actions #challengeBtn{color:#221a10;background:linear-gradient(180deg,#f0cf8b,#b48a45);border:1px solid #ffe5ad;box-shadow:inset 0 1px #fff9}
+.world-nexus-hud .battle-actions #challengeBtn:disabled{opacity:.8;color:#d5c6a6;background:#34302c;border-color:#6f604a;filter:none}
+.world-nexus-hud .battle-actions .control-btn{background:#1b2737;border-color:#627180;color:#dce4ee}
+.world-nexus-hud .battle-actions .control-btn.selected,.world-nexus-hud .battle-actions .quick-auto:not(.off){background:linear-gradient(180deg,#204c40,#17312f);border:1px solid #80ac99;color:#dcf5d9}
+.world-nexus-hud .battle-actions #formationQuickBtn.editing{background:#4b3e27;border-color:#e2bf75;color:#ffe6a9}
+.world-nexus-hud .stage-foot{padding:3px 10px 7px;color:#b0bfcd;font-size:10px;gap:6px}
+.world-nexus-hud .stage-foot #farmGain{color:#e2d0a8;text-align:right}
+.world-nexus-hud .log-disclosure{border-top-color:#5a544334;padding:3px 10px;color:#a4b1c0}
+.world-nexus-hud .sidebar{gap:10px}
+.world-nexus-hud .sidebar .side-card{padding:12px}
+.world-nexus-hud .sidebar .card-heading h3,.world-nexus-hud .collection-summary h3{color:#f1dda8;font-size:16px;font-weight:600}
+.world-nexus-hud .count-pill{color:#f0d9a3;background:#322c26;border:1px solid #836c46;border-radius:3px;font-variant-numeric:tabular-nums}
+.world-nexus-hud .formation-toolbar button,.world-nexus-hud .auto-lineup{min-height:36px;border-radius:3px;font-size:12px}
+.world-nexus-hud .team-card .team-slots{gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.world-nexus-hud .team-card .team-slot{border-radius:4px}
+.world-nexus-hud .team-card .team-slot strong{font-size:10px}
+.world-nexus-hud .team-card .formation-status.editing{display:block}
+.world-nexus-hud .hero-list{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.world-nexus-hud .hero-card{border-radius:3px}.world-nexus-hud .hero-card img{height:96px}
+.world-nexus-hud .hero-card strong{font-size:11px}.world-nexus-hud .hero-card .collection-level{font-size:10px}
+.world-nexus-hud .hero-info-btn,.world-nexus-hud .hero-favorite-btn{width:24px;height:24px;font-size:15px}
+.world-nexus-hud .hero-favorite-btn{top:31px}
+.world-nexus-hud .hero-filter-grid select,.world-nexus-hud .hero-search-line input{min-height:37px;font-size:12px}
+.world-nexus-hud .hero-page-nav button{min-height:34px}
+.world-nexus-hud .game-dock{position:fixed;z-index:12;bottom:0;left:50%;transform:translateX(-50%);width:min(900px,100%);max-width:none;margin:0;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:0 5px env(safe-area-inset-bottom,0px);background:linear-gradient(180deg,#253042,#111722 45%,#0d131e);border:1px solid #b798655e;border-bottom:0;border-radius:10px 10px 0 0;box-shadow:0 -6px 28px #0008}
+.world-nexus-hud .game-dock button{display:flex;flex-direction:column;gap:4px;min-height:63px;margin:0;padding:7px 3px 5px;border:none;border-top:2px solid transparent;border-radius:0;background:transparent;color:#d2d9e4;font-weight:600;font-size:12px;line-height:1.15}
+.world-nexus-hud .game-dock button>span{font-size:27px;color:#c5cfda;line-height:1;filter:drop-shadow(0 2px 2px #000)}
+.world-nexus-hud .game-dock button>small{font-size:inherit}
+.world-nexus-hud .game-dock button[aria-current="page"],.world-nexus-hud .game-dock button[aria-expanded="true"]{color:#ffe1a6;border-top-color:#f0c97d;background:linear-gradient(180deg,#9e784733,transparent)}
+.world-nexus-hud .game-dock button[aria-current="page"]>span,.world-nexus-hud .game-dock button[aria-expanded="true"]>span{color:#ffdd93}
+.world-nexus-hud .game-dock button:hover{background:#d6b0731c}
+.world-nexus-hud .game-dock button:active{transform:translateY(1px)}
+.world-nexus-hud #upgradeShortcutReady{top:4px;right:max(4px,calc(50% - 28px))}
+.world-nexus-hud .game-footnote{font-size:9px;color:#83909e;margin:8px 0 0}
+.world-nexus-hud .toast{bottom:calc(78px + env(safe-area-inset-bottom));border-radius:4px;background:#182731;border-color:#c8b178}
+.world-nexus-hud .management-modal{padding:14px}
+.world-nexus-hud .management-dialog,.world-nexus-hud .reward-dialog,.world-nexus-hud .skill-dialog{border:1px solid #ac905d;border-radius:6px;background:linear-gradient(155deg,#202a3c,#111925 68%);box-shadow:0 16px 70px #000b}
+.world-nexus-hud .management-dialog .card-heading h3,.world-nexus-hud .reward-dialog h2,.world-nexus-hud .skill-dialog-heading h2{color:#f5ddb1}
+.world-nexus-hud .panel-close{border-radius:3px;color:#efdcac;border-color:#886e48;background:#252832;width:36px;height:36px}
+.world-nexus-hud .management-dialog .side-card{background:transparent}
+.world-nexus-hud .management-dialog button.control-btn,.world-nexus-hud .management-dialog select{min-height:40px}
+.world-nexus-hud .world-activities{width:min(540px,100%)}
+.activity-tiles{display:grid;gap:9px;margin:14px 0 6px}
+.activity-tile{display:flex;align-items:center;gap:13px;padding:14px 12px;min-height:85px;border:1px solid #8b8166;background:linear-gradient(105deg,#263b39,#172431);border-radius:4px;color:#f3f0e5;text-decoration:none;text-align:left}
+.activity-tile>span{font-size:34px;color:#e0cd91;width:42px;text-align:center;flex:none}.activity-tile>div{flex:1;min-width:0}.activity-tile strong{display:block;font-size:16px;color:#f3dcae}.activity-tile small{display:block;font-size:12px;color:#b9c9d1;margin-top:2px}.activity-tile>b{font-size:24px;color:#d8c18d}.activity-tile.dungeon-tile{background:linear-gradient(105deg,#43302e,#1f2431)}.activity-tile.adventure-tile{background:linear-gradient(105deg,#39314e,#1d2536)}
+.activity-tile:focus-visible,.activity-tile:hover{outline:1px solid #edce8e;outline-offset:1px}
+.hud-menu-section{padding:10px 0;border-top:1px solid #8f805339}.hud-menu-section h4{font-size:14px;color:#e7cca0;margin:0 0 7px}.hud-option{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:7px 0;border-bottom:1px solid #8d95aa24;font-size:13px;cursor:pointer}.hud-option small{display:block;color:#aab7c9;font-size:11px;font-weight:400}.hud-option input{width:20px;height:20px;accent-color:#c8a76d;flex:none}
+.hud-account-section{margin-top:10px;padding:10px 0 0;border-top:1px solid #8f80534a}.hud-account-section summary{color:#d7c3a0;cursor:pointer}.hud-account-section #hudBackupStatus{font-size:12px;color:#b3cad5;margin:4px 0}
+.world-nexus-hud.hud-reduced-motion .game-dock button,.world-nexus-hud.hud-reduced-motion .track i,.world-nexus-hud.hud-reduced-motion .toast,.world-nexus-hud.hud-reduced-motion .summon-portal{transition:none!important;animation:none!important;filter:none}
+.world-nexus-hud.hud-reduced-motion .game-dock,.world-nexus-hud.hud-reduced-motion .stage-card,.world-nexus-hud.hud-reduced-motion .sidebar .side-card{box-shadow:none}
+@media(min-width:900px){
+ .world-nexus-hud .main-layout{grid-template-columns:minmax(0,min(790px,max(360px,calc((100dvh - 390px)*.981)))) minmax(320px,390px)}
+ .world-nexus-hud .sidebar{max-height:calc(100dvh - 180px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#77694e #111925}
+ .world-nexus-hud .app-header{max-width:1040px;margin-left:auto;margin-right:auto}
+}
+@media(max-width:899px){
+ .world-nexus-hud .app-shell{max-width:650px;padding:7px 8px calc(82px + env(safe-area-inset-bottom));padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+ .world-nexus-hud .main-layout{grid-template-columns:minmax(0,1fr);gap:9px}
+ .world-nexus-hud .game-dock{border-radius:0}
+ .world-nexus-hud #collectionDisclosure{scroll-margin-top:10px;scroll-margin-bottom:85px}
+ .world-nexus-hud .resource-box,.world-nexus-hud .resource-box.power{display:flex;flex-direction:column;gap:0;padding:4px 2px}
+ .world-nexus-hud .resource-box strong{font-size:clamp(10px,3.4vw,18px);line-height:1.35}
+ .world-nexus-hud .header-badge b{display:none}
+ .world-nexus-hud .team-card .team-slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:540px){
+ .world-nexus-hud .app-header{height:44px;gap:8px;margin-bottom:6px}
+ .world-nexus-hud .logo-box{width:28px;height:28px;font-size:17px;margin-left:3px}
+ .world-nexus-hud .brand h1{font-size:19px}.world-nexus-hud .brand small{font-size:8px;letter-spacing:2px}
+ .world-nexus-hud .hud-settings{width:34px;height:34px;font-size:20px}
+ .world-nexus-hud .resource-ribbon{gap:3px;margin-bottom:7px}
+ .world-nexus-hud .resource-box span{font-size:9px}.world-nexus-hud .header-badge{font-size:9px}
+ .world-nexus-hud .stage-header{padding:7px 8px 4px}.world-nexus-hud .stage-header h2{font-size:15px}.world-nexus-hud .stage-sub{font-size:10px}.world-nexus-hud .stage-sub b{font-size:14px}
+ .world-nexus-hud .stage-badge{min-width:46px;padding:4px 6px}
+ .world-nexus-hud .difficulty-switch{margin:5px 6px 3px}.world-nexus-hud .difficulty-switch button{min-height:32px;font-size:10px}
+ .world-nexus-hud .farm-mode-chip{width:calc(100% - 12px);margin:0 6px}
+ .world-nexus-hud .monster-track{padding:5px 7px;font-size:10px}
+ .world-nexus-hud .battle-actions{grid-template-columns:1.3fr 1fr 1fr 1fr;gap:3px;padding:6px 5px 4px}
+ .world-nexus-hud .battle-actions button{font-size:10px;min-height:44px;padding:4px 2px}
+ .world-nexus-hud .stage-foot{font-size:9px;padding:3px 6px 5px}
+ .world-nexus-hud .game-dock button{font-size:10px;min-height:59px;padding:6px 1px;gap:3px}
+ .world-nexus-hud .game-dock button>span{font-size:24px}
+ .world-nexus-hud .hero-card img{height:85px}.world-nexus-hud .hero-card strong{font-size:10px}
+ .world-nexus-hud .hero-card .collection-level{font-size:9px}
+ .world-nexus-hud .sidebar .side-card{padding:9px}
+ .world-nexus-hud .team-card .team-slots{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+ .world-nexus-hud .team-card .team-slot strong{font-size:8px}
+ .world-nexus-hud .management-modal{padding:0}
+ .world-nexus-hud .management-dialog{width:100%;max-height:96dvh;border-radius:8px 8px 0 0;align-self:end;padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-width:360px){
+ .world-nexus-hud .header-badge{font-size:8px}.world-nexus-hud .resource-box span{font-size:8px}
+ .world-nexus-hud .hero-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+ .world-nexus-hud .game-dock button,.world-nexus-hud .track i,.world-nexus-hud .toast{transition:none!important}
+}
+
+@media(min-width:1150px){
+ .world-nexus-hud .app-shell{display:grid;grid-template-columns:minmax(300px,340px) minmax(0,1fr);column-gap:18px;align-items:start}
+ .world-nexus-hud .app-header{grid-row:1;grid-column:1;margin:0;width:100%;max-width:none}
+ .world-nexus-hud .resource-ribbon{grid-row:1;grid-column:2;max-width:none;width:100%;margin:5px 0 0}
+ .world-nexus-hud .main-layout,.world-nexus-hud .startup-error,.world-nexus-hud .game-footnote{grid-column:1/-1}
+ .world-nexus-hud .main-layout{margin-top:10px;grid-template-columns:minmax(0,min(790px,max(360px,calc((100dvh - 345px)*.981)))) minmax(320px,390px)}
+}

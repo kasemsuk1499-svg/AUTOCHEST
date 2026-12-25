@@ -2,12 +2,13 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
 <meta name="theme-color" content="#101729">
 <meta name="description" content="AUTOCHEST: World Nexus — เกม Fantasy Idle RPG จัดทีมฮีโร่ ต่อสู้และฟาร์มอัตโนมัติ">
 <title>AUTOCHEST: World Nexus</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./assets/favicon.svg?v=2">
 <link rel="stylesheet" href="./src/idle-style.css?v=0.20.164">
+<link rel="stylesheet" href="./src/game-hud.css?v=0.20.165">
 <script>
 window.__AUTOCHEST_IDLE_READY__=false;
 window.__idleBootMessage='';
@@ -29,12 +30,13 @@ window.addEventListener('load',function(){
 function idleHardReload(){const u=new URL(location.href);u.searchParams.set('reload',Date.now().toString());location.replace(u.href);}
 </script>
 </head>
-<body class="ui-rework">
+<body class="ui-rework world-nexus-hud">
 <div class="app-shell">
  <header class="app-header">
-  <div class="logo-box">✦</div>
-  <div class="brand"><small>WORLD NEXUS • AUTO BATTLE</small><h1>AUTO<span>CHEST</span> <em>IDLE</em></h1></div>
-  <div class="header-badge"><span class="online-dot"></span><b>v0.20.164</b></div>
+  <div class="logo-box" aria-hidden="true">✦</div>
+  <div class="brand"><h1>AUTO<span>CHEST</span></h1><small>WORLD NEXUS</small></div>
+  <div class="header-badge" title="บันทึกข้อมูลในอุปกรณ์นี้ ยังไม่ใช่เซิร์ฟเวอร์ออนไลน์"><span class="local-save-dot"></span><span>เซฟในเครื่อง</span><b>0.20.165</b></div>
+  <button type="button" class="hud-settings" data-open-panel="guide" aria-label="ตั้งค่าเกม">⚙</button>
  </header>
  <div id="startupError" class="startup-error" role="alert" hidden><b>⚠️ เกมโหลดไม่สำเร็จ</b><span id="startupErrorText"></span><button type="button" onclick="idleHardReload()">🔄 โหลดเวอร์ชันใหม่</button></div>
  <div class="resource-ribbon">
@@ -42,22 +44,21 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
    <div class="resource-box"><span>🔹 HERO EXP</span><strong id="expValue">0</strong></div>
    <div class="resource-box"><span>💎 RUBIES</span><strong id="rubyValue">0</strong></div>
    <div class="resource-box"><span>🎟️ TICKETS</span><strong id="ticketValue">0</strong></div>
-   <div class="resource-box power"><span>⚡ TEAM POWER</span><strong id="teamPower">0</strong></div>
+   <div class="resource-box power"><span>⚡ POWER</span><strong id="teamPower">0</strong></div>
  </div>
-  <nav class="game-nav hub-nav" aria-label="เมนูหลัก">
-<button type="button" id="collectionShortcut" aria-controls="collectionDisclosure" aria-expanded="false"><span>♟</span> ฮีโร่</button>
-<button type="button" data-open-panel="upgrade"><span>⬆</span> อัปเกรด <b id="upgradeShortcutReady"></b></button>
-<button type="button" data-open-panel="summon"><span>✦</span> อัญเชิญ</button>
-<button type="button" data-open-panel="farm"><span>◈</span> ฟาร์ม</button>
-<button type="button" data-open-panel="dungeon"><span>⚔</span> ดันเจี้ยน</button>
-<button type="button" onclick="location.href='./adventure.html'"><span>✦</span> ผจญภัย</button>
-<button type="button" data-open-panel="guide"><span>☰</span> อื่น ๆ</button>
+  <nav class="game-nav hub-nav game-dock" aria-label="เมนูเกมหลัก">
+<button type="button" id="battleShortcut" class="dock-battle" aria-current="page"><span aria-hidden="true">⚔</span><small>ต่อสู้</small></button>
+<button type="button" id="collectionShortcut" aria-controls="collectionDisclosure" aria-expanded="false"><span aria-hidden="true">♟</span><small>ฮีโร่</small></button>
+<button type="button" data-open-panel="upgrade"><span aria-hidden="true">⟰</span><small>เสริมพลัง</small><b id="upgradeShortcutReady" hidden></b></button>
+<button type="button" data-open-panel="summon"><span aria-hidden="true">✦</span><small>อัญเชิญ</small></button>
+<button type="button" data-open-panel="activities"><span aria-hidden="true">◈</span><small>กิจกรรม</small></button>
+<button type="button" data-open-panel="guide"><span aria-hidden="true">☰</span><small>เมนู</small></button>
 </nav>
 <main class="main-layout">
-   <section class="stage-card">
+   <section class="stage-card" id="battleScreen" aria-label="สนามต่อสู้หลัก">
      <div class="stage-header">
        <div><h2 id="stageName">ทุ่งหญ้าแห่งประกายแสง</h2><div class="stage-sub"><span id="floorProgress">FLOOR 1 / 10</span> · STAGE <b id="stageNumber">1 / 50</b> <span id="fightLabel" class="battle-label">AUTO FARM</span></div><div id="floorBossName" style="font-size:12px;color:#ffdea5;margin-top:5px">👑 บอสประจำชั้น: อาสึนะ · ★</div></div>
-       <div class="stage-badge"><small>BEST</small><b id="bestStage">01</b></div>
+       <div class="stage-badge"><small>สถิติสูงสุด</small><b id="bestStage">01</b></div>
      </div>
      <div class="difficulty-switch" aria-label="เลือกโหมดต่อสู้"><button type="button" id="normalModeBtn" class="control-btn selected">NORMAL · 1</button><button type="button" id="nightmareModeBtn" class="control-btn" disabled>🔒 NIGHTMARE · ผ่าน Normal 5</button></div>
      
@@ -67,24 +68,24 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
      <div id="stageViewport" class="stage-viewport" aria-label="สนาม AUTOCHEST แบบตาราง 6 คอลัมน์ 7 แถว">
        <div class="board-grid" id="boardGrid" role="group" aria-label="กระดานจัดทัพ 6 คอลัมน์ 7 แถว"></div>
        <div id="heroLayer" class="battle-layer"></div><div id="monsterLayer" class="battle-layer"></div><div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
-       <div class="board-region board-enemy-label">ENEMY FIELD · 3 แถวบน</div>
-       <div class="board-region board-ally-label">ALLY FIELD · 3 แถวล่าง</div>
+       <div class="board-region board-enemy-label">ศัตรู</div>
+       <div class="board-region board-ally-label">ฝ่ายเรา</div>
        <div id="bossTimer" class="boss-timer" hidden>👑 BOSS <b id="bossCountdown">30</b>s</div>
-       <div class="arena-caption"><span>สนามต่อสู้</span><span id="battleMessage">ตั้งรับศัตรู...</span></div>
+       <div class="arena-caption"><span id="battleMessage">ตั้งรับศัตรู...</span></div>
      </div>
      <div class="battle-actions">
        <button id="challengeBtn" class="primary-btn">👑 ท้าทายบอส</button>
        <button id="autoBossBtn" class="control-btn selected">🔄 AUTO BOSS ON</button>
-       <button type="button" id="autoQuickBtn" class="quick-auto">⚔️ AUTO ON</button>
+       <button type="button" id="autoQuickBtn" class="quick-auto" aria-pressed="true">⚔️ AUTO ON</button>
+       <button type="button" id="formationQuickBtn" class="control-btn" aria-pressed="false">จัดทัพ</button>
      </div>
-     <button type="button" id="formationQuickBtn" hidden>จัดทัพ</button>
        <div class="stage-foot"><span id="farmGainLabel">รางวัลต่อศัตรู</span><span id="farmGain">+ Gold · + Hero EXP</span></div>
      <details class="log-disclosure"><summary>ประวัติการต่อสู้</summary><div class="combat-log" id="battleLog" aria-live="off"></div></details>
    </section>
-   <aside class="sidebar">
+   <aside class="sidebar" aria-label="ปาร์ตี้และคลังฮีโร่">
      
      <section class="side-card team-card">
-       <div class="card-heading"><div><h3>จัดทีมผจญภัย</h3></div><div class="count-pill" id="teamCount">3 / 4</div></div>
+       <div class="card-heading"><div><h3>ปาร์ตี้ของฉัน</h3></div><div class="count-pill" id="teamCount">3 / 4</div></div>
        <div class="formation-toolbar">
          <button type="button" id="formationBtn" class="formation-action" aria-pressed="false">♟️ จัดทัพ (พักการต่อสู้)</button>
          <button type="button" id="autoBattleBtn" class="auto-battle-action" aria-pressed="true">⚔️ AUTO ON</button>
@@ -104,7 +105,21 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
      
    </aside>
  </main>
- <footer>AUTOCHEST · WORLD NEXUS · FAN GAME</footer>
+ <footer class="game-footnote">AUTOCHEST · WORLD NEXUS · FAN GAME</footer>
+</div>
+<div class="modal management-modal" id="panel-activities" hidden>
+ <div class="modal-overlay" data-close-panel></div>
+ <div class="management-dialog world-activities" role="dialog" aria-modal="true" aria-label="กิจกรรม">
+  <button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button>
+  <section class="side-card">
+   <div class="card-heading"><div><small>WORLD NEXUS</small><h3>กิจกรรม</h3></div></div>
+   <div class="activity-tiles">
+    <button type="button" data-open-panel="farm" class="activity-tile farm-tile"><span aria-hidden="true">◈</span><div><strong>ล่าทรัพยากร</strong><small>เลือกด่านและตั้งค่าฟาร์มอัตโนมัติ</small></div><b aria-hidden="true">›</b></button>
+    <button type="button" data-open-panel="dungeon" class="activity-tile dungeon-tile"><span aria-hidden="true">⚔</span><div><strong>ดันเจี้ยนทรัพยากร</strong><small>ทดสอบทีมเพื่อรับ Gold และ EXP</small></div><b aria-hidden="true">›</b></button>
+    <a class="activity-tile adventure-tile" href="./adventure.html"><span aria-hidden="true">✦</span><div><strong>Dungeon Adventure</strong><small>ออกผจญภัยและต่อสู้ด้วยตัวเอง</small></div><b aria-hidden="true">›</b></a>
+   </div>
+  </section>
+ </div>
 </div>
 <div class="modal management-modal" id="panel-farm" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog hub-dialog" role="dialog" aria-modal="true" aria-label="◈ ตั้งค่าการฟาร์ม"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card"><div class="card-heading"><h3>◈ ตั้งค่าการฟาร์ม</h3></div><details class="resource-dungeons farm-settings" id="farmSettings" open><summary><span>♟ AUTO FARM</span><small>เลือกด่าน / วัดผล</small></summary>
 <div class="farm-controls"><label>โหมด<select id="farmMode"><option value="push">ดันด่าน</option><option value="manual">ล็อกด่านฟาร์ม</option><option value="smart">Smart Farm</option></select></label><label>ด่านฟาร์ม<select id="farmStage"></select></label><label>เป้าหมาย<select id="farmGoal"><option value="gold">Gold</option><option value="exp">EXP</option><option value="rubies">Ruby</option><option value="tickets">ตั๋วสุ่ม</option></select></label></div>
@@ -140,10 +155,12 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
   <div id="summonResults" class="summon-results" aria-live="polite"></div><div id="summonReceipt" class="summon-receipt"></div><button type="button" id="summonBackBtn" class="summon-back">กลับหน้าตู้อัญเชิญ</button>
  </div>
 </section></div></div>
-<div class="modal management-modal" id="panel-guide" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog" role="dialog" aria-modal="true" aria-label="ภารกิจ"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card guide-card">
-       <div class="card-heading"><div><small>GUIDE QUEST</small><h3>เป้าหมายต่อไป</h3></div></div>
-       <button type="button" id="offlineBtn" class="control-btn hub-return">▣ รับรางวัลออฟไลน์</button><div id="guideQuest" class="guide-quest"></div>
-       <div style="margin-top:18px;border-top:1px solid #45627d;padding-top:12px"><div class="card-heading"><div><small>LOCAL ACCOUNT</small><h3>จัดการไอดี</h3></div></div><p style="font-size:12px;color:#b9d0e4">เริ่มเล่นใหม่ทั้งหมด รับตั๋วสุ่ม 100 ใบ เซฟเดิมในเบราว์เซอร์นี้จะถูกลบเมื่อยืนยัน</p><button id="resetAccountBtn" type="button" class="control-btn" style="width:100%;border-color:#c16d79;color:#ffd0d5;background:#542936">↻ รีไอดี / เริ่มใหม่</button></div>
+<div class="modal management-modal" id="panel-guide" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog" role="dialog" aria-modal="true" aria-label="เมนูและตั้งค่าเกม"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card guide-card">
+       <div class="card-heading"><div><small>WORLD NEXUS</small><h3>เมนูเกม</h3></div></div>
+       <section class="hud-menu-section"><h4>การแสดงผล</h4><label class="hud-option"><span>แสดงตารางสนาม<small>ขณะจัดทัพจะแสดงเสมอ</small></span><input id="hudGridToggle" type="checkbox"></label><label class="hud-option"><span>แสดงตัวเลขการต่อสู้</span><input id="hudNumbersToggle" type="checkbox" checked></label><label class="hud-option"><span>ลดแสงและแอนิเมชัน UI<small>ไม่เปลี่ยนความเร็วการต่อสู้</small></span><input id="hudMotionToggle" type="checkbox"></label><button type="button" id="hudFullscreen" class="control-btn hub-return">⛶ เต็มหน้าจอ</button></section>
+       <section class="hud-menu-section"><h4>การผจญภัย</h4>
+       <button type="button" id="offlineBtn" class="control-btn hub-return">▣ รับรางวัลออฟไลน์</button><div id="guideQuest" class="guide-quest"></div></section>
+       <details class="hud-account-section"><summary>จัดการเซฟในเครื่อง</summary><div class="card-heading"><div><small>LOCAL ACCOUNT</small><h3>จัดการไอดี</h3></div></div><p style="font-size:12px;color:#b9d0e4">เริ่มเล่นใหม่ทั้งหมด รับตั๋วสุ่ม 100 ใบ เซฟเดิมในเบราว์เซอร์นี้จะถูกลบเมื่อยืนยัน</p><button type="button" id="hudBackupBtn" class="control-btn hub-return">↓ ดาวน์โหลดสำรองเซฟล่าสุด</button><p id="hudBackupStatus" role="status"></p><button id="resetAccountBtn" type="button" class="control-btn" style="width:100%;border-color:#c16d79;color:#ffd0d5;background:#542936">↻ รีไอดี / เริ่มใหม่</button></details>
      </section></div></div>
 <div id="rewardModal" class="modal" hidden>
  <div class="modal-overlay"></div>
@@ -207,4 +224,5 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/sukuna-domain-vfx.js?v=0.20.164"></script>
 <script defer src="./src/idle-vfx.js?v=0.20.155"></script>
 <script defer src="./src/idle-game.js?v=0.20.164"></script>
+<script defer src="./src/game-hud.js?v=0.20.165"></script>
 </body></html>
