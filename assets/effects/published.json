@@ -2918,7 +2918,7 @@
         "col": 0,
         "frames": 8,
         "size": 250,
-        "ms": 450,
+        "ms": 250,
         "mode": "point",
         "flipX": false,
         "flipY": false,
