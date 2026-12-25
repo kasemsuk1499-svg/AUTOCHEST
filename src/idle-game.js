@@ -1457,7 +1457,7 @@ function summon(count){
  if(film&&host&&pick){
   $('summonBanner').hidden=true;$('summonOutcome').hidden=true;$('summonReveal').hidden=false;
   try{
-   const duration=film.play(host,pick,count);
+   const duration=film.play(host,pick,count,{heroes:HEROES});
    summonTimer=setTimeout(showSummonOutcome,duration);
   }catch(error){
    console.warn('Summon cinematic unavailable; preserving rewards:',error);showSummonOutcome();
@@ -3212,7 +3212,7 @@ function openManagement(name,button){
  if(managementPanel)managementPanel.hidden=true;
  managementPanel=next;managementFocus=button;
  if(name==='upgrade'){const eligible=filterHeroes(IDS.filter(id=>state.owned[id]),'Upgrade');if(eligible.length&&!eligible.includes(selected))choose(eligible[0]);$('heroDetails').hidden=false;renderSelected();refreshUpgradePicker()}
- if(name==='summon'){renderSummonPool();if(!summonBusy)showSummonBanner();updateSummonWallet()}
+ if(name==='summon'){renderSummonPool();if(!summonBusy)showSummonBanner();updateSummonWallet();window.AUTOCHEST_SUMMON_FILM?.prewarm(HEROES)}
  next.hidden=false;document.body.classList.add('management-open');
  next.querySelector('.panel-close').focus();
 }

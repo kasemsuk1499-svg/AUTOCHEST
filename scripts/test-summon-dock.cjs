@@ -20,7 +20,7 @@ const nodes={summonBanner:new Node(),summonOutcome:new Node(true),summonReveal:n
 const $=id=>nodes[id]??(nodes[id]=new Node());$('exchangeDetails').open=false;
 let saves=0,renders=0,timer,toastText='',reducedMotion=false,plays=[],clears=0;
 const realFilm=require('../src/summon-cinematic.js');
-const film={...realFilm,play:(_,pick,count)=>{plays.push({pick,count,saves});return pick.scene.duration},clear:()=>clears++};
+const film={...realFilm,play:(_,pick,count,options)=>{assert.equal(options.heroes,HEROES);plays.push({pick,count,saves});return realFilm.chooseOpening(pick,()=>.9).duration},clear:()=>clears++};
 const scope=vm.createContext({$,CORE,HEROES,state,window:{AUTOCHEST_SUMMON_FILM:film},document:{body:{classList:{contains:()=>reducedMotion}}},fmt:String,setText:(el,value)=>{if(el.textContent!==value)el.textContent=value},escapeText:String,rarityClass:h=>'rarity-'+h.rarity,rarityBadge:()=>'',save:()=>saves++,renderPanels:()=>renders++,toast:s=>toastText=s,matchMedia:()=>({matches:reducedMotion}),clearTimeout:()=>{timer=null},setTimeout:cb=>{timer=cb;return 1}});
 const take=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
 vm.runInContext('let summonBusy=false,summonTimer=0,lastSummon=null;\n'+take('function summonCostLabel','let exchangeRenderKey')+take('function showSummonBanner','function openOffline')+'\n;globalThis.run=summon;globalThis.outcome=showSummonOutcome;',scope);

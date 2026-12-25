@@ -1,53 +1,36 @@
-<!doctype html>
-<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nexus Chronicle — QA cutscene preview</title>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nexus Gate — ทดลองคัตซีนเปิดกาชา</title>
 <link rel="stylesheet" href="../src/idle-style.css?v=0.20.164">
 <link rel="stylesheet" href="../src/game-hud.css?v=0.20.168">
-<link rel="stylesheet" href="../src/summon-cinematic.css?v=0.20.169">
+<link rel="stylesheet" href="../src/summon-cinematic.css?v=0.20.170">
 <style>
- html,body{margin:0;height:100%;background:#0a111e}
- .preview{height:100%;max-width:830px;margin:auto;box-sizing:border-box;padding:12px;display:flex;flex-direction:column;gap:8px}
- .preview header{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
- .preview h1{font-size:18px;margin:0;color:#f7db9e}.preview p{color:#adc0d4;font-size:11px;margin:0}
- .preview .controls{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
- .preview .controls button{border:1px solid #61758c;background:#1c3043;color:#f1f3f6;padding:9px 5px;border-radius:4px;font-weight:700}
- .preview .controls button[aria-pressed="true"]{background:#6a4c2d;border-color:#ffcc7c}
- .preview #summonReveal{min-height:0;flex:1 1 0}
- .preview #summonCinematicHost{min-height:0}
-</style>
-</head><body class="world-nexus-hud">
-<main class="preview">
- <header><h1>Nexus Chronicle</h1><p>ทดสอบคัตซีนเท่านั้น · ไม่ใช้ทรัพยากรและไม่บันทึกบัญชี</p></header>
- <div class="controls" aria-label="ทดสอบระดับฮีโร่">
-  <button data-tier="R">R</button><button data-tier="SR">SR</button><button data-tier="SSR">SSR</button><button data-tier="UR">UR</button><button data-tier="LR">LR</button>
- </div>
- <div id="summonReveal" class="summon-reveal nexus-reveal"><div id="summonCinematicHost"></div><button id="summonSkipBtn" type="button">ข้ามคัตซีน ›</button></div>
- <div id="actuallyDone" hidden><p>จบคัตซีนตัวอย่าง · เลือกระดับด้านบนเพื่อเล่นใหม่</p></div>
+html,body{margin:0;height:100%;background:#0a111e}.preview{height:100%;max-width:910px;margin:auto;box-sizing:border-box;padding:12px;display:flex;flex-direction:column;gap:8px}.preview header{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.preview h1{font-size:19px;margin:0;color:#f7db9e}.preview p{color:#adc0d4;font-size:11px;margin:0}.preview .controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.preview .controls button{border:1px solid #61758c;background:#1c3043;color:#f1f3f6;padding:9px 4px;border-radius:4px;font-weight:600;font-size:12px}.preview .controls button[aria-pressed="true"]{background:#6a4c2d;border-color:#ffcc7c}.preview #summonReveal,.preview #summonCinematicHost{min-height:0;flex:1 1 0}.preview .preview-status{display:flex;justify-content:space-between;gap:8px;align-items:center}.preview .preview-status button{border:1px solid #6e879d;background:#293e52;color:#f4f8ff;padding:7px 12px;border-radius:4px}@media(max-width:540px){.preview .controls{grid-template-columns:repeat(3,minmax(0,1fr))}.preview h1{font-size:16px}}
+</style></head><body class="world-nexus-hud">
+<main class="preview"><header><h1>ประตูแห่งเจ็ดทวีป</h1><p>ทดสอบฉากเปิดเท่านั้น · ไม่ใช้ตั๋ว ไม่แตะเซฟเกม</p></header>
+<div class="controls" aria-label="เลือกฉากตัวอย่าง">
+<button data-scene="ritual">พิธีปกติ</button><button data-scene="cameo">วัลเล่โผล่</button><button data-scene="echo">พลังสะท้อน</button><button data-scene="seals">ผนึกสามชั้น</button><button data-scene="phoenix">ชิงเหมย</button><button data-scene="dragon">ริน</button><button data-scene="fakeout">พลิกเหตุการณ์</button><button data-scene="random">สุ่มฉาก</button>
+</div><div class="preview-status"><p id="previewStatus">เลือกฉากเพื่อเล่นซ้ำ</p><button type="button" id="previewReplay">เล่นซ้ำ</button></div>
+<div id="summonReveal" class="summon-reveal nexus-reveal"><div id="summonCinematicHost"></div><button id="summonSkipBtn" type="button">ข้ามคัตซีน ›</button></div>
 </main>
 <script src="../src/characters.js?v=0.20.164"></script>
-<script src="../src/characters/heroes/silica.js?v=0.20.6"></script>
-<script src="../src/characters/heroes/kirito.js?v=0.20.6"></script>
-<script src="../src/characters/heroes/asuna.js?v=0.20.6"></script>
-<script src="../src/characters/heroes/rin.js?v=0.20.157"></script>
-<script src="../src/characters/heroes/sukuna.js?v=0.20.164"></script>
-<script src="../src/summon-cinematic.js?v=0.20.169"></script>
+<script src="../src/characters/heroes/maruko.js?v=0.20.62"></script><script src="../src/characters/heroes/valle.js?v=0.20.116"></script><script src="../src/characters/heroes/qingmei.js?v=0.20.48"></script><script src="../src/characters/heroes/rin.js?v=0.20.157"></script>
+<script src="../src/summon-cinematic.js?v=0.20.170"></script>
 <script>
 const film=window.AUTOCHEST_SUMMON_FILM,heroes=window.AUTOCHEST_CHARACTERS.HEROES,host=document.getElementById('summonCinematicHost');
-let active;
-for(const button of document.querySelectorAll('[data-tier]')){
- button.addEventListener('click',()=>{
-  const hero=Object.values(heroes).find(h=>h.rarity===button.dataset.tier);
-  if(!hero)return;
-  document.getElementById('summonReveal').hidden=false;
-  document.getElementById('actuallyDone').hidden=true;
-  for(const b of document.querySelectorAll('[data-tier]'))b.setAttribute('aria-pressed',String(b===button));
-  active=film.spotlight([{id:hero.id,isNew:true}],heroes);
-  film.play(host,active,100,{resolveAsset:url=>'../'+url.replace(/^\.\//,'')});
- });
+const types={ritual:['ritual','R',false,false],cameo:['ritual','R',true,false],echo:['echo','R',false,false],seals:['seals','SSR',false,false],phoenix:['phoenix','UR',false,false],dragon:['dragon','LR',false,false],fakeout:['dragon','LR',true,true]};
+let active='ritual',timer;
+function show(key){
+ clearTimeout(timer);active=key;
+ for(const b of document.querySelectorAll('[data-scene]'))b.setAttribute('aria-pressed',String(b.dataset.scene===key));
+ const selected=types[key];const tier=selected?selected[1]:['R','SR','SSR','UR','LR'][Math.floor(Math.random()*5)];
+ const pick={tier,scene:film.scenes[tier]};
+ const opening=selected?{...film.routes[selected[0]],cameo:selected[2],fakeout:selected[3],duration:film.routes[selected[0]].duration+(selected[3]?300:0)}:film.chooseOpening(pick);
+ document.getElementById('previewStatus').textContent='กำลังเล่นฉากตัวอย่าง…';
+ const duration=film.play(host,pick,100,{heroes,opening,resolveAsset:url=>'../'+url.replace(/^\.\//,'')});
+ timer=setTimeout(()=>{document.getElementById('previewStatus').textContent='ฉากจบแล้ว · เลือกฉากอื่นหรือเล่นซ้ำได้';},duration);
 }
-document.getElementById('summonSkipBtn').addEventListener('click',()=>{
- film.clear(host);document.getElementById('summonReveal').hidden=true;document.getElementById('actuallyDone').hidden=false;
-});
-document.querySelector('[data-tier="SSR"]').click();
-</script>
-</body></html>
+for(const b of document.querySelectorAll('[data-scene]'))b.addEventListener('click',()=>show(b.dataset.scene));
+document.getElementById('previewReplay').addEventListener('click',()=>show(active));
+document.getElementById('summonSkipBtn').addEventListener('click',()=>{clearTimeout(timer);film.clear(host);document.getElementById('previewStatus').textContent='ข้ามแล้ว · กดเล่นซ้ำหรือเลือกฉากอื่น';});
+show('ritual');
+</script></body></html>
