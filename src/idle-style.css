@@ -923,3 +923,38 @@ body.background-idle #heroLayer,body.background-idle #monsterLayer,body.backgrou
 .summon-reveal.lr-reveal{background:radial-gradient(circle,#b744546e,#72382e50 35%,#18283f 72%)}
 .lr-reveal .summon-portal{border-color:#ffce77;box-shadow:0 0 35px #ff9349,0 0 65px #f3456366}
 .fighter.sukuna-domain{filter:drop-shadow(0 0 7px #e94758)}
+
+/* Sukuna's domain presentation: gameplay stays readable above a dim stage layer. */
+.sukuna-domain-stage{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;overflow:hidden;transition:opacity .4s ease}
+.sukuna-domain-stage.active{opacity:1}
+.sukuna-domain-veil{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,#28090b55 0%,#08030780 60%,#050204b8 100%);box-shadow:inset 0 0 45px #5b091f88}
+.sukuna-domain-seal{position:absolute;left:50%;top:50%;width:83%;height:83%;transform:translate(-50%,-50%);border:2px solid #df2c4777;border-radius:50%;box-shadow:0 0 26px #ee203b44,inset 0 0 25px #ee203b33;background:repeating-conic-gradient(from 0deg,transparent 0deg 28deg,#e5394b40 29deg 30deg);mask-image:radial-gradient(transparent 0 62%,#000 65% 74%,transparent 76%)}
+.sukuna-domain-altar{position:absolute;width:42%;height:32%;left:50%;top:45%;transform:translate(-50%,-70%);filter:drop-shadow(0 0 13px #f7344499);opacity:.94}
+.sukuna-domain-stage.active .sukuna-domain-altar{animation:domain-altar-rise .55s cubic-bezier(.21,.8,.3,1) both}
+.domain-altar-base{position:absolute;left:4%;bottom:0;width:92%;height:20%;background:linear-gradient(0deg,#10070b,#5e1826 56%,#ad3c45 59%,#240a15 66%);clip-path:polygon(5% 0,95% 0,100% 100%,0 100%);border-bottom:2px solid #d54d58}
+.domain-altar-pillar{position:absolute;left:calc(10% + var(--pillar)*18%);bottom:15%;height:66%;width:9%;transform:translateX(-50%);background:linear-gradient(90deg,#17080d,#6e2430 24%,#280b15 63%,#b6424c 84%,#16070d);border-top:3px solid #e15d55;border-bottom:5px solid #5a1a26;box-shadow:0 0 9px #d5283c66;clip-path:polygon(8% 0,92% 0,100% 9%,89% 91%,100% 100%,0 100%,11% 91%,0 9%)}
+.domain-altar-pillar:nth-of-type(6){height:87%}
+.domain-altar-roof{position:absolute;z-index:2;left:0;top:0;height:26%;width:100%;clip-path:polygon(0 66%,13% 58%,24% 20%,50% 0,76% 20%,87% 58%,100% 66%,93% 100%,7% 100%);background:repeating-linear-gradient(105deg,#180a10 0 8%,#6c2531 9% 11%,#2a1119 12% 18%);border-bottom:4px solid #bf4a52}
+.domain-altar-beam{position:absolute;left:5%;top:29%;width:90%;height:10%;background:linear-gradient(#c04751,#521727 30%,#210913);border-top:1px solid #fa9090}
+.domain-altar-core{position:absolute;z-index:1;left:50%;top:50%;width:20%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);border:2px double #f05965;background:#2a0b16;box-shadow:0 0 19px #e72b43,inset 0 0 10px #be172a}
+.domain-altar-core::after{content:'';position:absolute;inset:24%;border:2px solid #ff9c90;transform:rotate(45deg);box-shadow:0 0 12px #f33b40}
+@keyframes domain-altar-rise{from{transform:translate(-50%,-36%) scale(.8);opacity:0}to{transform:translate(-50%,-70%) scale(1);opacity:.86}}
+.sukuna-domain-cutin{position:absolute;z-index:20;inset:0;pointer-events:none;background:#08030b64;animation:domain-cutin-screen 1.2s both}
+.domain-cut-panel{position:absolute;top:6%;left:-3%;width:89%;height:33%;background:repeating-linear-gradient(-22deg,#e9dfdb 0 10px,#faf4ee 10px 23px);border:4px solid #10060a;border-bottom:7px solid #c1233e;clip-path:polygon(0 0,100% 0,91% 100%,0 100%);overflow:hidden;box-shadow:0 8px 40px #100209;animation:domain-cutin-in 1.2s both}
+.sukuna-domain-cutin.enemy .domain-cut-panel{left:auto;right:-3%;clip-path:polygon(9% 0,100% 0,100% 100%,0 100%)}
+.domain-cut-art{position:absolute;left:0;top:0;width:56%;height:140%;object-fit:cover;object-position:50% 0%;mix-blend-mode:multiply;filter:contrast(1.15) saturate(.82)}
+.domain-cut-words{position:absolute;right:9%;top:50%;transform:translateY(-50%) rotate(-4deg);display:grid;text-align:right;color:#20080c;gap:2px;text-shadow:1px 1px #fff}
+.domain-cut-words small{font-size:clamp(9px,1.35vw,13px);font-weight:800;color:#b52a40}
+.domain-cut-words strong{font-size:clamp(18px,3.7vw,38px);font-weight:1000;line-height:1.05;white-space:nowrap;letter-spacing:-.05em}
+.domain-cut-words span{font-size:clamp(10px,1.6vw,17px);font-weight:800}
+.sukuna-domain-cutin.enemy .domain-cut-art{left:auto;right:0}
+.sukuna-domain-cutin.enemy .domain-cut-words{left:10%;right:auto;text-align:left;transform:translateY(-50%) rotate(4deg)}
+@keyframes domain-cutin-in{0%{transform:translateX(-30%) skewX(-4deg);opacity:0}14%,80%{transform:translateX(0) skewX(0);opacity:1}100%{transform:translateX(-15%);opacity:0}}
+@keyframes domain-cutin-screen{0%{background:#edb3b255}25%,80%{background:#08030b64}100%{background:transparent}}
+.sukuna-cutscene-active .battle-layer *,.sukuna-cutscene-active .fx-layer *{animation-play-state:paused!important}
+.sukuna-domain-aura{position:absolute;z-index:-1;inset:-8% -12% 0;pointer-events:none}
+.domain-aura-ring{position:absolute;left:50%;bottom:4%;width:104%;height:24%;transform:translateX(-50%);border:2px solid #ff5c65;border-radius:50%;box-shadow:0 0 10px #fe233d,inset 0 0 10px #c02043;animation:domain-aura-pulse 1.3s ease-in-out infinite}
+.immortal-aura .domain-aura-ring{height:86%;bottom:0;border:2px solid #ffd699;border-top-color:#ff556a;box-shadow:0 0 15px #ec334b,inset 0 0 15px #d9414b55;border-radius:48%}
+.domain-aura-art{position:absolute;inset:0;pointer-events:none}
+@keyframes domain-aura-pulse{50%{opacity:.6;filter:brightness(1.35)}}
+@media(prefers-reduced-motion:reduce){.sukuna-domain-stage,.sukuna-domain-altar,.sukuna-domain-cutin,.domain-cut-panel,.domain-aura-ring{animation:none!important;transition:none!important}}

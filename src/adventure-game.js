@@ -22,6 +22,29 @@ const bearSpeed=actor=>bearRage(actor)?1+(combatHero(actor).passive.berserkSpeed
 const EMPTY_BLESSING_FX=Object.freeze({});
 const blessingFx=actor=>actor?.side==='ally'?CORE.blessingFor(actor.progress)?.effects||EMPTY_BLESSING_FX:EMPTY_BLESSING_FX;
 const VFX=window.AUTOCHEST_VFX;
+const DOMAIN_VFX=window.AUTOCHEST_SUKUNA_DOMAIN_VFX;
+const SUKUNA_CUTIN_SECONDS=1.2;
+let domainPause=0;
+function domainArena(){return $(trialContext?'trialArena':'stageViewport');}
+function domainPaused(){return domainPause>1e-8&&!backgroundSession&&!document.hidden;}
+function syncDomainScene(){
+ if(backgroundSession||!DOMAIN_VFX)return;
+ const active=!!(trialContext||combat)&&[...fighters,...enemies].some(u=>u.id==='sukuna'&&u.hp>0&&u.alive!==false&&TFT.sukunaDomainActive(u,stageClock));
+ DOMAIN_VFX.sync(domainArena(),active,domainPaused());
+}
+function clearDomainScene(arena=domainArena()){domainPause=0;DOMAIN_VFX?.clear(arena);}
+function startDomainPresentation(actor,revived=false){
+ if(backgroundSession||document.hidden)return;
+ domainPause=SUKUNA_CUTIN_SECONDS;
+ pose(actor,true);position(actor);
+ DOMAIN_VFX?.start(domainArena(),actor,actorImages(actor).art||HEROES.sukuna.images.art,revived);
+ visualEffect('sukunaDomainOpen',actor);
+}
+function consumeDomainPause(dt){
+ if(!domainPause)return false;
+ if(backgroundSession||document.hidden){domainPause=0;return false;}
+ domainPause=Math.max(0,domainPause-Math.max(0,dt));syncDomainScene();return true;
+}
 let assetWarmReady=false;
 function setText(node,value){const text=String(value);if(node&&node.textContent!==text)node.textContent=text;}
 function setWidth(node,value){if(node&&node.style.width!==value)node.style.width=value;}
@@ -405,6 +428,11 @@ function position(actor){
  actor.node.classList.toggle('cloaked',actor.cloakUntil>stageClock);
  actor.node.classList.toggle('immortal',TFT.isImmortal(actor,stageClock));
  actor.node.classList.toggle('sukuna-domain',actor.hp>0&&TFT.sukunaDomainActive(actor,stageClock));
+ if(actor.id==='sukuna'){
+  const active=actor.hp>0&&actor.alive!==false&&TFT.sukunaDomainActive(actor,stageClock),immortal=actor.hp>0&&actor.alive!==false&&TFT.isImmortal(actor,stageClock);
+  const spec=immortal?VFX?.getSpec(HEROES.sukuna,'sukunaImmortal',costumeFxFor(actor),actorCostume(actor)?.id||''):null;
+  DOMAIN_VFX?.actorAura(actor,active,immortal,spec,arenaSize,VFX);
+ }
  actor.node.classList.toggle('guard-shield',actor.hp>0&&(actor.shield||0)>0);
  actor.node.classList.toggle('taunting',actor.hp>0&&(actor.tauntUntil||0)>stageClock);
  actor.node.classList.toggle('heal-down',actor.hp>0&&TFT.debuffValue(actor,'healDown',stageClock)>0);
@@ -1549,6 +1577,7 @@ function visualEffect(event,actor,x=actor.x,y=actor.y,scale=1){
  if(backgroundSession)return;
  let spec=VFX?.getSpec(HEROES[actor.id],event,costumeFxFor(actor),actorCostume(actor)?.id||'');if(!spec)return;
  if(event==='sukunaFuga')spec={...spec,delayMs:0};
+ if(event==='sukunaDomainSlash'){spec={...spec,mode:'point',delayMs:0};renderVfxRegion(spec,{x,y},null,scale);return;}
  if(event==='susanoo'&&actor.node){renderAttachedSusanoo(actor,spec,scale);return;}
  // Artoria cleave aims at the primary target, keeping its original impact position.
  if(actor.id==='artoria'&&event==='cleave'&&spec.mode==='point'){
@@ -1665,6 +1694,7 @@ function unmountCombatActor(actor){
 }
 
 function beginTravel(seconds=1.6){
+ clearDomainScene();
  bossTime=0;combat=null;enemies=[];fallenEnemies=[];respawn=seconds;travel=0;allyRevives.clear();farmWave=null;farmElapsed=0;
  clearTftShots();
  clearVisualChildren($('monsterLayer'));clearFx();blessingFightersDirty=false;buildFighters();travelScene();
@@ -1934,7 +1964,7 @@ function finishDamage(target){
   const baseHero=combatHero(target);
   if(TFT.sukunaTryRevive(target,baseHero,stageClock,target.side==='ally'&&allyRevives.get(target.id)?.sukunaRevived)){
    if(target.side==='ally')allyRevives.set(target.id,{...allyRevives.get(target.id),sukunaRevived:true,domainUntil:target.sukunaDomainUntil,until:target.immortalUntil});
-   setWidth(bar,(target.hp/target.maxHp*100)+'%');position(target);visualEffect('revive',target);systemEffect('systemRevive',target);unitFx(target,'คืนชีพ · อาณาเขต + อมตะ 15 วิ','buff');return true;
+   setWidth(bar,(target.hp/target.maxHp*100)+'%');position(target);visualEffect('revive',target);systemEffect('systemRevive',target);unitFx(target,'คืนชีพ · อาณาเขต + อมตะ 15 วิ','buff');startDomainPresentation(target,true);return true;
   }
  if(TFT.beginTigerForm(target,baseHero,stageClock)){
   if(target.side==='ally')allyRevives.set(target.id,{...allyRevives.get(target.id),tigerUsed:true});
@@ -1954,7 +1984,7 @@ function finishDamage(target){
    if(b.immortal){target.immortalUntil=stageClock+b.immortal;target.sealed=false;}
    if(bar)bar.style.width=target.hp/target.maxHp*100+'%';position(target);visualEffect(b.revive?'revive':'buff',target);if(b.revive){systemEffect('systemRevive',target);blessingVfx(target,'revive');}if(b.immortal)blessingVfx(target,'immortal');unitFx(target,b.revive?'พรคืนชีพ':'พรอมตะ 5 วิ','status');return true;
   }
-  target.alive=false;syncSystemStatuses(target);systemEffect('death',target);
+  target.alive=false;if(target.id==='sukuna'){target.sukunaDomainUntil=0;position(target);syncDomainScene();}syncSystemStatuses(target);systemEffect('death',target);
   revealUnsupportedCloaks(target.side==='ally'?fighters:enemies);
   if(trialContext){if(target.node)target.node.style.opacity='.22'}
   else if(target.side==='enemy')defeatMonster(target);
@@ -2105,6 +2135,7 @@ function fireLayer(){
  }
  function restoreShotVisual(shot){
   if(shot.node||shot.pierce?.sectorCos!==undefined)return;
+  if(shot.sukunaFuga){const node=el('span',{class:'tft-bullet heavy'});node.style.setProperty('--bullet-color','#ff5631');shot.node=node;imageProjectile(node,shot.owner,true,'sukunaArrow');effectLayer().appendChild(node);positionShot(shot);return;}
   const heavy=!!shot.pierce||shot.visual==='skillHit',owner=shot.owner;
   const spec=VFX?.getSpec(HEROES[owner.id],heavy?'skillProjectile':'projectile',costumeFxFor(owner),actorCostume(owner)?.id||'');
   // Beams are transient launch effects; do not replay expired launch art on return.
@@ -2155,7 +2186,7 @@ function advanceTftShots(t){
  if(!shots.length)return;
  const batch=shots.slice(),finished=new Set();
  for(const bullet of batch){
-  if(!shots.includes(bullet))break; // a boss victory or full enemy clear reset the encounter
+  if(domainPaused()||!shots.includes(bullet))break; // a cut-in or encounter reset stops the remaining shots
   if(bullet.sukunaFuga){
    if(bullet.owner.hp<=0||bullet.owner.alive===false){finished.add(bullet);disposeVisual(bullet.node);continue;}
    const before={x:bullet.x,y:bullet.y},r=TFT.advanceFugaShot(bullet,t);
@@ -2522,7 +2553,7 @@ function impactSukunaFuga(bullet){
   tftDamage(attacker,u,bullet.power,0,false,false,null,false,true,null,null,{type:'magic'});
  }
  if((trialContext||combat)&&TFT.sukunaRegisterFuga(attacker,hero,stageClock)){
-  unitFx(attacker,'กางอาณาเขต · 15 วิ','buff');if(trialContext)trialContext.note='กางอาณาเขต · 15 วิ';
+  startDomainPresentation(attacker);unitFx(attacker,'กางอาณาเขต · 15 วิ','buff');if(trialContext)trialContext.note='กางอาณาเขต · 15 วิ';
  }
 }
 function sukunaAttack(attacker,target,hero,allowFuga=true){
@@ -2533,7 +2564,8 @@ function sukunaAttack(attacker,target,hero,allowFuga=true){
   for(const u of foes.slice()){
    if((!trialContext&&!combat)||attacker.hp<=0||attacker.alive===false)break;
    if(u.hp<=0||u.alive===false)continue;
-   tftDamage(attacker,u,attacker.atk,0,false,false,'sukunaImpact',false,false,null,null,{type:'physical'});
+   visualEffect('sukunaDomainSlash',attacker,u.x,u.y);
+   tftDamage(attacker,u,attacker.atk,0,false,false,null,false,false,null,null,{type:'physical'});
   }
   return;
  }
@@ -2688,8 +2720,9 @@ function combatCanAdvance(){
 function tick(dt){
  if(!combatCanAdvance())return;
  const elapsed=Math.max(0,Math.min(.08,dt)),t=elapsed;
+ if(consumeDomainPause(t))return;
   if(!dungeon&&!combat?.boss)farmElapsed+=elapsed;
-  stageClock+=t;
+  stageClock+=t;syncDomainScene();
  if(!combat){
   respawn-=t;
   if(respawn<=0){
@@ -2705,17 +2738,17 @@ function tick(dt){
   if(bossTime<=0){failBoss();return}
  }
  if(state.farmMode==='smart'&&farmWave&&farmElapsed>=60){finishFarmWave();beginTravel(1.2);save();return;}
-  advanceNova(enemies);if(!combat)return;
-  advanceNova(fighters);if(!combat)return;
-  advanceTigerForms();advanceFinalFlames();if(!combat)return;
-  advanceDots();if(!combat)return;
-  advanceBlessingRegen();
+  advanceNova(enemies);if(!combat||domainPaused())return;
+  advanceNova(fighters);if(!combat||domainPaused())return;
+  advanceTigerForms();advanceFinalFlames();if(!combat||domainPaused())return;
+  advanceDots();if(!combat||domainPaused())return;
+  advanceBlessingRegen();if(domainPaused())return;
   revealUnsupportedCloaks(fighters);revealUnsupportedCloaks(enemies);
   for(const f of fighters){
   if(!f.alive)continue;
- if(f.id==='madara'){expireMadaraShield(f);advanceMadaraMeteor(f);if(!combat)return;}
+ if(f.id==='madara'){expireMadaraShield(f);advanceMadaraMeteor(f);if(!combat||domainPaused())return;}
  if(TFT.isFrozen(f,stageClock)){f.walking=false;if(f.castUntil)f.castUntil+=t;position(f);continue;}
-  if(advanceMadara(f)||advanceTotsuka(f)||advanceExplosion(f,true)){if(!combat)return;continue}
+  if(advanceMadara(f)||advanceTotsuka(f)||advanceExplosion(f,true)){if(!combat||domainPaused())return;continue}
   f.remaining-=t;
   if(!backgroundSession&&f.attackUntil<stageClock&&f.sprite!==actorImages(f).idle){
    pose(f,false);f.node.classList.remove('burst');
@@ -2729,14 +2762,14 @@ function tick(dt){
   if((close||glacierReady||dashCharged(f,hero))&&f.remaining<=0&&(f.cloakUntil<=stageClock||hero.passive?.shootWhileCloaked)){
    heroAttack(f,target);
    f.remaining=Math.max(.06,f.remaining+TFT.attackInterval(f,TFT.meiAttackBase(f,combatHero(f),f.cool),stageClock)/bearSpeed(f));
-   if(!combat)return;
+   if(!combat||domainPaused())return;
   }
  }
  for(const foe of enemies.slice()){
   if(foe.hp<=0)continue;
- if(foe.id==='madara'){expireMadaraShield(foe);advanceMadaraMeteor(foe);if(!combat)return;}
+ if(foe.id==='madara'){expireMadaraShield(foe);advanceMadaraMeteor(foe);if(!combat||domainPaused())return;}
  if(TFT.isFrozen(foe,stageClock)){foe.walking=false;if(foe.castUntil)foe.castUntil+=t;position(foe);continue;}
-  if(advanceMadara(foe)||advanceTotsuka(foe)||advanceExplosion(foe,true)){if(!combat)return;continue}
+  if(advanceMadara(foe)||advanceTotsuka(foe)||advanceExplosion(foe,true)){if(!combat||domainPaused())return;continue}
   if(!backgroundSession&&foe.attackUntil<stageClock&&foe.sprite!==actorImages(foe).idle){
    pose(foe,false);foe.node.classList.remove('burst');
   }
@@ -2755,8 +2788,8 @@ function tick(dt){
   if(!backgroundSession)setWidth(foe.bar,foe.hp/foe.maxHp*100+'%');
  }
  advanceTftShots(t);
- if(!combat)return;
- advanceFireTrails();if(!combat)return;
+ if(!combat||domainPaused())return;
+ advanceFireTrails();if(!combat||domainPaused())return;
  if(!fighters.some(f=>f.alive&&!f.exhausted)&&!shots.some(q=>q.side==='ally')&&!fireTrails.some(f=>f.side==='ally')&&!enemies.some(u=>u.hp>0&&u.alive!==false&&(u.rinMarks?.length||(u.dots||[]).some(d=>d.left>0&&d.source?.side==='ally')))){
   if(combat?.boss){failBoss();return}
   log('💔 ทีมฟื้นตัวก่อนต้านมอนระลอกใหม่');finishFarmWave();beginTravel(1.2);save();return;
@@ -2804,7 +2837,7 @@ function startBackground(from=performance.now()){
   if(!studioMode&&document.hidden&&!backgroundTimer)backgroundTimer=setInterval(backgroundTick,250);
   return;
  }
- backgroundSession={last:from,debt:0,batch:false,savePending:false};
+ clearDomainScene($('stageViewport'));backgroundSession={last:from,debt:0,batch:false,savePending:false};
  document.body.classList.add('background-idle');
  VFX?.cancelPreload?.();
  // Retain logical projectiles/trails but release all decorative nodes while hidden.
@@ -2836,7 +2869,7 @@ function finishBackground(){
    if(u.node)u.node.style.opacity=u.hp>0&&u.alive!==false?'1':'.2';
    position(u);
   }
-  for(const shot of shots)restoreShotVisual(shot);
+  syncDomainScene();for(const shot of shots)restoreShotVisual(shot);
   for(const f of fireTrails){if(!f.node)mountFireTrail(f);positionFireTrail(f);}
   $('battleLog').textContent=logLines.join('   ·   ');
   save();renderPanels();refreshArenaSize();if(trial)withTrial(warmActiveActors);else warmActiveActors();
@@ -2891,12 +2924,12 @@ function runFrame(now){
 // used by it is scoped to a disposable scene and restored synchronously.
 function withTrial(fn){
  const scene=trial;if(!scene)return;
- const live={fighters,enemies,shots,fireTrails,stageClock,arenaSize,allyRevives};
+ const live={fighters,enemies,shots,fireTrails,stageClock,arenaSize,allyRevives,domainPause};
  trialContext=scene;fighters=scene.fighters;enemies=scene.enemies;shots=scene.shots;fireTrails=scene.fireTrails;
- stageClock=scene.clock;arenaSize=scene.size;allyRevives=scene.revives;
+ stageClock=scene.clock;arenaSize=scene.size;allyRevives=scene.revives;domainPause=scene.domainPause||0;
  try{return fn()}finally{
-  scene.clock=stageClock;scene.shots=shots;scene.fireTrails=fireTrails;
-  ({fighters,enemies,shots,fireTrails,stageClock,arenaSize,allyRevives}=live);trialContext=null;
+  scene.clock=stageClock;scene.shots=shots;scene.fireTrails=fireTrails;scene.domainPause=domainPause;
+  ({fighters,enemies,shots,fireTrails,stageClock,arenaSize,allyRevives,domainPause}=live);trialContext=null;
  }
 }
 function trialUnit(id,side,x,y,hp,maxHp,label,stars=1){
@@ -2914,7 +2947,7 @@ function trialUnit(id,side,x,y,hp,maxHp,label,stars=1){
 function resetTrial(){
  if($('trialModal').hidden)return;
  const id=$('trialHero').value,stars=Number($('trialStars').value)||1,h=CORE.heroAtStars(HEROES[id],stars),bossTrial=$('trialCount').value==='boss',count=bossTrial?1:Number($('trialCount').value),st=CORE.stats(HEROES[id],{level:1,stars}),arena=$('trialArena');
- clearVisualChildren($('trialUnits'));clearVisualChildren($('trialFx'));clearVisualChildren($('trialArena').querySelector('.fire-ground-layer'));$('trialLog').replaceChildren();
+ DOMAIN_VFX?.clear($('trialArena'));clearVisualChildren($('trialUnits'));clearVisualChildren($('trialFx'));clearVisualChildren($('trialArena').querySelector('.fire-ground-layer'));$('trialLog').replaceChildren();
  trial={id,costume:$('trialCostume').value,clock:0,size:{width:arena.clientWidth,height:arena.clientHeight},fighters:[],enemies:[],shots:[],fireTrails:[],revives:new Map(),events:[],queue:[],active:null,nextAt:0,lastLog:'',note:'พร้อมทดลอง'};
  trial.hero=trialUnit(id,'ally',50,h.passive?.humanTickSeconds?51:78,st.hp,st.hp,undefined,stars);
  $('rinTrialForm').style.display=id==='rin'?'grid':'none';
@@ -2970,21 +3003,21 @@ function renderTrial(){
  const armor=combatHero(scene.hero)||{};
  $('trialStats').textContent='HP '+fmt(scene.hero.maxHp)+' · '+attackTypeLabel(scene.hero)+' '+fmt(scene.hero.atk)+' · DEF '+(armor.physicalDefense||0)+' / MDEF '+(armor.magicDefense||0);
  const progress=trialDotProgress(scene,stageClock);
- const busy=!!scene.error||!!scene.hero.castUntil||!!scene.active||scene.queue.length>0||shots.length>0||stageClock<scene.nextAt||progress.busy;
+ const busy=domainPaused()||!!scene.error||!!scene.hero.castUntil||!!scene.active||scene.queue.length>0||shots.length>0||stageClock<scene.nextAt||progress.busy;
  $('trialNormal').disabled=busy||!scene.hero.alive||!!scene.hero.exhausted;
  $('trialSkill').disabled=busy||!scene.hero.alive||!!scene.hero.exhausted||TFT.sukunaDomainActive(scene.hero,stageClock);
  $('trialHit').disabled=busy||!scene.hero.alive||!!scene.hero.exhausted;
  const h=combatHero(scene.hero);
  $('trialPassive').disabled=busy||!scene.hero.alive||!!scene.hero.exhausted||!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
  if($('trialRevive')){$('trialRevive').hidden=!(h.passive?.finalFlameSeconds||h.passive?.tigerFormSeconds||h.passive?.domainRevive);$('trialRevive').disabled=busy||!scene.hero.alive||!!scene.hero.finalFlameUntil||!!scene.hero.tigerUsed||!!scene.hero.sukunaRevived;$('trialRevive').textContent=h.passive?.domainRevive?'ทดสอบคืนชีพ '+(scene.hero.sukunaRevived?1:0)+'/1':h.passive?.tigerFormSeconds?'🐯 ทดสอบคืนชีพ '+(scene.hero.tigerUsed?1:0)+'/1':(h.id==='sarah'?'❄ ทดสอบอมตะ ':'🔥 ทดสอบคืนชีพ ')+(scene.hero.reviveCount||0)+'/'+(h.passive.reviveLimit||1);}
- $('trialNote').textContent=TFT.sukunaDomainActive(scene.hero,stageClock)?'อาณาเขต '+Math.max(0,scene.hero.sukunaDomainUntil-stageClock).toFixed(1)+' วิ'+(TFT.isImmortal(scene.hero,stageClock)?' · อมตะ':''):scene.hero.tigerUntil?'🐯 ร่างพยัคฆ์ ('+(scene.hero.tigerFromSkill?'จากสกิล':'จากคืนชีพ')+') · ยั่วยุ · เหลือ '+Math.max(0,scene.hero.tigerUntil-stageClock).toFixed(1)+' วิ':scene.hero.totsukaCast?'ซูซาโนะโอะ · ฮิต '+scene.hero.totsukaCast.hits+'/2 · เหลือ '+Math.max(0,scene.hero.castUntil-stageClock).toFixed(1)+' วิ':scene.hero.finalFlameSpent?'🔥 เพลิงสุดท้ายดับ · ตายถาวร':scene.hero.finalFlameUntil?'🔥 อมตะ '+Math.max(0,scene.hero.finalFlameUntil-stageClock).toFixed(1)+' วินาที · โจมตีและใช้สกิลได้':fireTrails.length?'🔥 ทางไฟ '+fireTrails.length+' เส้น · ซ้อนทับได้ · จางตามแนวบิน':progress.frozen?'❄ แช่แข็ง '+progress.frozen+' เป้าหมาย · เหลือ '+(Math.ceil(progress.seconds*10)/10).toFixed(1)+' วินาที':progress.pending?'คำสาปกำลังทำงาน · เหลือ '+progress.left+' ครั้งก่อนจบ'+(h.passive?.dotFreezeSeconds?'และแช่แข็ง':''):scene.note;
+ $('trialNote').textContent=domainPaused()?'กางอาณาเขต · หยุดการต่อสู้ชั่วคราว':TFT.sukunaDomainActive(scene.hero,stageClock)?'อาณาเขต '+Math.max(0,scene.hero.sukunaDomainUntil-stageClock).toFixed(1)+' วิ'+(TFT.isImmortal(scene.hero,stageClock)?' · อมตะ':''):scene.hero.tigerUntil?'🐯 ร่างพยัคฆ์ ('+(scene.hero.tigerFromSkill?'จากสกิล':'จากคืนชีพ')+') · ยั่วยุ · เหลือ '+Math.max(0,scene.hero.tigerUntil-stageClock).toFixed(1)+' วิ':scene.hero.totsukaCast?'ซูซาโนะโอะ · ฮิต '+scene.hero.totsukaCast.hits+'/2 · เหลือ '+Math.max(0,scene.hero.castUntil-stageClock).toFixed(1)+' วิ':scene.hero.finalFlameSpent?'🔥 เพลิงสุดท้ายดับ · ตายถาวร':scene.hero.finalFlameUntil?'🔥 อมตะ '+Math.max(0,scene.hero.finalFlameUntil-stageClock).toFixed(1)+' วินาที · โจมตีและใช้สกิลได้':fireTrails.length?'🔥 ทางไฟ '+fireTrails.length+' เส้น · ซ้อนทับได้ · จางตามแนวบิน':progress.frozen?'❄ แช่แข็ง '+progress.frozen+' เป้าหมาย · เหลือ '+(Math.ceil(progress.seconds*10)/10).toFixed(1)+' วินาที':progress.pending?'คำสาปกำลังทำงาน · เหลือ '+progress.left+' ครั้งก่อนจบ'+(h.passive?.dotFreezeSeconds?'และแช่แข็ง':''):scene.note;
  const key=JSON.stringify(scene.events);
  if(scene.lastLog!==key){
   scene.lastLog=key;$('trialLog').innerHTML=scene.events.map(e=>'<div class="trial-event '+e.kind+'"><span>'+escapeText(e.name)+'</span><b>'+escapeText(e.label)+'</b></div>').join('');
  }
 }
 function queueTrial(mode){
- if(!trial||trial.hero.exhausted||trial.hero.castUntil||trial.error||trial.active||trial.queue.length||trial.shots.length||trial.clock<trial.nextAt||trialDotProgress(trial,trial.clock).busy)return;
+ if(!trial||trial.domainPause>1e-8||trial.hero.exhausted||trial.hero.castUntil||trial.error||trial.active||trial.queue.length||trial.shots.length||trial.clock<trial.nextAt||trialDotProgress(trial,trial.clock).busy)return;
  const h=combatHero(trial.hero);
  if(mode==='reviveTest'&&h.passive?.domainRevive){if(trial.hero.sukunaRevived)return;trial.queue=['lethal','normal'];}
  else if(mode==='reviveTest'&&h.passive?.tigerFormSeconds){if(trial.hero.tigerUsed)return;trial.queue=['lethal'];}
@@ -3023,13 +3056,14 @@ function queueTrial(mode){
 function tickTrial(dt){
  withTrial(()=>{
   const scene=trialContext,actor=scene.hero,h=combatHero(actor),t=Math.max(0,Math.min(.08,dt));
-  stageClock+=t;
+  if(consumeDomainPause(t)){renderTrial();return;}
+  stageClock+=t;syncDomainScene();
   if(scene.deadline&&stageClock>scene.deadline&&(scene.active||scene.queue.length||shots.length)){
    scene.active=null;scene.queue=[];clearTftShots();scene.nextAt=stageClock;scene.deadline=0;
    scene.note='การทดลองใช้เวลานานเกินไป · กดลองใหม่หรือรีเซ็ตสนาม';actor.walking=false;renderTrial();return;
   }
   if(actor.attackUntil<=stageClock){pose(actor,false);actor.node.classList.remove('burst')}
-  advanceNova(enemies);advanceTigerForms();advanceFinalFlames();advanceTftShots(t);advanceDots();advanceFireTrails();
+  advanceNova(enemies);advanceTigerForms();advanceFinalFlames();advanceTftShots(t);if(domainPaused()){renderTrial();return;}advanceDots();advanceFireTrails();if(domainPaused()){renderTrial();return;}
   revealUnsupportedCloaks(fighters);revealUnsupportedCloaks(enemies);
  if(actor.id==='madara'){expireMadaraShield(actor);advanceMadaraMeteor(actor);}
  if(TFT.isFrozen(actor,stageClock)){actor.walking=false;if(actor.castUntil)actor.castUntil+=t;renderTrial();return;}
@@ -3088,7 +3122,7 @@ function tickTrial(dt){
  });
 }
 function recoverTrial(error){
- if(!trial)return;
+ if(!trial)return;DOMAIN_VFX?.clear($('trialArena'));trial.domainPause=0;
  trial.error=true;trial.active=null;trial.queue=[];trial.shots=[];trial.fireTrails=[];trial.nextAt=trial.clock;trial.deadline=0;
  clearVisualChildren($('trialFx'));clearVisualChildren($('trialArena').querySelector('.fire-ground-layer'));
  trial.note='เกิดข้อผิดพลาดในการทดลอง · กดรีเซ็ตสนามเพื่อเริ่มใหม่';
@@ -3117,7 +3151,7 @@ function openTrial(id,costume){
 function closeTrial(){
  if($('trialModal').hidden)return;
  if(studioMode){resetTrial();return}
- trial=null;$('trialModal').hidden=true;clearVisualChildren($('trialUnits'));clearVisualChildren($('trialFx'));clearVisualChildren($('trialArena').querySelector('.fire-ground-layer'));
+ trial=null;$('trialModal').hidden=true;DOMAIN_VFX?.clear($('trialArena'));clearVisualChildren($('trialUnits'));clearVisualChildren($('trialFx'));clearVisualChildren($('trialArena').querySelector('.fire-ground-layer'));
  if(trialReturnFocus?.isConnected)trialReturnFocus.focus();trialReturnFocus=null;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-trial-hero]');if(b&&!b.disabled){e.preventDefault();openTrial(b.dataset.trialHero,b.dataset.trialCostume)}});
@@ -3606,6 +3640,7 @@ function advDoors(){
  $('stageViewport').dataset.phase=adventure.phase;$('advDoors').innerHTML=advNeighbors().map(({dir,k})=>'<button class="adv-door '+dir+'" data-door="'+dir+'" '+(locked?'disabled':'')+' title="'+ADV_NAMES[adventure.rooms.get(k).type]+'" aria-label="'+ADV_NAMES[adventure.rooms.get(k).type]+'"><span>'+ (locked?'▪':({n:'↑',e:'→',s:'↓',w:'←'}[dir]))+'</span></button>').join('');
 }
 function advEnter(k,from){
+ clearDomainScene();
  const r=adventure.rooms.get(k);if(!r)return;
  clearTftShots();clearVisualChildren($('fxLayer'));for(const e of enemies)unmountCombatActor(e);
  enemies=[];fallenEnemies=[];combat=null;adventure.room=k;r.visited=true;adventure.phase='walk';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.dashTap=false;advPaintRoom(r);
@@ -3639,7 +3674,7 @@ function advEnter(k,from){
  advDoors();advHud(true);
 }
 function advChoice(title,choices,chain=false){
- adventure.phase='choice';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.dashTap=false;adventure.keys.clear();if(fighters[0])advDashCancel(fighters[0]);const panel=$('advChoice');panel.hidden=false;panel.replaceChildren();
+ clearDomainScene();adventure.phase='choice';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.dashTap=false;adventure.keys.clear();if(fighters[0])advDashCancel(fighters[0]);const panel=$('advChoice');panel.hidden=false;panel.replaceChildren();
  const h=el('h2',{},title);panel.append(h);
  for(const c of choices){const b=el('button',{class:'adv-option'});if(c.img){const img=el('img',{src:c.img,alt:''});b.append(img);}const t=el('span');t.textContent=c.label;const d=el('small');d.textContent=c.detail||'';t.append(d);b.append(t);b.onclick=()=>{if(adventure.phase!=='choice'||!b.isConnected)return;for(const v of panel.querySelectorAll('button'))v.disabled=true;c.action();if(!chain)advCloseChoice();};panel.append(b);}
  const skip=el('button',{class:'adv-skip'},'ข้ามรางวัล');skip.onclick=advCloseChoice;panel.append(skip);
@@ -3771,13 +3806,15 @@ function advAim(a){const h=combatHero(a),targets=enemies.filter(e=>e.hp>0&&e.ali
 
 function advTick(dt){
  if(!adventure||adventure.phase==='choice'||adventure.phase==='end')return;
- const t=Math.min(.05,Math.max(0,dt)),a=fighters[0];if(!a)return;stageClock+=t;
+ const t=Math.min(.05,Math.max(0,dt)),a=fighters[0];if(!a)return;
+ if(consumeDomainPause(t)){adventure.skillTap=false;adventure.fireTap=false;adventure.dashTap=false;return;}
+ stageClock+=t;syncDomainScene();
  const fight=adventure.phase==='fight';
  const keys=adventure.keys,dx=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),dy=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));
  if(adventure.dashTap){adventure.dashTap=false;if(advDashStart(a,stageClock,dx,dy,adventure.aim,TFT.isFrozen(a,stageClock))){adventure.skillTap=false;adventure.fireTap=false;adventure.dirty=true;faceDirection(a,a.advDashDir.x);}}
  if(a.alive&&a.hp>0&&advDashActive(a,stageClock)){advDashTrail(a);advDashAdvance(a,t,advProps());a.node?.classList.add('adv-dashing');position(a);}else a.node?.classList.remove('adv-dashing');
  a.node?.classList.toggle('adv-perfect',(a.advPerfectFxUntil||0)>stageClock);
- if(fight){advanceNova(enemies);advanceNova(fighters);advanceDots();revealUnsupportedCloaks(fighters);revealUnsupportedCloaks(enemies);}advanceTigerForms();advanceFinalFlames();advanceBlessingRegen();
+ if(fight){advanceNova(enemies);advanceNova(fighters);advanceDots();revealUnsupportedCloaks(fighters);revealUnsupportedCloaks(enemies);}advanceTigerForms();advanceFinalFlames();advanceBlessingRegen();if(domainPaused())return;
  for(const u of [...fighters,...enemies]){
   if(!u.alive||u.hp<=0)continue;
   const h=combatHero(u);if(u.attackUntil<stageClock&&u.sprite!==actorImages(u).idle){pose(u,false);u.node?.classList.remove('burst');}
@@ -3795,9 +3832,9 @@ function advTick(dt){
    const target=u.side==='ally'?pickEnemy(u):targetHero(u);if(target){const ready=sarahSkillReady(u,target,h),close=ready||advPursue(u,target,h,t).inRange;
    if((close||dashCharged(u,h))&&u.remaining<=0&&(u.cloakUntil<=stageClock||h.passive?.shootWhileCloaked)){tftAttack(u,target);u.remaining=Math.max(.06,TFT.attackInterval(u,TFT.meiAttackBase(u,combatHero(u),u.side==='ally'?u.cool:u.delay),stageClock)/bearSpeed(u));}}
   }else if(u.side==='ally'&&TFT.pxDist(u,a)>65){const q=advWaypoint(u,a,advProps());if(q)advMove(u,(q.x-u.x)*TFT.W,(q.y-u.y)*TFT.H,t);}
-  advFree(u,advProps());position(u);setWidth(u.hpbar||u.bar,Math.max(0,u.hp/u.maxHp*100)+'%');
+  advFree(u,advProps());position(u);setWidth(u.hpbar||u.bar,Math.max(0,u.hp/u.maxHp*100)+'%');if(domainPaused())return;
  }
- if(shots.length)advanceTftShots(t);if(fight)advanceFireTrails();
+ if(shots.length)advanceTftShots(t);if(domainPaused())return;if(fight)advanceFireTrails();if(domainPaused())return;
  if(!a.alive||a.hp<=0){advFinish('ตัวละครหลักพ่ายแพ้');return;}
  if(adventure.phase==='walk'){for(const {dir} of advNeighbors()){const near=dir==='n'?a.y<9&&Math.abs(a.x-50)<9:dir==='s'?a.y>91&&Math.abs(a.x-50)<9:dir==='e'?a.x>93&&Math.abs(a.y-50)<9:a.x<7&&Math.abs(a.y-50)<9;if(near){advExitDoor(dir);break;}}}
  if(adventure.dirty||performance.now()-adventure.clock>250){adventure.clock=performance.now();advHud(!!adventure.dirty);adventure.dirty=false;}
@@ -3837,6 +3874,7 @@ function advShowReceipt(receipt,reason){
  $('advBank').disabled=false;
 }
 function advFinish(reason){
+ clearDomainScene();
  if(!adventure||adventure.phase==='end')return;adventure.phase='end';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.dashTap=false;adventure.keys.clear();if(fighters[0])advDashCancel(fighters[0]);
  clearTftShots();$('advChoice').hidden=true;advDoors();
  adventure.receipt=advReceipt(adventure,state.accountEpoch||'');

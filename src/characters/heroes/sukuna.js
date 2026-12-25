@@ -1,6 +1,6 @@
 /* Sukuna — six-action combo and conditional Fuga, using the supplied Studio sheets. */
 (()=>{
- const fxLabels={sukunaDismantle:'Dismantle · คมพลังพุ่ง',sukunaDouble:'Double Slash · ฟันคู่',sukunaCleave:'Cleave · ฟันเจาะเกราะ',sukunaSlaughter:'Slaughter · ฟันต่อเนื่อง',sukunaImpact:'คมฟันกระทบ',sukunaUnlock:'ฟูกะพร้อมใช้',sukunaCharge:'ฟูกะ · รวมพลัง',sukunaArrow:'ฟูกะ · ยิงเพลิง',sukunaFuga:'ฟูกะ · เสาระเบิดเพลิง'};
+ const fxLabels={sukunaDismantle:'Dismantle · คมพลังพุ่ง',sukunaDouble:'Double Slash · ฟันคู่',sukunaCleave:'Cleave · ฟันเจาะเกราะ',sukunaSlaughter:'Slaughter · ฟันต่อเนื่อง',sukunaImpact:'คมฟันกระทบ',sukunaUnlock:'ฟูกะพร้อมใช้',sukunaCharge:'ฟูกะ · รวมพลัง',sukunaArrow:'ฟูกะ · ยิงเพลิง',sukunaFuga:'ฟูกะ · เสาระเบิดเพลิง',sukunaDomainSlash:'อาณาเขต · ฟันศัตรูทั่วสนาม',sukunaDomainOpen:'อาณาเขต · ปลดปล่อยพลัง',sukunaImmortal:'อาณาเขต · ออร่าอมตะ'};
  const sheet=(name,cols,rows,frames,size,ms,extra={})=>({src:'./assets/effects/sukuna/'+name+'.png',cols,rows,frames,size,ms,...extra});
  window.AUTOCHEST_CHARACTERS.registerHero({
   id:'sukuna',name:'สุคุนะ',subtitle:'ราชาคำสาป · ร่างยูจิ',faction:'curse_king',
@@ -26,7 +26,10 @@
    sukunaUnlock:sheet('unlock',4,2,8,130,550),
    sukunaCharge:sheet('charge',4,2,8,140,350),
    sukunaArrow:sheet('arrow',4,2,8,150,260,{delayMs:0}),
-   sukunaFuga:sheet('fuga',4,8,32,300,950,{delayMs:0,offsetY:-85})
+   sukunaFuga:sheet('fuga',4,8,32,300,950,{delayMs:0,offsetY:-85}),
+   sukunaDomainSlash:sheet('cleave',4,2,8,175,330,{scaleX:1.8,rotation:-35}),
+   sukunaDomainOpen:sheet('unlock',4,2,8,245,650),
+   sukunaImmortal:sheet('unlock',4,2,8,125,1200,{loopFrames:true,opacity:65})
   }}
  });
 })();
