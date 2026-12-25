@@ -915,3 +915,11 @@ body.background-idle #heroLayer,body.background-idle #monsterLayer,body.backgrou
 .limit-step .step-num{color:#e9d5ff;background:#6639a1}
 .limit-step .limit-progress i{background:linear-gradient(90deg,#8153d0,#d8b4fe)}
 .limit-step .limit-upgrade-button{background:linear-gradient(120deg,#7544bc,#b47ce8);color:#fff}
+
+/* LR retains the existing rarity layout with a distinct crimson/gold treatment. */
+.rarity-lr{--rarity:#ffba68;--rarity-bg:#492026;--rarity-ink:#fff1bf}
+.rarity-badge.rarity-lr{background:linear-gradient(115deg,#841f35,#b14d22,#82402b)!important;color:#fff2bc!important;border-color:#ffcc78!important;text-shadow:0 0 5px #ffc673}
+.hero-card.rarity-lr,.team-slot.rarity-lr,.summon-pool-hero.rarity-lr,.summon-result-card.rarity-lr{border:2px solid transparent;background:linear-gradient(155deg,#48232b,#172539 75%) padding-box,linear-gradient(130deg,#ffdc8b,#e94758,#ab69df,#ffba68) border-box;box-shadow:0 0 9px #ff90654d}
+.summon-reveal.lr-reveal{background:radial-gradient(circle,#b744546e,#72382e50 35%,#18283f 72%)}
+.lr-reveal .summon-portal{border-color:#ffce77;box-shadow:0 0 35px #ff9349,0 0 65px #f3456366}
+.fighter.sukuna-domain{filter:drop-shadow(0 0 7px #e94758)}

@@ -57,8 +57,8 @@
   if(unit.cleave&&(!(unit.cleave.radius>0&&unit.cleave.radius<=500)||!(unit.cleave.power>0&&unit.cleave.power<=5)))throw Error('Invalid cleave');
   if(unit.passive?.bossMultiplier!==undefined&&!(unit.passive.bossMultiplier>=1&&unit.passive.bossMultiplier<=5))throw Error('Invalid boss multiplier');
   // Rarity tier is independent of upgrade stars and summon probability.
-  if(![1,2,3,4].includes(unit.cost))throw Error('Invalid rarity tier for '+unit.id);
-  const rarity=['','R','SR','SSR','UR'][unit.cost];
+  if(![1,2,3,4,5].includes(unit.cost))throw Error('Invalid rarity tier for '+unit.id);
+  const rarity=['','R','SR','SSR','UR','LR'][unit.cost];
   const damageType=unit.damageType??(unit.team==='เวท'?'magic':'physical');
   if(!['physical','magic'].includes(damageType))throw Error('Invalid damage type: '+unit.id);
   const profile=DEFENSE_PROFILES[unit.id]||[unit.physicalDefense??0,unit.magicDefense??0,unit.physicalPenetration??0,unit.magicPenetration??0];

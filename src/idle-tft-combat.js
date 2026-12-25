@@ -428,6 +428,29 @@ function resolveDamage(target,raw,pierceShield=false){
  }
  // Six successful attack actions, independent of generic charge and star tier.
  const SUKUNA_SEQUENCE=Object.freeze([0,0,1,1,2,3]);
+ function sukunaDomainActive(actor,clock){return (actor?.sukunaDomainUntil||0)>clock;}
+ function sukunaStartDomain(actor,hero,clock){
+  actor.sukunaCombo=0;actor.sukunaStep=0;actor.sukunaCasts=0;actor.sukunaDomainUntil=clock+(hero.passive.domainSeconds||15);
+ }
+ function sukunaRegisterFuga(actor,hero,clock){
+  if(!hero.passive.domainCasts||sukunaDomainActive(actor,clock)||actor.hp<=0||actor.alive===false)return false;
+  actor.sukunaCasts=(actor.sukunaCasts||0)+1;
+  if(actor.sukunaCasts<hero.passive.domainCasts)return false;
+  sukunaStartDomain(actor,hero,clock);return true;
+ }
+ function sukunaTryRevive(actor,hero,clock,used=false){
+  if(!hero?.passive?.domainRevive||actor.hp>0||actor.sealed||actor.sukunaRevived||used)return false;
+  actor.sukunaRevived=true;actor.hp=1;actor.alive=true;
+  sukunaStartDomain(actor,hero,clock);actor.immortalUntil=Math.max(actor.immortalUntil||0,actor.sukunaDomainUntil);return true;
+ }
+ // Home toward the living target; if it dies, finish travelling to its last position.
+ function advanceFugaShot(shot,dt){
+  if(shot.target?.hp>0&&shot.target.alive!==false){shot.destination={x:shot.target.x,y:shot.target.y};}
+  const dest=shot.destination,d=pxDist(shot,dest),step=shot.speed*Math.max(0,dt);
+  if(d<=step||d<.001){shot.x=dest.x;shot.y=dest.y;return {hit:true,expired:true};}
+  shot.x+=(dest.x-shot.x)*step/d;shot.y+=(dest.y-shot.y)*step/d;
+  shot.life-=dt;return {hit:false,expired:shot.life<=0};
+ }
  function sukunaGauge(actor,hero){
   const need=SUKUNA_SEQUENCE.length;
   return {count:Math.min(need,Math.max(0,Math.floor(actor.sukunaCombo||0))),need};
@@ -460,5 +483,5 @@ function resolveDamage(target,raw,pierceShield=false){
    return Math.abs(dx*c+dy*s)<=region.width*.37&&Math.abs(-dx*s+dy*c)<=region.height*.30;
   });
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({sukunaGauge,sukunaAction,sukunaSlaughterRegion,sukunaSlaughterTargets,defenseMultiplier,armorPenetration,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({sukunaDomainActive,sukunaStartDomain,sukunaRegisterFuga,sukunaTryRevive,advanceFugaShot,sukunaGauge,sukunaAction,sukunaSlaughterRegion,sukunaSlaughterTargets,defenseMultiplier,armorPenetration,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
 })();

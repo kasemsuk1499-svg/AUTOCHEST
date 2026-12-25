@@ -6,7 +6,7 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 for(const m of html.matchAll(/src="\.\/(src\/characters\/heroes\/[^?"]+)\?/g))run(m[1]);
 run('src/idle-core.js');run('src/idle-tft-combat.js');run('src/idle-vfx.js');
 const H=ctx.window.AUTOCHEST_CHARACTERS.HEROES,C=ctx.window.AUTOCHEST_IDLE_CORE,T=ctx.window.AUTOCHEST_TFT_COMBAT,V=ctx.window.AUTOCHEST_VFX,h=H.sukuna;
-assert.equal(h.rarity,'UR');assert.equal(C.floorBossId(111,H),'sukuna');assert.equal(C.maxStage(H),115);
+assert.equal(h.rarity,'LR');assert.equal(C.floorBossId(111,H),'sukuna');assert.equal(C.maxStage(H),115);
 assert(C.summonOdds(H).some(x=>x.id==='sukuna'&&x.rate>0));
 const state=C.initial();state.owned.sukuna={level:1,stars:1};state.owned.artoria={level:1,stars:1};state.squad=['sukuna','asuna','kirito','artoria'];
 const tags=C.teamSynergies(state,H);assert.equal(tags.find(x=>x.id==='curse_king').active.crit,.2);
@@ -47,3 +47,25 @@ for(const k of Object.keys(h.visual.fxLabels)){
 }
 for(const n of ['floor-23','nightmare-floor-23']){const b=fs.readFileSync(path.join(root,'assets/backgrounds',n+'.png'));assert.equal(b.readUInt32BE(16),1520);assert.equal(b.readUInt32BE(20),1550)}
 console.log('Sukuna: roster, floor, player-only tag, wildcard exclusion, combo gates, star bonuses, typed defense, and VFX grids passed.');
+
+const odds=C.summonOdds(H);
+assert(Math.abs(odds.reduce((a,b)=>a+b.rate,0)-1)<1e-10);
+assert(Math.abs(odds.find(x=>x.id==='sukuna').rate-.002)<1e-10);
+assert(Math.abs(odds.filter(x=>H[x.id].rarity==='UR').reduce((a,b)=>a+b.rate,0)-.008)<1e-10);
+assert.equal(C.shardExchangeRate(h),100);assert.equal(C.universalShardYield(h),50);
+const saved=C.normalized(JSON.parse(JSON.stringify(state)),H);assert.equal(saved.owned.sukuna.stars,1);
+for(const stars of [1,2,3,4,5]){
+ const hero=C.heroAtStars(h,stars),actor={hp:100,alive:true,sukunaCombo:6};
+ assert.equal(T.sukunaRegisterFuga(actor,hero,1),false);
+ assert.equal(T.sukunaRegisterFuga(actor,hero,2),false);
+ assert.equal(T.sukunaRegisterFuga(actor,hero,3),stars>=3);
+ assert.equal(T.sukunaDomainActive(actor,17.999),stars>=3);
+ assert.equal(T.sukunaDomainActive(actor,18),false);
+ if(stars>=3)assert.equal(actor.sukunaCombo,0);
+ actor.hp=0;assert.equal(T.sukunaTryRevive(actor,hero,20),stars===5);
+ if(stars===5){assert.equal(actor.hp,1);assert(T.isImmortal(actor,34.999));assert(T.sukunaDomainActive(actor,34.999));assert(!T.isImmortal(actor,35));actor.hp=0;assert(!T.sukunaTryRevive(actor,hero,35));}
+}
+const target={x:90,y:50,hp:100},shot={x:10,y:50,target,destination:{x:90,y:50},speed:1050,life:3};
+assert.equal(T.advanceFugaShot(shot,.01).hit,false);assert(shot.x>10&&shot.x<90);
+target.x=80;assert.equal(T.advanceFugaShot(shot,1).hit,true);assert.equal(shot.x,80);
+console.log('LR odds, exchange, save, 3/5-star domain, revival and homing projectile passed.');

@@ -569,9 +569,9 @@
  }
  const isMaxHero=p=>!!p&&p.stars>=MAX_STARS&&limitStars(p)>=MAX_LIMIT_STARS&&p.level>=levelCap(p);
  // Overflow currency is a long-term targeted reward, not a cheap replacement for summons.
- const shardExchangeRate=hero=>[0,3,6,15,40][hero?.cost]||0;
+ const shardExchangeRate=hero=>[0,3,6,15,40,100][hero?.cost]||0;
  const heroExchangeCost=hero=>shardExchangeRate(hero)*10;
- const universalShardYield=hero=>[0,1,2,5,20][hero?.cost]||1;
+ const universalShardYield=hero=>[0,1,2,5,20,50][hero?.cost]||1;
  // Preserve 5-star duplicate conversion; universal shards fund limit breaks.
  function limitCost(p,hero){const n=limitStars(p);return {shards:(15+5*n)*universalShardYield(hero),gold:ascendCost(MAX_STARS+n)};}
  function canLimitBreak(state,id,hero=window.AUTOCHEST_CHARACTERS?.HEROES?.[id]){
@@ -618,7 +618,7 @@
  function summonOdds(roster){
   // Fixed rarity buckets. Split each bucket evenly among its current heroes.
   // If a bucket is absent, normalize only the populated buckets.
-  const tierRates={1:.55,2:.30,3:.14,4:.01};
+  const tierRates={1:.55,2:.30,3:.14,4:Object.values(roster).some(h=>h.cost===5)?.008:.01,5:.002};
   const entries=Object.entries(roster).filter(([,h])=>tierRates[h.cost]>0);
   const counts={};for(const [,h] of entries)counts[h.cost]=(counts[h.cost]||0)+1;
   const total=Object.keys(counts).reduce((sum,t)=>sum+tierRates[t],0);
