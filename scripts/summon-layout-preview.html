@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Summon layout regression fixture (no game state)</title>
+<link rel="stylesheet" href="../src/idle-style.css?v=0.20.164">
+<link rel="stylesheet" href="../src/game-hud.css?v=0.20.168">
+</head><body class="world-nexus-hud">
+<div class="modal management-modal" id="panel-summon"><div class="modal-overlay" data-close-panel></div>
+<div class="management-dialog summon-dialog" role="dialog" aria-modal="true" aria-label="อัญเชิญฮีโร่"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button>
+<section class="summon-page">
+ <header class="summon-header"><small>AUTOCHEST · HERO SUMMON</small><h2>ประตูอัญเชิญ</h2><div class="summon-wallet"><span>🎟 <b id="summonTickets">0</b></span><span>💎 <b id="summonRubies">0</b></span></div></header>
+ <div id="summonBanner" hidden>
+  <div class="summon-banner-art">
+   <img src="../assets/heroes/kirito/art.png" alt="" class="summon-art-left">
+   <img src="../assets/heroes/asuna/art.png" alt="" class="summon-art-right">
+   <div class="summon-banner-copy"><small>PERMANENT BANNER</small><h3>CHRONICLE<br>HEROES</h3><p>อัญเชิญเหล่านักผจญภัย</p></div>
+  </div>
+  <div class="summon-meta"><span>ฮีโร่ทั้งหมด <b id="summonPoolCount">10</b> คน</span><span>🧩 เศษรวม <b id="universalShardValue">0</b></span></div>
+  <button type="button" id="summonLastBtn" class="summon-text-button" hidden>ดูผลอัญเชิญครั้งล่าสุด</button>
+  <details id="exchangeDetails" class="summon-rate-details exchange-details"><summary>🧩 ร้านแลกเศษรวม · เลือกตัวละครได้</summary><p>เศษรวม <b id="exchangeShardValue">0</b> ชิ้น · เศษตัวซ้ำที่เกินจำนวนสำหรับ 5 ดาวเปลี่ยนเป็นเศษรวมอัตโนมัติ แม้ยังไม่อัปดาว · R +1 / SR +2 / SSR +5 / UR +20 / LR +50</p><div id="exchangeList"></div></details>
+  <div id="summonPool" class="summon-pool"></div><nav id="summonPageNav" class="hero-page-nav" aria-label="หน้ารายชื่อกาชา" hidden><button type="button" id="summonPrevPage">‹ ก่อนหน้า</button><span id="summonPageLabel">1 / 1</span><button type="button" id="summonNextPage">ถัดไป ›</button></nav>
+  <details class="summon-rate-details"><summary>รายละเอียดอัตราอัญเชิญ</summary><div id="summonTierRates"></div><p>อัตรารวมทุกเทียร์ · รายละเอียดรายตัวตามหน้าที่กำลังแสดง</p><div id="summonRates"></div><p>ใช้อัตราเดิมทุกครั้ง ไม่มีการันตีหรือเพิ่มเรตตามจำนวนครั้ง</p></details>
+
+ </div>
+ <div id="summonReveal" class="summon-reveal" hidden><div class="summon-portal"><div></div><span>✦</span></div><strong id="summonRevealTitle">กำลังอัญเชิญ...</strong><button id="summonSkipBtn" type="button" class="summon-text-button">ข้ามอนิเมชั่น ›</button></div>
+ <div id="summonOutcome"><div class="summon-result-heading"><small>SUMMON COMPLETE</small><h3>ผลการอัญเชิญ</h3><p id="summonSummary">ตัวอย่างทดสอบ UI · ไม่ใช่ข้อมูลบัญชีจริง</p></div>
+  <div class="summon-outcome-toolbar"><div id="summonReceipt" class="summon-receipt">ตัวอย่าง 100 การ์ด</div><button type="button" id="summonBackBtn" class="summon-back">‹ กลับหน้าตู้</button></div>
+  <div id="summonResults" class="summon-results" aria-live="polite" tabindex="0" aria-label="รายการผลอัญเชิญ เลื่อนดูผลได้"></div>
+ </div>
+  <div class="summon-actions summon-action-dock" aria-label="อัญเชิญฮีโร่">
+   <button id="summonOneBtn" class="summon-btn"><strong>อัญเชิญ ×1</strong><small id="summonOneCost"></small></button>
+   <button id="summonTenBtn" class="summon-btn ten"><strong>อัญเชิญ ×10</strong><small id="summonTenCost"></small></button>
+   <button id="summonHundredBtn" class="summon-btn ten summon-hundred-primary"><strong>อัญเชิญ ×100</strong><small id="summonHundredCost"></small></button>
+  </div>
+</section></div></div>
+
+<script>
+// Visual regression fixture only. No game scripts, storage, or currency transactions.
+const results=document.getElementById('summonResults');
+function render(count){
+ results.classList.toggle('single',count===1);
+ results.classList.toggle('bulk',count>=50);
+ results.innerHTML=Array.from({length:count},(_,i)=>'<article class="summon-result-card rarity-'+(i%4===0?'ssr':'sr')+'" style="--delay:0ms"><div class="summon-result-art"><span class="rarity-badge rarity-'+(i%4===0?'ssr':'sr')+'">'+(i%4===0?'SSR':'SR')+'</span><img loading="lazy" decoding="async" src="../assets/heroes/'+(i%2?'kirito':'asuna')+'/art.png" alt=""><span class="result-tag">+1 ชิ้นส่วน</span></div><strong>'+ (i%2?'คิริโตะ':'อาสึนะ')+'</strong><small>นักรบ</small></article>').join('');
+ document.getElementById('summonReceipt').textContent='ตัวอย่าง '+count+' การ์ด';
+ results.scrollTop=0;
+}
+for(const [id,n] of [['summonOneBtn',1],['summonTenBtn',10],['summonHundredBtn',100]]){
+ document.getElementById(id).addEventListener('click',()=>render(n));
+}
+render(100);
+</script></body></html>

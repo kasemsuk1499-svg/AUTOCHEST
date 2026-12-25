@@ -6,6 +6,8 @@ assert(begin>0&&dock>begin&&dock<end);
 assert(html.slice(begin,dock).includes('id="summonBackBtn"'));
 assert(html.slice(dock,end).includes('id="summonHundredBtn"'));
 assert(css.includes('#summonResults{')&&css.includes('overflow-y:auto'));
+assert(css.includes('grid-auto-rows:max-content'));
+assert(css.includes('#summonResults.bulk .summon-result-card{animation:none;box-shadow:none}'));
 assert(css.includes(':has(#summonReveal:not([hidden])) .summon-action-dock{display:none}'));
 const data=vm.createContext({window:{},Date,Math,console});
 vm.runInContext(read('src/idle-core.js'),data);
@@ -13,11 +15,11 @@ vm.runInContext(read('src/characters.js'),data);
 for(const f of fs.readdirSync(path.join(root,'src/characters/heroes')).filter(f=>f.endsWith('.js')))vm.runInContext(read('src/characters/heroes/'+f),data);
 const CORE=data.window.AUTOCHEST_IDLE_CORE,HEROES=data.window.AUTOCHEST_CHARACTERS.HEROES;
 const state=CORE.initial();state.tickets=400;state.rubies=0;
-class Node{constructor(hidden=false){this.hidden=hidden;this.disabled=false;this.textContent='';this.innerHTML='';this.scrollTop=0;this.classList={toggle:()=>{}};}}
+class Node{constructor(hidden=false){this.hidden=hidden;this.disabled=false;this.textContent='';this.innerHTML='';this.scrollTop=0;this.classes=new Set();this.classList={toggle:(name,value)=>value?this.classes.add(name):this.classes.delete(name)};}}
 const nodes={summonBanner:new Node(),summonOutcome:new Node(true),summonReveal:new Node(true)};
 const $=id=>nodes[id]??(nodes[id]=new Node());$('exchangeDetails').open=false;
 let saves=0,renders=0,timer,toastText='';
-const scope=vm.createContext({$,CORE,HEROES,state,fmt:String,escapeText:String,rarityClass:h=>'rarity-'+h.rarity,rarityBadge:()=>'',save:()=>saves++,renderPanels:()=>renders++,toast:s=>toastText=s,matchMedia:()=>({matches:false}),clearTimeout:()=>{timer=null},setTimeout:cb=>{timer=cb;return 1}});
+const scope=vm.createContext({$,CORE,HEROES,state,fmt:String,setText:(el,value)=>{if(el.textContent!==value)el.textContent=value},escapeText:String,rarityClass:h=>'rarity-'+h.rarity,rarityBadge:()=>'',save:()=>saves++,renderPanels:()=>renders++,toast:s=>toastText=s,matchMedia:()=>({matches:false}),clearTimeout:()=>{timer=null},setTimeout:cb=>{timer=cb;return 1}});
 const take=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
 vm.runInContext('let summonBusy=false,summonTimer=0,lastSummon=null;\n'+take('function summonCostLabel','let exchangeRenderKey')+take('function showSummonBanner','function openOffline')+'\n;globalThis.run=summon;globalThis.outcome=showSummonOutcome;',scope);
 scope.run(100);
@@ -25,6 +27,7 @@ assert.equal(state.tickets,200);assert.equal(state.totalSummons,100);assert.equa
 scope.run(100);assert.equal(state.totalSummons,100,'Double click during reveal cannot charge again');
 $('summonResults').scrollTop=500;scope.outcome();
 assert.equal($('summonResults').scrollTop,0);assert.equal(($('summonResults').innerHTML.match(/<article/g)||[]).length,100);
+assert($('summonResults').classes.has('bulk'));assert($('summonResults').innerHTML.includes('decoding="async"'));
 assert.equal(nodes.summonOutcome.hidden,false);assert.equal($('summonHundredBtn').disabled,false);
 scope.run(100);assert.equal(state.totalSummons,200,'Draw directly from outcome, no back action needed');
 assert.equal(state.tickets,0);assert.equal(saves,2);assert.equal(renders,2);

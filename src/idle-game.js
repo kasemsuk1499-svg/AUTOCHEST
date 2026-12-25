@@ -1367,16 +1367,17 @@ function summonCostLabel(cost){
  return [cost.tickets?'🎟 '+fmt(cost.tickets):'',cost.rubies?'💎 '+fmt(cost.rubies):''].filter(Boolean).join(' + ');
 }
 function updateSummonWallet(){
- $('summonTickets').textContent=fmt(state.tickets);$('summonRubies').textContent=fmt(state.rubies);
- if($('universalShardValue'))$('universalShardValue').textContent=fmt(state.universalShards);
- if($('exchangeShardValue'))$('exchangeShardValue').textContent=fmt(state.universalShards);
+ setText($('summonTickets'),fmt(state.tickets));setText($('summonRubies'),fmt(state.rubies));
+ if($('universalShardValue'))setText($('universalShardValue'),fmt(state.universalShards));
+ if($('exchangeShardValue'))setText($('exchangeShardValue'),fmt(state.universalShards));
  for(const [count,button,costId] of [[1,'summonOneBtn','summonOneCost'],[10,'summonTenBtn','summonTenCost'],[100,'summonHundredBtn','summonHundredCost']]){
   const cost=CORE.summonCost(state,count);
-  $(costId).textContent=summonCostLabel(cost);
-  $(button).disabled=summonBusy||state.rubies<cost.rubies;
+  setText($(costId),summonCostLabel(cost));
+  const disabled=summonBusy||state.rubies<cost.rubies;
+  if($(button).disabled!==disabled)$(button).disabled=disabled;
  }
- $('summonLastBtn').hidden=!lastSummon;
- if($('exchangeDetails')?.open)renderExchange();
+ if($('summonLastBtn').hidden!==!lastSummon)$('summonLastBtn').hidden=!lastSummon;
+ if(!$('panel-summon').hidden&&!$('summonBanner').hidden&&$('exchangeDetails')?.open)renderExchange();
 }
 let exchangeRenderKey='';
 function renderExchange(){
@@ -1428,10 +1429,11 @@ function showSummonOutcome(){
  $('summonBanner').hidden=true;$('summonReveal').hidden=true;$('summonOutcome').hidden=false;
  $('summonSummary').textContent='ฮีโร่ใหม่ '+fresh+' คน · ชิ้นส่วน '+shards+' · เศษรวม '+universal;
  $('summonResults').classList.toggle('single',count===1);
+ $('summonResults').classList.toggle('bulk',count>=50);
  $('summonResults').innerHTML=rewards.map((reward,i)=>{
   const h=HEROES[reward.id];
   return '<article class="summon-result-card tier-'+h.cost+' '+rarityClass(h)+(reward.isNew?' new-hero':'')+'" style="--delay:'+Math.min(i*65,550)+'ms">'+
-   '<div class="summon-result-art">'+rarityBadge(h)+'<img loading="lazy" src="'+h.images.art+'" alt="'+escapeText(h.name)+'"><span class="result-tag">'+(reward.isNew?'NEW':reward.universal?'ตัวซ้ำ 5★ · +'+fmt(reward.universal)+' เศษรวม':'+1 ชิ้นส่วน')+'</span></div>'+
+   '<div class="summon-result-art">'+rarityBadge(h)+'<img loading="lazy" decoding="async" src="'+h.images.art+'" alt="'+escapeText(h.name)+'"><span class="result-tag">'+(reward.isNew?'NEW':reward.universal?'ตัวซ้ำ 5★ · +'+fmt(reward.universal)+' เศษรวม':'+1 ชิ้นส่วน')+'</span></div>'+
    '<strong>'+escapeText(h.name)+'</strong><small>'+escapeText(h.role||h.team)+'</small></article>';
  }).join('');
  $('summonReceipt').textContent='ใช้ '+summonCostLabel(cost)+' · อัญเชิญ '+count+' ครั้ง';
