@@ -313,7 +313,7 @@
   actor.attacks=0;actor.nextSkillAt=clock+SKILL_MIN_INTERVAL;return true;
  }
  const starCache=new WeakMap();
- const starKeys=new Set(['skillPower','triggerEvery','critChance','critDamage','cool','castSeconds','cloakDuration','cloakShotMultiplier','cloakCritBonus','executeThreshold','executeMultiplier','pierceRadius','pierceFreezeSeconds','slamRadius','passive','support','guard','debuff','cleave','normalSpread','fireTrail']);
+ const starKeys=new Set(['skillPower','triggerEvery','physicalDefense','magicDefense','physicalPenetration','magicPenetration','critChance','critDamage','cool','castSeconds','cloakDuration','cloakShotMultiplier','cloakCritBonus','executeThreshold','executeMultiplier','pierceRadius','pierceFreezeSeconds','slamRadius','passive','support','guard','debuff','cleave','normalSpread','fireTrail']);
  function heroAtStars(hero,stars=1){
   if(!hero)return hero;
   const n=clamp(Math.floor(number(stars,1)),1,MAX_STARS);
@@ -331,6 +331,26 @@
   }
   const out=Object.freeze(result);byStar.set(n,out);return out;
  }
+ // Defense growth is intentionally much slower than HP/ATK and capped.
+ // PvE shadows have lower armor than players; bosses keep a stronger version of their identity.
+ function defenseStats(hero,progress={},options={}){
+  const level=clamp(number(progress.level,1),1,200),stars=clamp(number(progress.stars,1),1,MAX_STARS);
+  const enemy=options.side==='enemy',scale=1+.22*(level-1)/(level+49)+.045*(stars-1)+(!enemy ? .012*limitStars(progress) : 0);
+  let physical=number(hero?.physicalDefense),magic=number(hero?.magicDefense);
+  if(options.tiger&&hero?.id==='mei'){physical=33;magic=17;}
+  const form=options.form||hero?.form;
+  if(hero?.id==='rin'){if(form==='Solar'){physical+=5;magic-=4;}else if(form==='Lunar'){physical-=4;magic+=5;}}
+  const sideScale=enemy?(options.boss ? .90 : .72):1;
+  const armor=n=>Math.round(clamp(n*scale*sideScale,0,enemy?55:60));
+  return {physicalDefense:armor(physical),magicDefense:armor(magic),
+   physicalPenetration:clamp(number(hero?.physicalPenetration),0,1),magicPenetration:clamp(number(hero?.magicPenetration),0,1)};
+ }
+ // A small common encounter compensation preserves the pacing while keeping
+ // armor weaknesses meaningful. No character-specific HP offset cancels its armor.
+ function defenseEncounterScale(level,boss=false){
+  const t=clamp((number(level,1)-1)/139,0,1);
+  return {hp:(boss ? .90 : .94)-.025*t,atk:1.025+.035*t};
+ }
  function stats(hero,progress){
   if(!hero||!progress)return null;
   const level=Math.max(1,progress.level),star=clamp(Math.floor(number(progress.stars,1)),1,MAX_STARS);
@@ -341,7 +361,7 @@
    hp:Math.round(hero.hp*(1+(level-1)*.11)*(1+(star-1)*.32)*(1+(b.hp||0))*limitMultiplier),
    atk:Math.round(hero.dmg*(1+(level-1)*.09)*(1+(star-1)*.26)*(1+(damageType(hero)==='magic'?b.matk||0:b.patk||0))*limitMultiplier),
    cool:Math.max(.28,hero.cool/(1+(b.speed||0))),range:hero.range,crit:Math.min(1,(hero.critChance||.05)+(b.crit||0)),
-   critDamage:(hero.critDamage||1.5)+(b.critDamage||0)
+   critDamage:(hero.critDamage||1.5)+(b.critDamage||0),...defenseStats(hero,progress)
   };
  }
  // Deployed unique heroes activate only the highest reached threshold per tag.
@@ -433,7 +453,7 @@
    const base=stats(partyHero(state,roster,id),state.owned[id]),s=teamHeroStats(state,roster,id,state.owned[id],tags);
    if(!s||!base)return sum;
    const critRatio=(1+s.crit*(s.critDamage-1))/(1+base.crit*(base.critDamage-1));
-   return sum+Math.round(s.atk*10*base.cool/s.cool*critRatio+s.hp*.3);
+   return sum+Math.round(s.atk*10*base.cool/s.cool*critRatio+s.hp*.3*(1+(s.physicalDefense+s.magicDefense)/200));
   },0);
  }
  // Fixed endgame budget, independent of roster size. Rebalance only when hero power ceiling rises.
@@ -485,8 +505,10 @@
   const night=mode==='nightmare',stars=boss?bossStars(stage):night?clamp(Math.floor(randomStars),1,MAX_STARS):1,h=enemyHero(hero,stars,boss),base=monster(stage,boss);
   // Nightmare bosses each retain full boss stats plus their difficulty bonus.
   const hpScale=night?(boss?1.35:1.15):1,atkScale=night?(boss?1.30:1.10):1;
-  return {stars,level:base.level,hp:Math.max(1,Math.round(base.hp*clamp(.8+h.hp/3000,.8,1.3)*(1+(stars-1)*.03)*hpScale)),
-   atk:Math.round(base.atk*clamp(.9+h.dmg/900,.9,1.1)*(1+(stars-1)*.02)*atkScale),
+  const defense=defenseStats(h,{level:base.level,stars},{side:'enemy',boss});
+  const pace=h.physicalDefense||h.magicDefense?defenseEncounterScale(base.level,boss):{hp:1,atk:1};
+  return {...defense,stars,level:base.level,hp:Math.max(1,Math.round(base.hp*clamp(.8+h.hp/3000,.8,1.3)*(1+(stars-1)*.03)*hpScale*pace.hp)),
+   atk:Math.round(base.atk*clamp(.9+h.dmg/900,.9,1.1)*(1+(stars-1)*.02)*atkScale*pace.atk),
    delay:Math.max(.75,h.cool*1.2),crit:h.critChance||.05,critDamage:h.critDamage||1.5};
  }
  // Economy balance: speed up levelling without devaluing duplicate hero shards.
@@ -624,5 +646,5 @@
  }
  window.AUTOCHEST_IDLE_CORE=Object.freeze({tagVfxCatalog,blessingVfxCatalog,tagVfxTriggers,blessingVfxTriggers,BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,ENEMY_LEVEL_CAP,MAX_STARS,MAX_LIMIT_STARS,LIMIT_LEVEL_STEP,limitStars,limitBonusPct,levelCap,limitCost,canLimitBreak,limitBreak,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
   initial,maxSquad,defaultCells,fillPlacements,killsNeeded,waveSize,nextEncounter,bossDefeated,waveCleared,stageName,STAGES_PER_FLOOR,floorNumber,bossStars,floorCount,maxStage,floorBossId,nightmareUnlocked,activeRun,nightmareBossCount,nightmareStars,nightmareBossIds,enemySpawnRates,pickEnemyId,canChallengeStage,clearStage,levelCost,shardsNeeded,shardsToMax,ascendCost,
-  normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,rinForm,partyHero,teamTagsAllowed,teamSynergies,synergyBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
+  normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,defenseStats,defenseEncounterScale,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,rinForm,partyHero,teamTagsAllowed,teamSynergies,synergyBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
 })();

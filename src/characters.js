@@ -1,6 +1,34 @@
 /** AUTOCHEST roster registry. Character data lives in individual files. */
 (function(){'use strict';
  const HEROES=Object.create(null);
+ // Per-character balancing, not class defaults. [DEF, MDEF, physical penetration, magic penetration].
+ // Existing shields, immunity, dodge, revive and percentage reductions already consume durability budget.
+ const DEFENSE_PROFILES=Object.freeze({
+  asuna:       [17,12,.04,0], // agile rapier duelist
+  kirito:      [24,17,.07,0], // dual swords and frontline endurance
+  sinon:       [9,8,.14,0],   // precision sniper, fragile at close range
+  lisbeth:     [22,14,.05,0], // smith armor + existing damage reduction
+  deathgun:    [12,10,.18,0], // precision rifle; relies on stealth
+  heathcliff:  [34,23,0,0],   // shield and existing heavy mitigation
+  silica:      [11,16,0,0],   // agile beast tamer with support
+  megumin:     [5,19,0,.10],  // fragile body, explosion specializes in magic
+  artoria:     [29,33,.08,0], // armor, magic resistance and existing reduction
+  aqua:        [9,30,0,0],    // divine magic, healing and revival
+  kazuma:      [7,8,0,0],     // ordinary body; survival through immunity
+  maruko:      [15,22,0,.05], // curse and life drain; already redirects damage
+  mamon:       [27,14,.06,0], // sturdy melee pressure, weak to spells
+  qingmei:     [14,25,0,.04], // phoenix rebirth already provides extra lives
+  minato:      [13,17,.06,0], // evasion and mobility instead of armor
+  itachi:      [14,27,.07,0], // fragile body, chakra techniques and control
+  valle:       [18,25,0,0],   // ocean support, healing and shields
+  sarah:       [36,12,.04,0], // bear physique; existing 50% magic resistance
+  daisy:       [10,13,.12,0], // global sniper, cloak and execution
+  mei:         [22,23,0,.04], // human guard reduces physical damage by up to 90%
+  rin:         [24,30,.04,.04], // dragon dual affinity, affinity adjustments below
+  madara:      [29,24,0,.06], // war stacks already grant up to 40% reduction
+  sukuna:      [30,34,0,0]    // cursed reinforcement; Cleave has its own penetration
+ });
+
  function registerHero(unit){
   const list=HEROES;
   if(!unit||typeof unit.id!=='string'||!/^[a-z0-9_]+$/.test(unit.id))throw Error('Invalid character id');
@@ -33,7 +61,11 @@
   const rarity=['','R','SR','SSR','UR'][unit.cost];
   const damageType=unit.damageType??(unit.team==='เวท'?'magic':'physical');
   if(!['physical','magic'].includes(damageType))throw Error('Invalid damage type: '+unit.id);
-  list[unit.id]=Object.freeze({...unit,damageType,rarity,images:Object.freeze(images)});
+  const profile=DEFENSE_PROFILES[unit.id]||[unit.physicalDefense??0,unit.magicDefense??0,unit.physicalPenetration??0,unit.magicPenetration??0];
+  const [physicalDefense,magicDefense,physicalPenetration,magicPenetration]=profile;
+  for(const n of [physicalDefense,magicDefense])if(!Number.isFinite(n)||n<0||n>100)throw Error('Invalid defense: '+unit.id);
+  for(const n of [physicalPenetration,magicPenetration])if(!Number.isFinite(n)||n<0||n>1)throw Error('Invalid penetration: '+unit.id);
+  list[unit.id]=Object.freeze({...unit,physicalDefense,magicDefense,physicalPenetration,magicPenetration,damageType,rarity,images:Object.freeze(images)});
  }
  window.AUTOCHEST_CHARACTERS={HEROES,registerHero};
 })();

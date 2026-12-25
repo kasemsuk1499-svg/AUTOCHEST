@@ -270,8 +270,10 @@
  }
  const bossDamageMultiplier=(hero,target)=>target?.boss===true?Math.max(1,hero?.passive?.bossMultiplier||1):1;
  const cleaveTargets=(target,others,radius)=>others.filter(u=>u!==target&&u.hp>0&&u.alive!==false&&pxDist(u,target)<=radius);
- // Flat defense is opt-in. Legacy heroes keep their existing percentage reductions.
+ // Typed armor is separate from shields and existing percentage reductions.
  const defenseMultiplier=(hero,type,penetration=0)=>100/(100+Math.max(0,Number(type==='magic'?hero?.magicDefense:hero?.physicalDefense)||0)*(1-clamp(Number(penetration)||0,0,1)));
+ // Independent sources combine multiplicatively; 100% skill penetration remains 100%.
+ const armorPenetration=(hero,type,skill=0)=>1-(1-clamp(Number(type==='magic'?hero?.magicPenetration:hero?.physicalPenetration)||0,0,1))*(1-clamp(Number(skill)||0,0,1));
  const incomingDamage=(raw,hero,damageType,penetration=0)=>Math.max(0,raw*defenseMultiplier(hero,damageType,penetration)*(1-clamp(hero?.passive?.damageReduction||0,0,.95))*(damageType==='magic'?1-clamp(hero?.passive?.magicResistance||0,0,1):1));
  // Timed debuffs refresh; overlapping applications retain the strongest active amount.
  function applyDebuff(target,config,clock){
@@ -438,5 +440,5 @@ function resolveDamage(target,raw,pierceShield=false){
   return {step,ready:g.count<g.need&&actor.sukunaCombo===g.need,event:['sukunaDismantle','sukunaDouble','sukunaCleave','sukunaSlaughter'][step],
    hits:[1,2,1,p.slaughterHits][step],power:[1,.75,1.8,.6][step],penetration:step===2?p.cleavePenetration:0};
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({sukunaGauge,sukunaAction,defenseMultiplier,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({sukunaGauge,sukunaAction,defenseMultiplier,armorPenetration,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
 })();

@@ -6,7 +6,6 @@
   id:'sukuna',name:'สุคุนะ',subtitle:'ราชาคำสาป · ร่างยูจิ',faction:'curse_king',
   team:'นักรบ',damageType:'physical',role:'ASSASSIN / DPS',traits:['ราชาคำสาป','คอมโบ 4 ท่า','ฟูกะ'],cost:4,
   hp:850,dmg:142,range:2.5,cool:.72/1.15,move:155,critChance:.20,critDamage:1.75,melee:true,
-  physicalDefense:25,magicDefense:15,
   skill:'Fuga — ฟูกะ',effect:'fuga',triggerEvery:12,skillPower:12,
   passive:{comboRounds:3,cleavePenetration:.30,slaughterHits:5,fugaRadius:3},
   starBaseLabel:'ความเร็วโจมตี +15% · คอมโบ 4 ท่า · ฟูกะหลังครบ 3 รอบ',
