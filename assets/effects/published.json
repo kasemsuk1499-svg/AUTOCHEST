@@ -3318,7 +3318,7 @@
     "maruko": {
       "original": {
         "idle": 1.12,
-        "attack": 1.18,
+        "attack": 1.57,
         "idleFlipX": false,
         "idleFlipY": false,
         "attackFlipX": false,
