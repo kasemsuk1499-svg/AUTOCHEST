@@ -3,6 +3,8 @@
 (()=>{'use strict';
  const key='AUTOCHEST_AUDIO_V1',defaults={enabled:true,music:30,sfx:45,combat:true};
  let prefs={...defaults},ctx=null,music=null,gain=null,unlocked=false,loading=null;
+ const themes=Object.freeze({menu:'nexus-theme',battle:'nexus-battle',boss:'nexus-boss',dungeon:'nexus-dungeon'});
+ let scene='menu',track=null;
  const buffers=new Map(),active=new Set(),last=new Map();
  const files={menu:'menu',upgrade:'upgrade',summon:'summon',coin:'coin',hit:'hit'};
  const interval={menu:140,upgrade:700,summon:1100,coin:500,hit:200};
@@ -18,8 +20,20 @@
   document.querySelectorAll('[data-audio-value]').forEach(n=>n.textContent=prefs[n.dataset.audioValue]+'%');
   document.querySelectorAll('[data-audio-toggle]').forEach(n=>{n.textContent=prefs.enabled?'♪ เสียงเปิด':'♪ เสียงปิด';n.setAttribute('aria-pressed',String(prefs.enabled));});
   if(gain)gain.gain.value=prefs.enabled?prefs.sfx/100:0;
-  if(music){music.volume=prefs.music/100;if(!unlocked||document.hidden||!prefs.enabled||!prefs.music)music.pause();else music.play().catch(()=>{});}
+  syncMusic();
   if(!prefs.enabled||!prefs.sfx||document.hidden)stopAll();
+ }
+ // One lazy HTMLAudioElement: never decode or play all themes in parallel.
+ function syncMusic(){
+  if(!unlocked||document.hidden||!prefs.enabled||!prefs.music){music?.pause();return;}
+  if(!music){music=new Audio();music.loop=true;music.preload='none';}
+  music.volume=prefs.music/100;
+  if(track!==scene){music.pause();music.src=new URL(themes[scene]+'.ogg?v=1',base).href;track=scene;}
+  if(music.paused)music.play().catch(()=>{});
+ }
+ function setScene(next){
+  if(!Object.hasOwn(themes,next)||next===scene)return;
+  scene=next;syncMusic();
  }
  function stopAll(){for(const s of active){try{s.stop();}catch(_){}}active.clear();}
  function loadBank(){
@@ -31,7 +45,6 @@
  function unlock(){
   if(!prefs.enabled||document.hidden)return;
   unlocked=true;
-  if(!music){music=new Audio(new URL('nexus-theme.ogg?v=1',base));music.loop=true;music.preload='none';}
   if(!ctx){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){ctx=new AC();gain=ctx.createGain();gain.connect(ctx.destination);loadBank();}}catch(_){}}
   if(ctx?.state==='suspended')ctx.resume().catch(()=>{});
   apply();
@@ -64,5 +77,5 @@
   const header=document.querySelector('.adv-header');if(header){const n=document.createElement('button');n.type='button';n.className='adv-audio-button';n.dataset.audioToggle='';header.append(n);}apply();
  });
  // Expose the single event interface; status contains no user account data.
- window.AUTOCHEST_AUDIO=Object.freeze({play,status:()=>({enabled:prefs.enabled,music:prefs.music,sfx:prefs.sfx,combat:prefs.combat,unlocked,loaded:buffers.size,active:active.size,musicPlaying:!!music&&!music.paused})});
+ window.AUTOCHEST_AUDIO=Object.freeze({play,setScene,status:()=>({enabled:prefs.enabled,music:prefs.music,sfx:prefs.sfx,combat:prefs.combat,unlocked,scene,track,loaded:buffers.size,active:active.size,musicPlaying:!!music&&!music.paused})});
 })();

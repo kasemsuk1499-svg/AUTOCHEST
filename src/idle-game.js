@@ -558,8 +558,14 @@ function renderDungeonControls(){
  type.disabled=tier.disabled=!!dungeon;
  $('dungeonReward').textContent=dungeon?'ชนะ '+dungeon.wins+' รอบ · รับสะสม '+fmt(dungeon.earned)+' '+(dungeon.kind==='gold'?'Gold':'EXP')+' · จ่าย '+fmt(dungeon.spent)+' 💎 · '+(state.dungeonRepeat?'AUTO REPEAT ON':'จบแล้วกลับด่านหลัก'):$('dungeonReward').textContent;
 }
+function syncMusicScene(){
+ // A wave's travel/respawn remains battle music; resource farming has its own theme.
+ const scene=trial?'battle':managementPanel||!$('skillModal').hidden||formationMode?'menu':dungeon?'dungeon':combat?.boss?'boss':state.autoBattle?'battle':'menu';
+ window.AUTOCHEST_AUDIO?.setScene?.(scene);
+}
 function updateResources(){
  if(backgroundSession)return;
+ syncMusicScene();
  setText($('goldValue'),fmt(state.gold));
  setText($('expValue'),fmt(state.heroExp));
  setText($('rubyValue'),fmt(state.rubies));
@@ -650,7 +656,7 @@ function setFormationMode(value){
   }
   toast('♟️ พักการต่อสู้ชั่วคราว · จัดทัพได้เลย');
  }else toast(state.autoBattle?'⚔️ TFT Auto ต่อสู้ต่อแล้ว':'⏸ Auto ยังปิดอยู่');
- refreshFormationControls();renderTeam();
+ refreshFormationControls();renderTeam();syncMusicScene();
 }
 function syncFormationRoster(){
  buildFighters(true);renderPanels();save();
@@ -1203,13 +1209,13 @@ function openSkill(id,source='hero',unit=null){
   '</section>'+starUpgradeHtml(enemy?h:base,stars)+(enemy?'':(progress&&CORE.blessingFor(progress)?'<p class="blessing-inspect">✦ '+escapeText(CORE.blessingFor(progress).name)+' · '+escapeText(CORE.blessingFor(progress).description)+'</p>':'')+costumeHtml(id));
  $('skillModalContent').insertAdjacentHTML('beforeend','<div class="studio-inspect-actions">'+(!enemy?'<button type="button" class="control-btn" data-studio-open="'+id+'">จัดการฮีโร่</button>':'')+'<button type="button" class="trial-entry" data-trial-hero="'+id+'">▶ ทดลองฮีโร่ฟรี</button></div>');
  skillReturnFocus=modal.hidden?document.activeElement:skillReturnFocus;
- modal.hidden=false;$('closeSkillBtn').focus();
+ modal.hidden=false;$('closeSkillBtn').focus();syncMusicScene();
 }
 function closeSkill(){
  const modal=$('skillModal');if(modal.hidden)return;
  modal.hidden=true;skillView=null;
  if(skillReturnFocus?.isConnected&&skillReturnFocus.focus)skillReturnFocus.focus();
- skillReturnFocus=null;
+ skillReturnFocus=null;syncMusicScene();
 }
 function renderQuest(){
  if(backgroundSession)return;
@@ -3223,7 +3229,7 @@ function closeManagement(){
  if(managementPanel.id==='panel-summon'&&summonBusy)showSummonOutcome();
  managementPanel.hidden=true;managementPanel=null;$('collectionShortcut')?.setAttribute('aria-expanded','false');
  document.body.classList.remove('management-open');
- if(managementFocus?.isConnected)managementFocus.focus();managementFocus=null;
+ if(managementFocus?.isConnected)managementFocus.focus();managementFocus=null;syncMusicScene();
 }
 function openManagement(name,button){
  if(name!=='upgrade'&&blessingRun)stopBlessingRun('หยุดสุ่มแล้ว',false);
@@ -3233,7 +3239,7 @@ function openManagement(name,button){
  if(name==='upgrade'){$('heroDetails').hidden=false;studioView(button===$('collectionShortcut')?'roster':'detail');renderSelected();renderStudio();refreshUpgradePicker();}
  if(name==='summon'){renderSummonPool();if(!summonBusy)showSummonBanner();updateSummonWallet();window.AUTOCHEST_SUMMON_FILM?.prewarm(HEROES)}
  next.hidden=false;document.body.classList.add('management-open');$('collectionShortcut')?.setAttribute('aria-expanded',String(name==='upgrade'));
- next.querySelector('.panel-close').focus();
+ next.querySelector('.panel-close').focus();syncMusicScene();
 }
 const picker=el('select',{id:'upgradePicker','aria-label':'เลือกฮีโร่ที่จะเสริมแกร่ง'});
 $('heroDetails').before(picker);
@@ -3346,7 +3352,7 @@ $('summonSkipBtn').addEventListener('click',showSummonOutcome);
 $('summonBackBtn').addEventListener('click',showSummonBanner);
 $('summonLastBtn').addEventListener('click',showSummonOutcome);
 function toggleAutoBattle(){
- state.autoBattle=!state.autoBattle;save();refreshFormationControls();
+ state.autoBattle=!state.autoBattle;save();refreshFormationControls();syncMusicScene();
  toast(state.autoBattle?'⚔️ TFT Auto ON · สู้ต่อเนื่อง':'⏸ AUTO OFF · หยุดต่อสู้');
 }
 $('formationBtn').addEventListener('click',()=>setFormationMode(!formationMode));

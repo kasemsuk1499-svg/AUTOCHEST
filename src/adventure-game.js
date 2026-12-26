@@ -3668,6 +3668,7 @@ function advEnter(k,from){
  }else if(!r.cleared&&r.type==='rest'){
   for(const a of fighters)if(a.alive){a.hp=Math.min(a.maxHp,a.hp+Math.round(a.maxHp*.4));position(a);}r.cleared=true;
  }else if(r.type==='start')r.cleared=true;
+ window.AUTOCHEST_AUDIO?.setScene?.(r.type==='boss'&&adventure.phase==='fight'?'boss':'dungeon');
  advDoors();advHud(true);
 }
 function advChoice(title,choices,chain=false){
@@ -3683,7 +3684,7 @@ function advDefeat(e){
  if(!enemies.includes(e))return;
  if(!e.rewarded){e.rewarded=true;window.AUTOCHEST_AUDIO?.play('coin');adventure.kills++;const r=e.boss?CORE.bossReward(adventure.floor,'normal'):CORE.farmReward(adventure.floor,'normal');adventure.xp+=r.exp;adventure.loot.gold+=r.gold;adventure.loot.heroExp+=r.exp;adventure.loot.rubies+=r.rubies;if(e.boss){adventure.loot.universalShards+=5;adventure.loot.shards+=1;}}
  fallenEnemies.push(e);enemies=enemies.filter(a=>a!==e);retireEnemyVisual(e);combat=enemies[0]||null;
- if(!combat){advRoom().cleared=true;adventure.phase='walk';adventure.dirty=true;advDoors();if(advRoom().type==='boss')$('advNext').hidden=false;}
+ if(!combat){advRoom().cleared=true;adventure.phase='walk';adventure.dirty=true;advDoors();if(advRoom().type==='boss'){$('advNext').hidden=false;window.AUTOCHEST_AUDIO?.setScene?.('dungeon');}}
 }
 function advMove(a,dx,dy,dt){const h=combatHero(a),mag=Math.hypot(dx,dy);if(!mag)return;const x=a.x,y=a.y,speed=h.move*TFT.movementMultiplier(a,h)*dt*(a===fighters[0]?1.4:1);advSlide(a,dx/mag*speed/TFT.W*100,dy/mag*speed/TFT.H*100,advProps());a.walking=Math.hypot(a.x-x,a.y-y)>.001;if(a.walking)faceDirection(a,a.x-x);}
 function advExitDoor(dir){if(!adventure||adventure.phase!=='walk'||!fighters[0]?.alive)return;const q=advNeighbors().find(n=>n.dir===dir);if(!q)return;const a=fighters[0],near=dir==='n'?a.y<18&&Math.abs(a.x-50)<9:dir==='s'?a.y>82&&Math.abs(a.x-50)<9:dir==='e'?a.x>82&&Math.abs(a.y-50)<9:a.x<18&&Math.abs(a.y-50)<9;if(!near)return;advEnter(q.k,{n:'s',s:'n',w:'e',e:'w'}[dir]);return true;}
@@ -3872,7 +3873,7 @@ function advShowReceipt(receipt,reason){
 }
 function advFinish(reason){
  clearDomainScene();
- if(!adventure||adventure.phase==='end')return;adventure.phase='end';adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.dashTap=false;adventure.keys.clear();if(fighters[0])advDashCancel(fighters[0]);
+ if(!adventure||adventure.phase==='end')return;adventure.phase='end';window.AUTOCHEST_AUDIO?.setScene?.('menu');adventure.fire=false;adventure.fireTap=false;adventure.skillTap=false;adventure.dashTap=false;adventure.keys.clear();if(fighters[0])advDashCancel(fighters[0]);
  clearTftShots();$('advChoice').hidden=true;advDoors();
  adventure.receipt=advReceipt(adventure,state.accountEpoch||'');
  advShowReceipt(adventure.receipt,reason);
