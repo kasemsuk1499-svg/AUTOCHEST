@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="./src/game-hud.css?v=0.20.168">
 <link rel="stylesheet" href="./src/summon-cinematic.css?v=0.20.170">
 <link rel="stylesheet" href="./src/pixel-rpg.css?v=0.20.174">
+<link rel="stylesheet" href="./src/summon-lobby.css?v=0.20.176">
 <script>
 window.__AUTOCHEST_IDLE_READY__=false;
 window.__idleBootMessage='';
@@ -152,16 +153,33 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <section class="summon-page">
  <header class="summon-header"><small>AUTOCHEST · HERO SUMMON</small><h2>ประตูอัญเชิญ</h2><div class="summon-wallet"><span>🎟 <b id="summonTickets">0</b></span><span>💎 <b id="summonRubies">0</b></span></div></header>
  <div id="summonBanner">
-  <div class="summon-banner-art">
-   <img src="./assets/heroes/kirito/art.png" alt="" class="summon-art-left">
-   <img src="./assets/heroes/asuna/art.png" alt="" class="summon-art-right">
-   <div class="summon-banner-copy"><small>PERMANENT BANNER</small><h3>CHRONICLE<br>HEROES</h3><p>อัญเชิญเหล่านักผจญภัย</p></div>
-  </div>
-  <div class="summon-meta"><span>ฮีโร่ทั้งหมด <b id="summonPoolCount">10</b> คน</span><span>🧩 เศษรวม <b id="universalShardValue">0</b></span></div>
-  <button type="button" id="summonLastBtn" class="summon-text-button" hidden>ดูผลอัญเชิญครั้งล่าสุด</button>
+  <nav class="summon-lobby-tabs" aria-label="ประเภทอัญเชิญ">
+   <button type="button" data-summon-view="featured" aria-pressed="true">สัตว์สวรรค์</button>
+   <button type="button" data-summon-view="standard" aria-pressed="false">ตู้มาตรฐาน</button>
+   <button type="button" data-summon-view="exchange" aria-pressed="false">แลกเศษ</button>
+  </nav>
+  <div class="summon-meta lobby-meta"><span>ฮีโร่ในตู้ <b id="summonPoolCount">0</b> คน</span><span>🧩 เศษรวม <b id="universalShardValue">0</b></span><button type="button" id="summonLastBtn" class="summon-text-button" hidden>ผลล่าสุด ›</button></div>
+  <section class="summon-lobby-view" id="summonFeaturedView">
+   <div class="summon-celestial-banner">
+    <div class="celestial-heading"><div><small>CELESTIAL CHRONICLES</small><h3>ตำนานสัตว์สวรรค์</h3></div><span>ตู้แนะนำ</span></div>
+    <div class="celestial-portal" aria-hidden="true"></div>
+    <div class="celestial-heroes">
+     <button class="celestial-hero celestial-flame" type="button" data-trial-hero="qingmei" aria-label="ทดลองชิงเหมย"><img loading="lazy" decoding="async" src="./assets/heroes/qingmei/idle.png" alt=""><span class="celestial-name">ชิงเหมย</span><small>UR · นกเพลิง</small></button>
+     <button class="celestial-hero celestial-tide" type="button" data-trial-hero="valle" aria-label="ทดลองวัลเล่"><img loading="lazy" decoding="async" src="./assets/heroes/valle/idle.png" alt=""><span class="celestial-name">วัลเล่</span><small>UR · วาฬขาว</small></button>
+     <button class="celestial-hero celestial-fox" type="button" data-trial-hero="maruko" aria-label="ทดลองมารุโกะ"><img loading="lazy" decoding="async" src="./assets/heroes/maruko/idle.png" alt=""><span class="celestial-name">มารุโกะ</span><small>UR · จิ้งจอก</small></button>
+    </div>
+    <div class="celestial-foot"><span>แตะตัวละครเพื่อทดลองสกิล</span><button type="button" data-summon-view="standard" data-summon-rates>ดูอัตราสุ่ม ›</button></div>
+   </div>
+   <p class="summon-lobby-note">ตู้แนะนำใช้คลังฮีโร่และอัตราเดียวกับตู้มาตรฐาน ไม่มีเรตอัปหรือการันตี</p>
+  </section>
+  <section class="summon-lobby-view" id="summonExchangeView" hidden>
   <details id="exchangeDetails" class="summon-rate-details exchange-details"><summary>🧩 ร้านแลกเศษรวม · เลือกตัวละครได้</summary><p>เศษรวม <b id="exchangeShardValue">0</b> ชิ้น · เศษตัวซ้ำที่เกินจำนวนสำหรับ 5 ดาวเปลี่ยนเป็นเศษรวมอัตโนมัติ แม้ยังไม่อัปดาว · R +1 / SR +2 / SSR +5 / UR +20 / LR +50</p><div id="exchangeList"></div></details>
+  </section>
+  <section class="summon-lobby-view" id="summonStandardView" hidden>
+   <div class="standard-lobby-heading"><h3>อัญเชิญฮีโร่ทั้งหมด</h3><small>เลือกตัวละครเพื่อทดลอง · ตัวกรองไม่เปลี่ยนอัตราสุ่ม</small></div>
   <div id="summonPool" class="summon-pool"></div><nav id="summonPageNav" class="hero-page-nav" aria-label="หน้ารายชื่อกาชา" hidden><button type="button" id="summonPrevPage">‹ ก่อนหน้า</button><span id="summonPageLabel">1 / 1</span><button type="button" id="summonNextPage">ถัดไป ›</button></nav>
-  <details class="summon-rate-details"><summary>รายละเอียดอัตราอัญเชิญ</summary><div id="summonTierRates"></div><p>อัตรารวมทุกเทียร์ · รายละเอียดรายตัวตามหน้าที่กำลังแสดง</p><div id="summonRates"></div><p>ใช้อัตราเดิมทุกครั้ง ไม่มีการันตีหรือเพิ่มเรตตามจำนวนครั้ง</p></details>
+  <details id="summonRateDetails" class="summon-rate-details"><summary>รายละเอียดอัตราอัญเชิญ</summary><div id="summonTierRates"></div><p>อัตรารวมทุกเทียร์ · รายละเอียดรายตัวตามหน้าที่กำลังแสดง</p><div id="summonRates"></div><p>ใช้อัตราเดิมทุกครั้ง ไม่มีการันตีหรือเพิ่มเรตตามจำนวนครั้ง</p></details>
+  </section>
 
  </div>
  <div id="summonReveal" class="summon-reveal nexus-reveal" hidden><div id="summonCinematicHost"></div><button id="summonSkipBtn" type="button" class="summon-text-button">ข้ามคัตซีน ›</button></div>
@@ -249,4 +267,5 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/hero-stats.js?v=0.20.174"></script>
 <script defer src="./src/idle-game.js?v=0.20.175"></script>
 <script defer src="./src/game-hud.js?v=0.20.173"></script>
+<script defer src="./src/summon-lobby.js?v=0.20.176"></script>
 </body></html>

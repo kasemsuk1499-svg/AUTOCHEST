@@ -1,0 +1,92 @@
+/* Celestial lobby — AUTOCHEST's own chibi sprites, no new game economy. */
+.world-nexus-hud.pixel-rpg #panel-summon .summon-dialog{
+ width:min(1100px,96vw);height:min(88dvh,810px);max-height:94dvh;
+ background:linear-gradient(145deg,#172e43,#111b32 54%,#24233b);
+ border:2px solid #778ab0;box-shadow:0 0 0 4px #0d1427,0 0 0 6px #af9360,0 22px 70px #0009;
+}
+.world-nexus-hud.pixel-rpg #panel-summon .summon-page{padding:16px 20px 14px;gap:9px}
+.world-nexus-hud.pixel-rpg #panel-summon .summon-header{padding-bottom:10px}
+.world-nexus-hud.pixel-rpg #panel-summon .summon-header h2{font-size:clamp(22px,3vw,30px);color:#f7e1ab}
+.world-nexus-hud.pixel-rpg #summonBanner{display:flex;flex-direction:column;gap:8px;padding-right:0}
+.summon-lobby-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;flex:none}
+.summon-lobby-tabs button{min-width:0;min-height:42px;padding:6px 4px;border:1px solid #647b9b;border-radius:5px;background:#23334b;color:#d7e2f5;font-weight:700;font-size:14px;box-shadow:inset 0 1px #8aa4c050}
+.summon-lobby-tabs button[aria-pressed=true]{background:linear-gradient(110deg,#306d83,#425d91);color:#fff;border-color:#b7e5e6;box-shadow:inset 0 -3px #95d9d0}
+.lobby-meta{margin:0;gap:8px;align-items:center;flex-wrap:wrap;flex:none}
+.lobby-meta .summon-text-button{margin:0 0 0 auto;padding:4px 6px;color:#f4db9b}
+.summon-lobby-view{min-width:0}
+#summonFeaturedView{flex:1 0 auto;display:flex;flex-direction:column;min-height:0;gap:6px}
+.summon-celestial-banner{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;flex:1 0 auto;
+ min-height:340px;border:1px solid #7695aa;border-radius:8px;padding:14px 18px 10px;
+ background:radial-gradient(ellipse at 14% 62%,#b04d376b,transparent 47%),radial-gradient(ellipse at 84% 64%,#7454b183,transparent 48%),radial-gradient(ellipse at 50% 54%,#2f8cba9c,transparent 64%),linear-gradient(150deg,#142238,#101c38 52%,#261b42);
+ box-shadow:inset 0 0 35px #090f2b;
+}
+.summon-celestial-banner::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(118deg,transparent 0 45px,#b3def20c 46px 47px,transparent 48px 80px),linear-gradient(0deg,#0d142a,transparent 38%)}
+.celestial-portal{position:absolute;z-index:-1;top:47%;left:50%;width:42%;aspect-ratio:1;transform:translate(-50%,-50%);border:1px solid #d2f5fa56;border-radius:50%;box-shadow:0 0 0 9px #97ecff0c,0 0 0 24px #b8ecff13,inset 0 0 50px #6bd0ee44,0 0 35px #7ac5ec45;pointer-events:none}
+.celestial-portal::after{content:"";position:absolute;inset:12%;border:1px dashed #d3effd55;border-radius:50%}
+.celestial-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;z-index:1}
+.celestial-heading small{font-weight:700;font-size:11px;letter-spacing:2px;color:#a9e7ea}
+.celestial-heading h3{font-size:clamp(26px,4vw,43px);line-height:1.12;margin:3px 0;color:#ffefc2;text-shadow:0 3px 0 #15172a,0 0 22px #d9ecf94d}
+.celestial-heading>span{white-space:nowrap;background:#172d46;border:1px solid #89b8c7;border-radius:4px;color:#c4f5ee;padding:5px 8px;font-size:12px}
+.celestial-heroes{position:relative;flex:1 0 auto;display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:0;align-items:end;min-height:0;margin:5px 0 9px}
+.celestial-hero{--glow:#ec8d70;position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:2px;isolation:isolate;border:0;background:none;color:#fff;padding:0 0 6px;cursor:pointer}
+.celestial-hero::before{content:"";position:absolute;z-index:-1;bottom:41px;left:12%;width:76%;height:25px;border:1px solid var(--glow);border-radius:50%;background:color-mix(in srgb,var(--glow) 30%,transparent);box-shadow:0 0 28px var(--glow);opacity:.6}
+.celestial-tide{--glow:#8ce6ff}.celestial-fox{--glow:#c6a2ff}
+.celestial-hero img{width:100%;height:clamp(150px,31dvh,315px);object-fit:contain;object-position:center bottom;display:block;filter:drop-shadow(0 6px 5px #000a) drop-shadow(0 0 10px color-mix(in srgb,var(--glow) 42%,transparent))}
+.celestial-tide img{height:clamp(170px,35dvh,355px)}
+.celestial-hero:hover img{transform:translateY(-3px)}
+.celestial-name{font-size:clamp(15px,2.4vw,25px);font-weight:800;color:#fff;text-shadow:0 2px 5px #040916}
+.celestial-hero small{font-size:12px;font-weight:700;color:var(--glow)}
+.celestial-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:8px;border-top:1px solid #8aa4c044;z-index:1}
+.celestial-foot span,.summon-lobby-note{font-size:12px;color:#c0d2df}
+.celestial-foot button{border:1px solid #80adb6;background:#183e51;border-radius:4px;color:#def5f7;padding:7px 13px;font-size:12px;font-weight:700}
+.summon-lobby-note{margin:0;text-align:center;line-height:1.5}
+.standard-lobby-heading h3{font-size:20px;color:#f7e1ab;margin:4px 0}.standard-lobby-heading small{color:#a8bed1}
+.world-nexus-hud #panel-summon .summon-page:has(#summonBanner:not([hidden]) #summonExchangeView:not([hidden])) .summon-action-dock{display:none}
+.world-nexus-hud.pixel-rpg #panel-summon .summon-action-dock .summon-btn{min-height:64px;font-size:16px}
+@media(max-width:540px){
+ .world-nexus-hud.pixel-rpg #panel-summon .summon-dialog{width:calc(100% - 12px);height:94dvh;max-height:94dvh}
+ .world-nexus-hud.pixel-rpg #panel-summon .summon-page{padding:10px;gap:6px}
+ .world-nexus-hud.pixel-rpg #panel-summon .summon-header h2{font-size:21px}
+ .summon-lobby-tabs button{font-size:11px;min-height:37px}
+ .summon-celestial-banner{min-height:230px;padding:10px 8px 8px}
+ .celestial-heading small{font-size:9px;letter-spacing:1px}
+ .celestial-heading h3{font-size:26px}
+ .celestial-heading>span{font-size:10px;padding:4px}
+ .celestial-hero img{height:clamp(100px,24dvh,200px)}
+ .celestial-tide img{height:clamp(112px,27dvh,220px)}
+ .celestial-hero small{font-size:10px}
+ .celestial-foot span,.summon-lobby-note{font-size:10px}
+ .celestial-foot button{padding:6px;font-size:10px}
+ .world-nexus-hud.pixel-rpg #panel-summon .summon-action-dock .summon-btn{min-height:54px}
+}
+@media(prefers-reduced-motion:reduce){.celestial-hero:hover img{transform:none}}
+/* Fit the full banner, rates link and notice above the stationary draw dock. */
+#summonFeaturedView{flex:1 1 0;min-height:0}
+.summon-celestial-banner{flex:1 1 0;min-height:0}
+.celestial-heroes{flex:1 1 0;align-items:stretch;grid-template-rows:minmax(0,1fr)}
+.celestial-hero{min-height:0}
+.celestial-hero img,.celestial-tide img{height:0;min-height:0;flex:1 1 0;object-position:center bottom}
+.celestial-heading,.celestial-foot,.celestial-name,.celestial-hero small{flex:none}
+.summon-lobby-tabs{position:sticky;top:0;z-index:4;background:#17263c;padding-bottom:2px}
+#summonRateDetails{scroll-margin-top:50px}
+@media(max-width:540px){
+ .celestial-hero{justify-content:center}
+ .celestial-hero img,.celestial-tide img{width:129%;max-width:none;height:clamp(105px,26dvh,188px);flex:0 1 auto;object-position:center center}
+ .celestial-hero::before{display:none}
+ .celestial-portal{top:52%;width:68%}
+}
+@media(max-height:550px) and (min-width:541px){
+ #summonFeaturedView{flex:0 0 auto}
+ .summon-celestial-banner{min-height:280px}
+}
+@media(min-width:541px) and (min-height:551px){
+ .world-nexus-hud.pixel-rpg #panel-summon .summon-dialog{height:min(94dvh,850px)}
+ .world-nexus-hud.pixel-rpg #panel-summon .summon-header>small{display:none}
+ .world-nexus-hud.pixel-rpg #panel-summon .summon-header h2{font-size:27px}
+ .world-nexus-hud.pixel-rpg #panel-summon .summon-header{min-height:42px}
+ .celestial-heading h3{font-size:clamp(26px,3vw,38px)}
+ .celestial-hero img{transform:scale(1.05);transform-origin:center bottom}
+ .celestial-tide img{transform:scale(1.1)}
+ .celestial-hero:hover img{transform:scale(1.05) translateY(-3px)}
+}
