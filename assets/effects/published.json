@@ -3345,8 +3345,8 @@
     },
     "qingmei": {
       "original": {
-        "idle": 1.25,
-        "attack": 1.25,
+        "idle": 1.19,
+        "attack": 1.51,
         "idleFlipX": false,
         "idleFlipY": false,
         "attackFlipX": false,
