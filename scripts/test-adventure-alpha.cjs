@@ -45,12 +45,11 @@ const pixelSource=source.slice(source.indexOf('function advPixelProp('),source.i
 let boxes=0;const pixel=vm.runInNewContext(pixelSource+';advPixelProp',{el:()=>({getContext:()=>({fillRect:()=>boxes++})})});
 for(const kind of ['pillar','wall','crate','chest','brazier','altar','rock']){const canvas=pixel(kind,30,8);assert(canvas.width>=32);assert.equal(canvas.height,32);}
 assert(boxes>50);
-assert(fs.readFileSync(path.join(root,'index.html'),'utf8').includes("location.href='./adventure.html'"));
+assert(fs.readFileSync(path.join(root,'index.html'),'utf8').includes('href="./adventure.html"'));
 console.log('Adventure release: pixel sprite geometry, menu entry, validated idempotent receipt, account epoch and normalized persistence.');
 
-const dashSource=source.slice(source.indexOf('const ADV_DASH_DURATION'),source.indexOf('function advDashTrail('));
 ctx.advSlide=ctx.slide;ctx.adventureMode=true;ctx.adventure={phase:'fight',perfectDodges:0};ctx.statusFx=()=>{};ctx.visualEffect=()=>{};ctx.systemEffect=()=>{};
-vm.runInContext(dashSource+';globalThis.dashStart=advDashStart;globalThis.dashAdvance=advDashAdvance;globalThis.dodge=advDodgeOutcome;globalThis.dodgeHit=advDodgeHit;',ctx);
+vm.runInContext(';globalThis.dashStart=advDashStart;globalThis.dashAdvance=advDashAdvance;globalThis.dodge=advDodgeOutcome;globalThis.dodgeHit=advDodgeHit;',ctx);
 const dashActor=()=>({x:30,y:50,alive:true,hp:100,facing:1});
 let d=dashActor();assert(ctx.dashStart(d,1,1,0,null));assert(!ctx.dashStart(d,1.1,1,0,null));
 ctx.dashAdvance(d,.24,props);assert(d.x<38);assert(!ctx.blocked(d.x,d.y,props));

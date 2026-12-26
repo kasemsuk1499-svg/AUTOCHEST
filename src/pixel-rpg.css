@@ -1,0 +1,317 @@
+/* AUTOCHEST — Pixel RPG HUD. Original sprite icons, static chrome, unchanged arena and game rules. */
+.world-nexus-hud.pixel-rpg,.adventure-page{
+ --pixel-bg:#171e32;
+ --pixel-panel:#26334e;
+ --pixel-panel-deep:#1b263f;
+ --pixel-ink:#101728;
+ --pixel-edge:#526580;
+ --pixel-text:#f7f7ed;
+ --pixel-muted:#bac8df;
+ --pixel-mint:#a5e65f;
+ --pixel-blue:#70c7ff;
+ --pixel-violet:#bd99ff;
+ --pixel-yellow:#ffdc70;
+ --pixel-shadow:0 4px 0 #0e1424;
+}
+.world-nexus-hud.pixel-rpg{
+ background-color:var(--pixel-bg);
+ background-image:linear-gradient(90deg,#ccd8ff05 1px,transparent 1px),linear-gradient(#ccd8ff05 1px,transparent 1px),linear-gradient(135deg,#283950 0%,#222a40 48%,#161e30 100%);
+ background-size:24px 24px,24px 24px,100% 100%;
+ color:var(--pixel-text);--hud-gold:var(--pixel-yellow);--hud-muted:var(--pixel-muted);
+}
+.pixel-rpg .pixel-icon{
+ --icon-size:24px;--pixel-index:0;width:var(--icon-size);height:var(--icon-size);
+ display:inline-block;flex:0 0 var(--icon-size);vertical-align:middle;image-rendering:pixelated;
+ background-image:url('../assets/ui/pixel-hud.png?v=1');background-repeat:no-repeat;
+ background-size:calc(var(--icon-size)*12) var(--icon-size);
+ background-position:calc(-1*var(--pixel-index)*var(--icon-size)) 0;
+}
+.pixel-icon[data-pixel="heroes"]{--pixel-index:1}.pixel-icon[data-pixel="upgrade"]{--pixel-index:2}
+.pixel-icon[data-pixel="summon"]{--pixel-index:3}.pixel-icon[data-pixel="activities"]{--pixel-index:4}
+.pixel-icon[data-pixel="settings"]{--pixel-index:5}.pixel-icon[data-pixel="gold"]{--pixel-index:6}
+.pixel-icon[data-pixel="exp"]{--pixel-index:7}.pixel-icon[data-pixel="ruby"]{--pixel-index:8}
+.pixel-icon[data-pixel="ticket"]{--pixel-index:9}.pixel-icon[data-pixel="power"]{--pixel-index:10}
+.pixel-icon[data-pixel="logo"]{--pixel-index:11}
+.world-nexus-hud.pixel-rpg .app-shell{max-width:1510px;padding-top:12px}
+.world-nexus-hud.pixel-rpg .app-header{
+ height:60px;border:0;padding:0 0 3px;gap:10px;align-items:center;
+}
+.world-nexus-hud.pixel-rpg .logo-box{
+ width:48px;height:48px;transform:none;border:2px solid var(--pixel-ink);border-radius:7px;
+ background:#354766;box-shadow:inset 0 3px #60769a,0 3px 0 #101728;
+}
+.pixel-rpg .logo-box .pixel-icon{--icon-size:40px}
+.world-nexus-hud.pixel-rpg .brand h1{
+ font:900 clamp(21px,2vw,31px)/.98 Rajdhani,Kanit,sans-serif;
+ color:#fff;letter-spacing:-.35px;margin:0;text-shadow:2px 2px 0 #0c172a;
+}
+.world-nexus-hud.pixel-rpg .brand h1 span{color:var(--pixel-yellow)}
+.world-nexus-hud.pixel-rpg .brand small{color:#c1cfe9;font-size:10px;letter-spacing:2px;font-weight:700;margin-top:5px}
+.world-nexus-hud.pixel-rpg .header-badge{border:0;border-radius:0;padding:0;color:#becde2;gap:4px;font-size:10px;display:flex;flex-direction:column;align-items:flex-end}
+.pixel-rpg .local-save-dot{display:none}
+.world-nexus-hud.pixel-rpg .header-badge b{color:#94a3c0;font-size:9px}
+.world-nexus-hud.pixel-rpg .hud-settings{
+ border:2px solid var(--pixel-ink);background:#455774;box-shadow:inset 0 2px #6f85a6,0 3px #0e1424;
+ width:40px;height:40px;border-radius:6px;
+}
+.pixel-rpg .hud-settings .pixel-icon{--icon-size:25px}
+.world-nexus-hud.pixel-rpg .resource-ribbon{
+ gap:7px;margin-bottom:12px;background:transparent;border:0;overflow:visible;
+}
+.world-nexus-hud.pixel-rpg .resource-box,.world-nexus-hud.pixel-rpg .resource-box.power{
+ position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;
+ min-height:55px;padding:5px 6px 5px 39px;border:2px solid #101728;border-radius:6px;
+ background:#263551;box-shadow:inset 0 2px #526887,0 3px #101728;
+}
+.pixel-rpg .wallet-label .pixel-icon{--icon-size:29px;position:absolute;top:50%;left:5px;transform:translateY(-50%)}
+.world-nexus-hud.pixel-rpg .resource-box span{color:#c9d7ed;font-weight:800;font-size:10px;letter-spacing:.7px;line-height:1.15}
+.world-nexus-hud.pixel-rpg .resource-box strong{
+ width:100%;max-width:100%;font:800 clamp(14px,1.55vw,22px)/1.12 Rajdhani,Kanit,sans-serif;
+ color:#fff;overflow:hidden;text-overflow:ellipsis;text-shadow:1px 2px #162139;letter-spacing:0;
+}
+.world-nexus-hud.pixel-rpg .resource-box:nth-child(1) strong{color:#ffe393}
+.world-nexus-hud.pixel-rpg .resource-box:nth-child(2) strong{color:#99e1ff}
+.world-nexus-hud.pixel-rpg .resource-box:nth-child(3) strong{color:#b9ecff}
+.world-nexus-hud.pixel-rpg .resource-box:nth-child(4) strong{color:#f8db9e}
+.world-nexus-hud.pixel-rpg .resource-box.power{background:#473e59;box-shadow:inset 0 2px #78648b,0 3px #101728}
+.world-nexus-hud.pixel-rpg .resource-box.power strong{color:#ffe49c}
+.world-nexus-hud.pixel-rpg .main-layout{gap:13px;margin-top:2px}
+.world-nexus-hud.pixel-rpg .mission-card,.world-nexus-hud.pixel-rpg .stage-card,.world-nexus-hud.pixel-rpg .sidebar .side-card{
+ background:var(--pixel-panel);border:2px solid var(--pixel-ink);border-radius:8px;box-shadow:inset 0 2px #60708b,var(--pixel-shadow);
+}
+.world-nexus-hud.pixel-rpg .mission-title{
+ display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px;
+ background:#354767;color:#fff;padding:7px 10px;border-bottom:2px solid #111b2d;
+}
+.pixel-rpg .mission-title .pixel-icon{--icon-size:22px}
+.world-nexus-hud.pixel-rpg .stage-header{border:0;padding:12px 10px 8px;align-items:flex-start;gap:6px}
+.world-nexus-hud.pixel-rpg .stage-header>div:first-child{min-width:0;flex:1}
+.world-nexus-hud.pixel-rpg .stage-header h2{font-size:18px;font-weight:700;color:#fff;line-height:1.25;margin:0 0 6px}
+.world-nexus-hud.pixel-rpg .stage-sub{font-weight:800;color:#d4e4fb;font-size:11px;line-height:1.4;letter-spacing:0}
+.world-nexus-hud.pixel-rpg .stage-sub b{font-size:16px;color:var(--pixel-yellow)}
+.world-nexus-hud.pixel-rpg .battle-label{display:inline-block;margin:3px 0 0;padding:2px 6px;border:1px solid #84cf81;background:#254d41;color:#bdff98;border-radius:3px;white-space:nowrap;line-height:1.2}
+.world-nexus-hud.pixel-rpg .battle-label.boss-mode{background:#733a4b;color:#ffe0de;border-color:#ff8a8a}
+.world-nexus-hud.pixel-rpg .stage-badge{
+ min-width:48px;padding:4px 5px;background:#172139;border:1px solid #56617a;border-radius:4px;flex:none;
+}
+.world-nexus-hud.pixel-rpg .stage-badge small{font-size:9px;white-space:nowrap}
+.world-nexus-hud.pixel-rpg .stage-badge b{font-size:25px;color:var(--pixel-yellow)}
+.world-nexus-hud.pixel-rpg .difficulty-switch{gap:5px;margin:4px 9px 6px}
+.world-nexus-hud.pixel-rpg .difficulty-switch button{
+ border:2px solid #141d30;border-radius:5px;background:#394765;box-shadow:inset 0 2px #536687,0 2px #142034;
+ min-height:37px;white-space:normal;font-size:11px;color:#dce8fb;font-weight:700;padding:4px 6px;
+}
+.world-nexus-hud.pixel-rpg .difficulty-switch button.selected{
+ background:#4f8d44;box-shadow:inset 0 2px #8dca64,0 2px #142034;border-color:#243b2a;color:#fff;
+}
+.world-nexus-hud.pixel-rpg .farm-mode-chip{background:#1c2942;border:1px solid #506583;border-radius:4px;margin-top:5px;font-size:12px;padding:6px 8px;color:#e0edff}
+.world-nexus-hud.pixel-rpg .monster-track{padding:7px 10px 10px;gap:6px;display:flex;flex-wrap:wrap}
+.world-nexus-hud.pixel-rpg .monster-track span{font-weight:700;font-size:11px;color:#cbd7e9;flex:1}
+.world-nexus-hud.pixel-rpg .monster-track strong{color:var(--pixel-yellow);float:right}
+.world-nexus-hud.pixel-rpg .track{flex:0 0 100%;height:11px;border:2px solid #131c2e;background:#121c2f;border-radius:3px}
+.world-nexus-hud.pixel-rpg .track i{background:#8be05c;box-shadow:inset 0 3px #bdf28e;transition:none}
+.world-nexus-hud.pixel-rpg .stage-card{padding:4px;overflow:hidden;min-width:0}
+.world-nexus-hud.pixel-rpg .stage-card>.stage-viewport{
+ aspect-ratio:1520/1550;outline:2px solid #111c2e;outline-offset:-2px;border-radius:4px;
+ box-shadow:none;
+}
+.world-nexus-hud.pixel-rpg .stage-card .arena-caption{position:static;display:flex;justify-content:center;align-items:center;background:#192740;border:1px solid #405675;border-radius:3px;padding:3px 7px;margin-top:4px;min-height:20px;line-height:1.25}
+.world-nexus-hud.pixel-rpg .stage-card .arena-caption span:last-child{font-size:11px;color:#e2edff;max-width:100%;text-align:center;overflow-wrap:anywhere}
+.world-nexus-hud.pixel-rpg .boss-timer{border:2px solid #252030;border-radius:5px;background:#842f4b;color:#fff4e7;box-shadow:0 3px #222033}
+.world-nexus-hud.pixel-rpg .battle-actions{gap:5px;padding:8px 2px 5px;grid-template-columns:1.35fr 1.12fr 1fr 1fr}
+.world-nexus-hud.pixel-rpg .battle-actions button,.world-nexus-hud.pixel-rpg .formation-toolbar button,.world-nexus-hud.pixel-rpg .auto-lineup{
+ min-height:42px;border:2px solid #142039;border-radius:6px;background:#455878;box-shadow:inset 0 3px #60779a,0 3px #121b2d;
+ color:#fff;font-weight:700;font-size:12px;line-height:1.15;
+}
+.world-nexus-hud.pixel-rpg .battle-actions #challengeBtn{
+ background:#ffc85a;border:2px solid #362a22;box-shadow:inset 0 3px #ffeb94,0 3px #141c30;color:#392719;
+}
+.world-nexus-hud.pixel-rpg .battle-actions #challengeBtn:disabled{background:#56536a;border-color:#24283c;color:#c7c4d2;box-shadow:inset 0 2px #777486,0 3px #182037;opacity:1}
+.world-nexus-hud.pixel-rpg .battle-actions .control-btn.selected,.world-nexus-hud.pixel-rpg .battle-actions .quick-auto:not(.off),
+.world-nexus-hud.pixel-rpg .formation-toolbar .auto-battle-action[aria-pressed="true"]{background:#3e8758;border-color:#18392e;box-shadow:inset 0 3px #76c67d,0 3px #121b2d;color:#fff}
+.world-nexus-hud.pixel-rpg .battle-actions #formationQuickBtn.editing{background:#9f6ec9;border-color:#392d50;box-shadow:inset 0 3px #d7a5fa,0 3px #141b29;color:white}
+.world-nexus-hud.pixel-rpg .stage-foot{padding:5px 6px;font-size:11px;color:#c5d3e9;gap:4px}
+.world-nexus-hud.pixel-rpg .stage-foot #farmGain{color:#e6f5b4}
+.world-nexus-hud.pixel-rpg .log-disclosure{border-color:#4d607a;font-size:11px;padding:4px 7px;color:#d1dded}
+.world-nexus-hud.pixel-rpg .sidebar{min-width:0;gap:10px;scrollbar-color:#5a7093 #202d47}
+.world-nexus-hud.pixel-rpg .sidebar .side-card{padding:11px}
+.world-nexus-hud.pixel-rpg .sidebar .card-heading h3,.world-nexus-hud.pixel-rpg .collection-summary h3{color:#fff;font-size:17px;font-weight:800}
+.world-nexus-hud.pixel-rpg .count-pill{border:1px solid #131e33;border-radius:4px;background:#15223d;color:#f4d983;font-size:12px}
+.world-nexus-hud.pixel-rpg .team-card .team-slots{gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.world-nexus-hud.pixel-rpg .team-card .team-slot,.world-nexus-hud.pixel-rpg .hero-card{border-radius:5px}
+.world-nexus-hud.pixel-rpg .team-slot.empty{border:2px dashed #687b99;background:#1b2943;color:#a9bdd6}
+.world-nexus-hud.pixel-rpg .team-slot.active,.world-nexus-hud.pixel-rpg .hero-card.active{outline:2px solid #b5ee72;outline-offset:-1px}
+.world-nexus-hud.pixel-rpg .team-slot strong{color:white;font-size:10px;line-height:1.15;background:#152035df}
+.world-nexus-hud.pixel-rpg .team-slot .team-stars{color:#ffdd76}
+.world-nexus-hud.pixel-rpg #benchDrop{background:#1b2942;border-color:#6a7b9b;border-radius:4px;color:#c6d2e7}
+.world-nexus-hud.pixel-rpg .team-synergy-panel,.world-nexus-hud.pixel-rpg .team-help{border-color:#50617f}
+.world-nexus-hud.pixel-rpg .hero-list{gap:6px}
+.world-nexus-hud.pixel-rpg .hero-info-btn,.world-nexus-hud.pixel-rpg .hero-favorite-btn{background:#1b2843;border:1px solid #697b9a;border-radius:4px}
+.world-nexus-hud.pixel-rpg .hero-filter-grid select,.world-nexus-hud.pixel-rpg .hero-search-line input{border:1px solid #687d9b;border-radius:4px;background:#182640;color:#fff}
+.world-nexus-hud.pixel-rpg .game-dock{
+ grid-area:nav;gap:6px;padding:6px 7px calc(7px + env(safe-area-inset-bottom));background:#26334e;
+ border:2px solid #11192a;border-bottom:0;box-shadow:inset 0 2px #596e92,0 -2px 0 #131c2e;border-radius:8px 8px 0 0;
+}
+.world-nexus-hud.pixel-rpg .game-dock button{
+ --tile:#425a7b;--tile-top:#6989af;
+ border:2px solid #131c2f;border-radius:6px;background:var(--tile);color:#fff;
+ box-shadow:inset 0 3px var(--tile-top),0 3px #121a2b;
+ min-height:62px;padding:5px 2px 7px;gap:4px;text-shadow:1px 2px #152138;
+}
+.world-nexus-hud.pixel-rpg .game-dock button:nth-child(2){--tile:#356991;--tile-top:#69b3dc}
+.world-nexus-hud.pixel-rpg .game-dock button:nth-child(3){--tile:#497b43;--tile-top:#85be63}
+.world-nexus-hud.pixel-rpg .game-dock button:nth-child(4){--tile:#714eac;--tile-top:#b28af0}
+.world-nexus-hud.pixel-rpg .game-dock button:nth-child(5){--tile:#976238;--tile-top:#dba065}
+.world-nexus-hud.pixel-rpg .game-dock button:nth-child(6){--tile:#4a5571;--tile-top:#7585a8}
+.world-nexus-hud.pixel-rpg .game-dock button>span{--icon-size:31px;filter:none}
+.world-nexus-hud.pixel-rpg .game-dock button>small{font-weight:800;font-size:12px;color:#fff}
+.world-nexus-hud.pixel-rpg #panel-summon .summon-action-dock .summon-btn.summon-hundred-primary small{color:#382817}
+.world-nexus-hud.pixel-rpg .game-dock button[aria-current="page"],.world-nexus-hud.pixel-rpg .game-dock button[aria-expanded="true"]{outline:2px solid #ffdf82;outline-offset:-2px;border-color:#192338;background:var(--tile)}
+.world-nexus-hud.pixel-rpg .game-dock button:hover,.world-nexus-hud.pixel-rpg .battle-actions button:hover:not(:disabled){filter:brightness(1.12)}
+.world-nexus-hud.pixel-rpg .game-dock button:active{transform:translateY(2px);box-shadow:inset 0 2px var(--tile-top),0 1px #121a2b}
+.world-nexus-hud.pixel-rpg #upgradeShortcutReady{background:#f85769;border:1px solid #572a3c;top:2px;right:3px;color:white}
+.world-nexus-hud.pixel-rpg .game-footnote{color:#a0aec5;font-size:9px;margin:5px 0 0}
+.world-nexus-hud.pixel-rpg .toast{border:2px solid #19273d;border-radius:6px;background:#38516d;box-shadow:inset 0 2px #8499b3,0 3px #111725;color:#fff}
+.world-nexus-hud.pixel-rpg .management-dialog,.world-nexus-hud.pixel-rpg .reward-dialog,.world-nexus-hud.pixel-rpg .skill-dialog,.world-nexus-hud.pixel-rpg .trial-dialog{
+ background:#263650;border:3px solid #101829;border-radius:9px;box-shadow:inset 0 3px #667d9f,0 5px #121b31,0 12px 30px #0006;
+}
+.world-nexus-hud.pixel-rpg .management-dialog .card-heading h3,.world-nexus-hud.pixel-rpg .reward-dialog h2,.world-nexus-hud.pixel-rpg .skill-dialog-heading h2,.world-nexus-hud.pixel-rpg .summon-header h2,.world-nexus-hud.pixel-rpg #summonOutcome .summon-result-heading h3{
+ color:#fff;font-weight:800;text-shadow:1px 2px #142033;
+}
+.world-nexus-hud.pixel-rpg .management-dialog .card-heading,.world-nexus-hud.pixel-rpg .summon-header{border-bottom:2px solid #536b88;padding-bottom:10px}
+.world-nexus-hud.pixel-rpg .panel-close,.world-nexus-hud.pixel-rpg #closeSkillBtn,.world-nexus-hud.pixel-rpg #trialClose{
+ background:#c75266;color:#fff;border:2px solid #682d41;border-radius:5px;box-shadow:inset 0 2px #f78e98,0 2px #20263d;font-weight:800;
+}
+.world-nexus-hud.pixel-rpg .modal-overlay{backdrop-filter:none;background:#0b1424dc}
+.world-nexus-hud.pixel-rpg .management-dialog .control-btn,.world-nexus-hud.pixel-rpg .management-dialog .soft-btn,.world-nexus-hud.pixel-rpg .trial-actions button{
+ border:2px solid #19243b;border-radius:5px;background:#405c81;color:#fff;box-shadow:inset 0 2px #6c8bb0,0 2px #172238;
+}
+.world-nexus-hud.pixel-rpg .management-dialog select,.world-nexus-hud.pixel-rpg .management-dialog input:not([type="checkbox"]){border-color:#617d9e;border-radius:4px;background:#192a45;color:#fff}
+.world-nexus-hud.pixel-rpg .activity-tile{border:2px solid #152138;background:#386b65;border-radius:6px;box-shadow:inset 0 3px #71a49b,0 3px #172132}
+.world-nexus-hud.pixel-rpg .activity-tile.dungeon-tile{background:#945443;box-shadow:inset 0 3px #c98970,0 3px #172132}
+.world-nexus-hud.pixel-rpg .activity-tile.adventure-tile{background:#675091;box-shadow:inset 0 3px #a18ccf,0 3px #172132}
+.world-nexus-hud.pixel-rpg .activity-tile strong{color:white}.world-nexus-hud.pixel-rpg .activity-tile small{color:#f1edff}
+.world-nexus-hud.pixel-rpg .summon-banner-art{border:2px solid #63799f;border-radius:6px;background-color:#3c4269}
+.world-nexus-hud.pixel-rpg .summon-header .summon-wallet span{background:#182942;color:#fff;border:1px solid #536d96;border-radius:4px}
+.world-nexus-hud.pixel-rpg #panel-summon .summon-action-dock{border-top:2px solid #536b88;padding-top:7px}
+.world-nexus-hud.pixel-rpg #panel-summon .summon-action-dock .summon-btn{
+ border:2px solid #172339;border-radius:6px;background:#3b769f;color:white;box-shadow:inset 0 3px #71b4db,0 3px #172238;
+}
+.world-nexus-hud.pixel-rpg #panel-summon .summon-action-dock .summon-btn.ten{background:#7853aa;box-shadow:inset 0 3px #bb94ec,0 3px #172238}
+.world-nexus-hud.pixel-rpg #panel-summon .summon-action-dock .summon-btn.summon-hundred-primary{background:#ffc657;color:#34261d;box-shadow:inset 0 3px #ffe899,0 3px #172238;border-color:#533a29}
+.world-nexus-hud.pixel-rpg #summonResults .summon-result-card{border-radius:5px;box-shadow:none}
+.world-nexus-hud.pixel-rpg #summonResults .summon-result-art{background:radial-gradient(ellipse,#a8c9f22b,transparent 75%)}
+.world-nexus-hud.pixel-rpg .summon-pool-hero{border-radius:5px}
+.world-nexus-hud.pixel-rpg .summon-outcome-toolbar{border-color:#5d7491}
+.world-nexus-hud.pixel-rpg .hud-option input{accent-color:#9ee56a}
+.world-nexus-hud.pixel-rpg :is(button,a,input,select,summary):focus-visible{outline:2px solid #f8df86;outline-offset:2px}
+@media(min-width:1120px){
+ .world-nexus-hud.pixel-rpg .app-shell{display:grid;grid-template-columns:350px minmax(0,1fr);column-gap:16px;padding-bottom:12px}
+ .world-nexus-hud.pixel-rpg .app-header{grid-row:1;grid-column:1;width:100%;margin:0;max-width:none}
+ .world-nexus-hud.pixel-rpg .resource-ribbon{grid-row:1;grid-column:2;width:100%;max-width:none;margin:0}
+ .world-nexus-hud.pixel-rpg .main-layout,.world-nexus-hud.pixel-rpg .startup-error,.world-nexus-hud.pixel-rpg .game-footnote{grid-column:1/-1}
+ .world-nexus-hud.pixel-rpg .main-layout{
+  grid-template-areas:"mission arena party" "nav arena party";grid-template-rows:auto 1fr;
+  grid-template-columns:minmax(206px,248px) minmax(0,min(790px,max(350px,calc((100dvh - 218px)*.980645)))) minmax(264px,332px);
+  margin-top:15px;align-items:start;column-gap:14px;row-gap:11px;
+ }
+ .world-nexus-hud.pixel-rpg .mission-card{grid-area:mission}
+ .world-nexus-hud.pixel-rpg .game-dock{position:static;transform:none;width:100%;max-width:none;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:2px solid #11192a;border-radius:8px;gap:8px;padding:9px 8px 11px;box-shadow:inset 0 2px #596e92,var(--pixel-shadow)}
+ .world-nexus-hud.pixel-rpg .game-dock button{min-height:82px;gap:5px}
+ .world-nexus-hud.pixel-rpg .game-dock button>span{--icon-size:43px}
+ .world-nexus-hud.pixel-rpg .game-dock button>small{font-size:13px}
+ .world-nexus-hud.pixel-rpg .difficulty-switch{display:grid;grid-template-columns:1fr}
+ .world-nexus-hud.pixel-rpg .sidebar{max-height:max(430px,calc(100dvh - 101px));overflow:auto;padding:0 2px 5px 0;scrollbar-gutter:stable}
+ .world-nexus-hud.pixel-rpg .toast{bottom:24px}
+}
+@media(min-width:900px) and (max-width:1119px){
+ .world-nexus-hud.pixel-rpg .main-layout{grid-template-areas:"arena mission" "arena party";grid-template-columns:minmax(0,min(740px,max(320px,calc((100dvh - 322px)*.980645)))) minmax(300px,325px)}
+ .world-nexus-hud.pixel-rpg .sidebar{max-height:max(180px,calc(100dvh - 535px));overflow-y:auto;padding-bottom:5px}
+}
+@media(max-width:899px){
+ .world-nexus-hud.pixel-rpg .app-shell{max-width:650px}
+ .world-nexus-hud.pixel-rpg .main-layout{grid-template-areas:"mission" "arena" "party";gap:11px}
+ .world-nexus-hud.pixel-rpg .game-dock{border-radius:0;left:50%;right:auto;transform:translateX(-50%);width:100%;max-width:none}
+ .world-nexus-hud.pixel-rpg .game-dock button{min-height:61px}
+ .world-nexus-hud.pixel-rpg .resource-box,.world-nexus-hud.pixel-rpg .resource-box.power{align-items:center;padding:4px 2px;gap:1px;min-height:58px}
+ .world-nexus-hud.pixel-rpg .resource-box .wallet-label{display:flex;align-items:center;gap:3px;letter-spacing:0}
+ .world-nexus-hud.pixel-rpg .wallet-label .pixel-icon{--icon-size:18px;position:static;transform:none}
+ .world-nexus-hud.pixel-rpg .resource-box strong{text-align:center;font-size:clamp(11px,3.1vw,19px)}
+ .world-nexus-hud.pixel-rpg .header-badge{flex-direction:column}
+ .world-nexus-hud.pixel-rpg .mission-title{display:none}
+ .world-nexus-hud.pixel-rpg .monster-track{flex-wrap:nowrap;align-items:center}
+ .world-nexus-hud.pixel-rpg .monster-track span{flex:none}
+ .world-nexus-hud.pixel-rpg .monster-track strong{float:none}
+ .world-nexus-hud.pixel-rpg .track{flex:1}
+}
+@media(max-width:540px){
+ .world-nexus-hud.pixel-rpg .app-shell{padding:7px max(7px,env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom));padding-left:max(7px,env(safe-area-inset-left))}
+ .world-nexus-hud.pixel-rpg .app-header{height:43px;gap:7px;margin-bottom:8px}
+ .world-nexus-hud.pixel-rpg .logo-box{width:35px;height:35px;margin-left:0;border-radius:5px}
+ .pixel-rpg .logo-box .pixel-icon{--icon-size:29px}
+ .world-nexus-hud.pixel-rpg .brand h1{font-size:25px}.world-nexus-hud.pixel-rpg .brand small{font-size:8px;margin-top:3px;letter-spacing:1.7px}
+ .world-nexus-hud.pixel-rpg .header-badge{font-size:9px;gap:1px}.world-nexus-hud.pixel-rpg .header-badge b{display:none}
+ .world-nexus-hud.pixel-rpg .hud-settings{width:34px;height:34px}.pixel-rpg .hud-settings .pixel-icon{--icon-size:23px}
+ .world-nexus-hud.pixel-rpg .resource-ribbon{gap:3px;margin-bottom:9px}
+ .world-nexus-hud.pixel-rpg .resource-box,.world-nexus-hud.pixel-rpg .resource-box.power{min-height:47px;padding:3px 1px;border-radius:4px}
+ .world-nexus-hud.pixel-rpg .resource-box span{font-size:8px}
+ .world-nexus-hud.pixel-rpg .resource-box strong{font-size:clamp(10px,3.25vw,15px)}
+ .world-nexus-hud.pixel-rpg .wallet-label .pixel-icon{--icon-size:15px}
+ .world-nexus-hud.pixel-rpg .stage-header{padding:7px 8px 4px}
+ .world-nexus-hud.pixel-rpg .stage-header h2{font-size:16px;margin-bottom:2px}
+ .world-nexus-hud.pixel-rpg .stage-sub{font-size:10px}.world-nexus-hud.pixel-rpg .stage-sub b{font-size:14px}
+ .world-nexus-hud.pixel-rpg .battle-label{margin:0 0 0 3px;font-size:9px}
+ .world-nexus-hud.pixel-rpg .stage-badge b{font-size:21px}.world-nexus-hud.pixel-rpg .stage-badge{min-width:41px}
+ .world-nexus-hud.pixel-rpg .difficulty-switch{margin:3px 7px 5px}
+ .world-nexus-hud.pixel-rpg .difficulty-switch button{min-height:32px;font-size:10px}
+ .world-nexus-hud.pixel-rpg .farm-mode-chip{padding:3px 6px;font-size:10px;margin-top:3px}
+ .world-nexus-hud.pixel-rpg .monster-track{padding:5px 8px 7px}.world-nexus-hud.pixel-rpg .monster-track span{font-size:10px}
+ .world-nexus-hud.pixel-rpg .stage-card{padding:3px}.world-nexus-hud.pixel-rpg .main-layout{gap:8px}
+ .world-nexus-hud.pixel-rpg .battle-actions{gap:4px;padding:6px 1px 5px}
+ .world-nexus-hud.pixel-rpg .battle-actions button{min-height:42px;font-size:10px;padding:4px 2px}
+ .world-nexus-hud.pixel-rpg .stage-foot{font-size:10px;flex-direction:row}
+ .world-nexus-hud.pixel-rpg .stage-card .arena-caption span:last-child{font-size:10px}
+ .world-nexus-hud.pixel-rpg .team-card .team-slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .world-nexus-hud.pixel-rpg .team-slot{aspect-ratio:1/1.06}
+ .world-nexus-hud.pixel-rpg .game-dock{gap:3px;padding:4px 3px calc(5px + env(safe-area-inset-bottom))}
+ .world-nexus-hud.pixel-rpg .game-dock button{min-height:59px;gap:3px;border-radius:5px;padding:5px 0}
+ .world-nexus-hud.pixel-rpg .game-dock button>span{--icon-size:29px}
+ .world-nexus-hud.pixel-rpg .game-dock button>small{font-size:10px}
+ .world-nexus-hud.pixel-rpg .management-dialog{border-radius:8px 8px 0 0}
+ .world-nexus-hud.pixel-rpg #panel-summon .summon-action-dock .summon-btn{min-height:54px}
+}
+@media(max-width:360px){
+ .world-nexus-hud.pixel-rpg .brand h1{font-size:22px}.world-nexus-hud.pixel-rpg .game-dock button>small{font-size:9px}
+ .world-nexus-hud.pixel-rpg .resource-box span{font-size:7px}
+}
+@media(prefers-reduced-motion:reduce){
+ .world-nexus-hud.pixel-rpg .game-dock button,.world-nexus-hud.pixel-rpg .battle-actions button{transition:none!important}
+}
+
+/* Matching presentation in the existing Dungeon Adventure mode; never alter collision or map geometry. */
+.adventure-page{background:linear-gradient(135deg,#283950,#171e32);color:var(--pixel-text)}
+.adventure-page .adv-header{border-bottom:2px solid #526580}
+.adventure-page .adv-header h1,.adventure-page .adv-hud b,.adventure-page .adv-modal h2{color:#ffdf85;font-weight:800}
+.adventure-page .adv-header a,.adventure-page .adv-modal a,.adventure-page .adv-controls button,.adventure-page #advTouch button,.adventure-page .adv-member button,.adventure-page .adv-modal button{
+ border:2px solid #141e32;border-radius:5px;background:#405d81;color:white;box-shadow:inset 0 2px #7192b9,0 3px #131c2e;
+}
+.adventure-page #advRoster button,.adventure-page .adv-option,.adventure-page .adv-hud,.adventure-page .adv-layout aside,.adventure-page .adv-modal{
+ background:#263650;border:2px solid #101829;border-radius:7px;box-shadow:inset 0 2px #667d9f,0 4px #11192b;color:#f5f8ff;
+}
+.adventure-page .adv-modal{box-shadow:inset 0 2px #667d9f,0 0 0 100vmax #0b1425c9}
+.adventure-page .adv-meter{border:2px solid #152039;border-radius:3px}
+.adventure-page .adv-meter.hp i{background:#d65771;box-shadow:inset 0 3px #ff9a9e}
+.adventure-page .adv-meter.xp i{background:#59aee3;box-shadow:inset 0 3px #a2d8f5}
+.adventure-page #advMap .current{background:#ffda78;color:#201d27;box-shadow:none}
+.adventure-page #advMap .clear{background:#367f59}
+.adventure-page #advSkill:not(:disabled){background:#8761b6;color:white;box-shadow:inset 0 2px #c5a0f0,0 3px #131c2e}
+
+@media(min-width:721px){
+ .adventure-page #stageViewport{width:min(100%,calc((100dvh - 228px)*.980645))!important}
+ .adventure-page .adv-header{padding:0 0 6px;margin-bottom:8px}
+}
+
+@media(min-width:1120px) and (max-width:1420px){.world-nexus-hud.pixel-rpg .brand h1{font-size:26px}}
+/* Notifications never cover summon or combat action buttons. */
+.world-nexus-hud.pixel-rpg .toast{top:76px;bottom:auto;max-width:min(580px,90vw)}
+@media(max-width:899px){.world-nexus-hud.pixel-rpg .toast{top:calc(10px + env(safe-area-inset-top));bottom:auto}}

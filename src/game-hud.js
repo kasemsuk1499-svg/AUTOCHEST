@@ -50,7 +50,7 @@
  syncDock();
  // Prevent large resource totals from overflowing the compact HUD on phones.
  for(const number of document.querySelectorAll('.resource-box strong')){
-  const fit=()=>{const text=number.textContent;number.title=text;number.style.fontSize='';const room=number.parentElement.clientWidth-6;if(room>0&&number.scrollWidth>room){const base=parseFloat(getComputedStyle(number).fontSize)||14;number.style.fontSize=Math.max(9,base*room/number.scrollWidth)+'px'}};
+  const fit=()=>{const text=number.textContent;number.title=text;number.style.fontSize='';const room=Math.max(0,number.clientWidth-2);if(room>0&&number.scrollWidth>room){const base=parseFloat(getComputedStyle(number).fontSize)||14;number.style.fontSize=Math.max(9,base*room/number.scrollWidth)+'px'}};
   new MutationObserver(fit).observe(number,{childList:true,characterData:true,subtree:true});
   if(typeof ResizeObserver==='function')new ResizeObserver(fit).observe(number.parentElement);
   fit();
