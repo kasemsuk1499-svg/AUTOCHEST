@@ -3355,8 +3355,8 @@
     },
     "valle": {
       "original": {
-        "idle": 1.24,
-        "attack": 1.95,
+        "idle": 1.04,
+        "attack": 1.18,
         "idleFlipX": false,
         "idleFlipY": false,
         "attackFlipX": false,
