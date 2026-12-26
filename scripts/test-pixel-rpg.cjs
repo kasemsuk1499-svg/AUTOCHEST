@@ -6,7 +6,7 @@ const original=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const ids=[...original.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length);
 assert(original.includes('world-nexus-hud pixel-rpg'));
-assert(original.includes('src/pixel-rpg.css?v=0.20.171'));
+assert(original.includes('src/pixel-rpg.css?v=0.20.172'));
 assert(fs.statSync(path.join(root,'assets/ui/pixel-hud.png')).size<4096);
 const server=http.createServer((req,res)=>{
  const file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
@@ -38,6 +38,7 @@ const server=http.createServer((req,res)=>{
    assert(layout.battleStatusOutside,'Battle message must not obstruct unit health bars');
    assert.equal(new Set(layout.icons).size,6,'Six original pixel navigation icons');
    assert(layout.brand.right<=layout.save.x+1,'Logo must not overlap save status');
+   const z=await page.evaluate(()=>({dock:+getComputedStyle(document.querySelector('.game-dock')).zIndex,reward:+getComputedStyle(document.querySelector('#rewardModal')).zIndex}));assert(z.dock<z.reward,'Offline reward modal is layered above navigation');
    if(viewport.width>=1120){
     assert(layout.nav.position==='static'&&layout.nav.right<=layout.arena.x&&layout.arena.right<=layout.party.x,'Desktop map centered between side panels');
     assert(layout.action.bottom<=layout.h&&layout.nav.bottom<=layout.h,'Desktop controls visible');

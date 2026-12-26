@@ -149,7 +149,7 @@
 .world-nexus-hud.pixel-rpg .hero-info-btn,.world-nexus-hud.pixel-rpg .hero-favorite-btn{background:#1b2843;border:1px solid #697b9a;border-radius:4px}
 .world-nexus-hud.pixel-rpg .hero-filter-grid select,.world-nexus-hud.pixel-rpg .hero-search-line input{border:1px solid #687d9b;border-radius:4px;background:#182640;color:#fff}
 .world-nexus-hud.pixel-rpg .game-dock{
- grid-area:nav;gap:6px;padding:6px 7px calc(7px + env(safe-area-inset-bottom));background:#26334e;
+ grid-area:nav;z-index:9;gap:6px;padding:6px 7px calc(7px + env(safe-area-inset-bottom));background:#26334e;
  border:2px solid #11192a;border-bottom:0;box-shadow:inset 0 2px #596e92,0 -2px 0 #131c2e;border-radius:8px 8px 0 0;
 }
 .world-nexus-hud.pixel-rpg .game-dock button{
@@ -315,3 +315,7 @@
 /* Notifications never cover summon or combat action buttons. */
 .world-nexus-hud.pixel-rpg .toast{top:76px;bottom:auto;max-width:min(580px,90vw)}
 @media(max-width:899px){.world-nexus-hud.pixel-rpg .toast{top:calc(10px + env(safe-area-inset-top));bottom:auto}}
+
+/* Keep every modal above navigation, while keeping all menu controls usable after dismissal. */
+.world-nexus-hud.pixel-rpg .reward-dialog .reward-items div{background:#1b2a46;border:2px solid #405b7b;border-radius:5px;box-shadow:inset 0 2px #5b7798}
+.world-nexus-hud.pixel-rpg .reward-dialog .primary-btn{background:#84d760;color:#17301d;border:2px solid #254a32;border-radius:6px;box-shadow:inset 0 3px #b6f58f,0 3px #132238}
