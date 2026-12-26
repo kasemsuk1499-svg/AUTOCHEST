@@ -411,3 +411,8 @@
  .hero-studio-roster,.hero-studio-detail{overflow:auto}
  .hero-studio-grid[data-studio-view=roster] .hero-studio-detail,.hero-studio-grid[data-studio-view=detail] .hero-studio-roster{display:none}
 }
+
+/* Match the studio's existing palette while keeping the stat list read-only. */
+.hero-studio-detail .hero-stat-sheet.upgrade-stat-row{display:block;margin-top:9px}
+.world-nexus-hud.pixel-rpg .skill-modal-main .skill-tags{margin:5px 0 8px}
+.world-nexus-hud.pixel-rpg .skill-modal-main .hero-stat-sheet{margin-top:6px}

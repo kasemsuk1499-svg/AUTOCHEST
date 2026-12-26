@@ -17,6 +17,7 @@ function combatHero(actor){
  combatHeroCache.set(actor,{id:actor.id,ally,stars,boss,blessing,tiger,level,limit,form,domain,hero});return hero;
 }
 const TFT=window.AUTOCHEST_TFT_COMBAT;
+const HeroStats=window.AUTOCHEST_HERO_STATS;
 const bearRage=(actor,hero=combatHero(actor))=>TFT.berserkActive(actor,hero);
 const bearSpeed=actor=>bearRage(actor)?1+(combatHero(actor).passive.berserkSpeed||0):1;
 const EMPTY_BLESSING_FX=Object.freeze({});
@@ -858,8 +859,7 @@ function syncBlessingView(){
  }
  const hero=partyHero(selected),stats=CORE.teamHeroStats(state,HEROES,selected,p);
  if(stats){
-  const cells=$('heroDetails').querySelectorAll('.upgrade-stat-row strong');
-  [fmt(stats.hp),fmt(stats.atk),Math.round(stats.crit*100)+'%',fmt(stats.physicalDefense),fmt(stats.magicDefense),Math.round(stats.physicalPenetration*100)+'% / '+Math.round(stats.magicPenetration*100)+'%'].forEach((v,i)=>setText(cells[i],v));
+  HeroStats.sync($('heroDetails'),HeroStats.rows(CORE.blessedHero(hero,p),stats));
   for(const [step,next] of [[p.level<CORE.levelCap(p)?'level':null,{...p,level:p.level+1}],[p.stars<CORE.MAX_STARS?'star':null,{...p,stars:p.stars+1}]]){
    if(!step)continue;
    const n=CORE.teamHeroStats(state,HEROES,selected,next),fields=$('heroDetails').querySelectorAll('[data-blessing-stat-preview="'+step+'"] b');
@@ -945,12 +945,7 @@ function renderSelected(){
   '</div></div>'+
   (activeTags.length?'<div class="hero-synergy-note">✦ โบนัสแท็ก: '+activeTags.map(t=>escapeText(t.name+' ('+synergyEffect(t.active)+')')).join(' · ')+'</div>':'')+
   (rowBlockedTags.length?'<div class="hero-synergy-note row-blocked">♟ ไม่ได้รับโบนัส: '+rowBlockedTags.map(t=>escapeText(t.name+' ('+synergyRowLabel(t)+')')).join(' · ')+'</div>':'')+
-  '<div class="detail-stats upgrade-stat-row"><div><small>❤️ HP</small><strong>'+fmt(stats.hp)+'</strong></div>'+
-  '<div><small>'+attackTypeLabel(hero)+'</small><strong>'+fmt(stats.atk)+'</strong></div>'+
-  '<div><small>🎯 CRIT</small><strong>'+Math.round(stats.crit*100)+'%</strong></div>'+
-  '<div><small>DEF</small><strong>'+fmt(stats.physicalDefense)+'</strong></div>'+
-  '<div><small>MDEF</small><strong>'+fmt(stats.magicDefense)+'</strong></div>'+
-  '<div><small>เจาะ DEF / MDEF</small><strong>'+Math.round(stats.physicalPenetration*100)+'% / '+Math.round(stats.magicPenetration*100)+'%</strong></div></div>'+
+  HeroStats.render(HeroStats.rows(CORE.blessedHero(hero,p),stats),'upgrade-stat-row')+
   (atMax?'<div class="upgrade-max-notice">✓ LEVEL MAX · Lv.'+CORE.levelCap(p)+'</div>':'<section class="upgrade-step">'+
    '<div class="upgrade-step-heading"><div><span class="step-num">1</span><strong>เพิ่มเลเวล</strong></div>'+
    '<span class="upgrade-current">Lv.'+p.level+' / '+CORE.levelCap(p)+'</span></div>'+
@@ -1156,35 +1151,21 @@ function openSkill(id,source='hero',unit=null){
  const enemy=source==='enemy',progress=enemy?null:(adventure?.party?.owned[id]||state.owned[id]);
  const active=enemy?(unit||enemies.find(x=>x.id===id)):null;
  const stars=enemy?(active?.stars||1):(progress?.stars||1),h=enemy?CORE.enemyHero(base,stars,!!active?.boss):CORE.blessedHero(base,progress||{stars}),stat=enemy?CORE.stats(h,{level:1,stars}):CORE.teamHeroStats(adventure?.party?.owned[id]?adventure.party:state,HEROES,id,progress||{level:1,stars});
- const current=enemy?active:fighters.find(u=>u.id===id&&u.alive!==false);
- const defense=current?combatHero(current):enemy?CORE.defenseStats(h,{level:1,stars},{side:'enemy',boss:!!active?.boss}):stat;
- const stats=[
-  ['HP',fmt(active?active.maxHp:stat.hp)],
-  [attackTypeLabel(h),fmt(active?active.atk:stat.atk)],
-  ['โจมตีทุก',h.passive?.humanTickSeconds?Number(TFT.meiAttackBase({},h,active?(active.delay||active.cool||stat.cool):stat.cool)).toFixed(2)+' วิ (มนุษย์) · '+Number(active?(active.delay||active.cool||stat.cool):stat.cool).toFixed(2)+' วิ (พยัคฆ์)':Number(active?active.delay:stat.cool).toFixed(2)+' วินาที'],
-  ['ระยะโจมตี',h.globalRange?'ทั่วสนาม':Number(h.range).toFixed(2)+' ช่อง'],
-  ['ความเร็วเคลื่อนที่',String(h.move)+' px/วินาที'],
-  ['โอกาสคริ',Math.round((active?active.crit:stat.crit)*100)+'%'],
-  ['DEF กายภาพ',String(defense.physicalDefense||0)+' (−'+Math.round(100*(1-TFT.defenseMultiplier(defense,'physical')))+'%)'],
-  ['MDEF เวท',String(defense.magicDefense||0)+' (−'+Math.round(100*(1-TFT.defenseMultiplier(defense,'magic')))+'%)'],
-  ['เจาะ DEF / MDEF',Math.round((defense.physicalPenetration||0)*100)+'% / '+Math.round((defense.magicPenetration||0)*100)+'%'],
-  ['ความแรงคริ','×'+Number(enemy?(active?.critDamage||h.critDamage||1.5):stat.critDamage).toFixed(2)],
-  ...(!enemy&&stat.dotDamage>0&&(h.passive?.dotPower||h.fireTrail)?[['โบนัส DOT','+'+Math.round(stat.dotDamage*100)+'%']]:[]),
-  ['ความถี่สกิล',h.effect==='fuga'?'ฟัน 1×2 · 2×2 · 3×1 · 4×1':h.passive?.humanGuardHits?'มนุษย์ '+h.passive.humanGuardHits+' ฮิต/สกิล · '+h.passive.humanTransformSkills+' สกิลแปลงร่าง · พยัคฆ์ '+CORE.skillAttackCount(h)+' ครั้ง':h.effect==='explosion'?'ร่าย '+CORE.explosionCastSeconds(h)+' วินาที':'ทุก '+CORE.skillAttackCount(h)+' ครั้ง']
- ];
+ const defense=enemy?(active?combatHero(active):CORE.defenseStats(h,{level:1,stars},{side:'enemy',boss:!!active?.boss})):stat;
+ const stats=HeroStats.rows(h,stat,{active,defense,enemy});
+ const skillLines=[...skillDescription(h,enemy),...HeroStats.skillNotes(h,stat,enemy)];
  const label=enemy?(active?.boss?'👑 บอสประจำชั้น · '+'★'.repeat(stars):'👹 ฮีโร่เงาศัตรู · '+'★'.repeat(stars))+' · Lv.'+(active?.level||1)+' · ด่าน '+(dungeon?.stage||battleStage()):progress?
   '⭐ Lv.'+progress.level+' / '+CORE.levelCap(progress)+' · '+progress.stars+' ดาว'+(CORE.limitStars(progress)?' · ดาวม่วง '+CORE.limitStars(progress):''):'🔒 ยังไม่อัญเชิญ · ค่าสถานะพื้นฐาน';
- $('skillModalTitle').textContent=h.name+' — '+h.skill;
+ $('skillModalTitle').textContent=h.name;
  $('skillModalContent').innerHTML=
   '<div class="skill-modal-layout"><div class="skill-portrait"><img loading="lazy" src="'+escapeText(enemy?h.images.art:heroImages(id).art)+'" alt="'+escapeText(h.name)+'"></div>'+
-  '<div class="skill-modal-main"><div class="skill-status">'+escapeText(label)+'</div><h3>'+escapeText(h.name)+'</h3>'+
-  '<p>'+escapeText(h.subtitle||'')+'</p><div class="skill-tags">'+rarityBadge(h)+'<span>'+escapeText(h.role||h.team)+'</span>'+
+  '<div class="skill-modal-main"><div class="skill-status">'+escapeText(label)+'</div><div class="skill-tags">'+rarityBadge(h)+'<span>'+escapeText(h.role||h.team)+'</span>'+
   (h.traits||[]).map(x=>'<span>'+escapeText(x)+'</span>').join('')+(h.faction==='celestial_beast'&&!CORE.teamSynergies(state,HEROES).some(t=>t.id==='celestial_beast')?'<span>🦊 สัตว์สวรรค์</span>':'')+CORE.teamSynergies(state,HEROES).filter(t=>t.available.includes(id)).map(t=>'<span>'+escapeText(t.icon+' '+t.name)+(!enemy&&t.active&&t.recipients.includes(id)?' ✓':!enemy&&t.active&&t.members.includes(id)&&!t.eligible.includes(id)?' · ผิดแถว':'')+(t.rows?' · '+synergyRowLabel(t):'')+'</span>').join('')+'</div>'+
-  '<div class="skill-stats">'+stats.map(([k,v])=>'<div><small>'+escapeText(k)+'</small><strong>'+escapeText(v)+'</strong></div>').join('')+
-  '</div></div></div><section class="skill-ability"><small>⚔ AUTO SKILL · IDLE MODE</small>'+
+  HeroStats.render(stats,'skill-stat-sheet')+
+  '</div></div><section class="skill-ability">'+
   '<h3>✨ '+escapeText(h.skill)+'</h3><ul>'+
-  (enemy?['ศัตรู PvE ไม่ได้รับโบนัสแท็กและคอมโบทีม',...skillDescription(h,enemy)]:skillDescription(h,enemy)).map(x=>'<li>'+escapeText(x)+'</li>').join('')+'</ul>'+
-  '<p class="skill-mode-note">ใช้กติกาต่อสู้ TFT เดิม ผสมระบบฟาร์มและกาชาแบบ Idle · เลเวลและดาวอิงค่าปัจจุบัน</p></section>'+starUpgradeHtml(enemy?h:base,stars)+(enemy?'':(progress&&CORE.blessingFor(progress)?'<p class="blessing-inspect">✦ '+escapeText(CORE.blessingFor(progress).name)+' · '+escapeText(CORE.blessingFor(progress).description)+'</p>':'')+costumeHtml(id));
+  (enemy?['ศัตรู PvE ไม่ได้รับโบนัสแท็กและคอมโบทีม',...skillLines]:skillLines).map(x=>'<li>'+escapeText(x)+'</li>').join('')+'</ul>'+
+  '</section>'+starUpgradeHtml(enemy?h:base,stars)+(enemy?'':(progress&&CORE.blessingFor(progress)?'<p class="blessing-inspect">✦ '+escapeText(CORE.blessingFor(progress).name)+' · '+escapeText(CORE.blessingFor(progress).description)+'</p>':'')+costumeHtml(id));
  $('skillModalContent').insertAdjacentHTML('beforeend','<button type="button" class="trial-entry" data-trial-hero="'+id+'">▶ ทดลองฮีโร่ฟรี</button>');
  skillReturnFocus=modal.hidden?document.activeElement:skillReturnFocus;
  modal.hidden=false;$('closeSkillBtn').focus();

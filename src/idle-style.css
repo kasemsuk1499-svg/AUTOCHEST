@@ -958,3 +958,36 @@ body.background-idle #heroLayer,body.background-idle #monsterLayer,body.backgrou
 .domain-aura-art{position:absolute;inset:0;pointer-events:none}
 @keyframes domain-aura-pulse{50%{opacity:.6;filter:brightness(1.35)}}
 @media(prefers-reduced-motion:reduce){.sukuna-domain-stage,.sukuna-domain-altar,.sukuna-domain-cutin,.domain-cut-panel,.domain-aura-ring{animation:none!important;transition:none!important}}
+
+/* Universal hero stat list — compact, paired rows and tabular values.
+   Unique effects are described with the skill rather than creating extra cells. */
+.hero-stat-sheet{margin:9px 0 0;min-width:0;display:block}
+.hero-stat-sheet h4{font-size:12px;font-weight:700;color:#c2d9e8;margin:0 0 6px;letter-spacing:0}
+.hero-stat-sheet .hero-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px;margin:0;align-items:stretch}
+.hero-stat-sheet .hero-stat-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;min-height:29px;min-width:0;gap:5px;padding:3px 7px 3px 4px;border:1px solid #3e6079;border-radius:3px;background:#101e32;box-shadow:inset 0 1px 0 #29445a66;text-align:left;color:#edf7ff}
+.hero-stat-line dt{min-width:0;display:flex;align-items:center;gap:5px;margin:0;font-size:12px;font-weight:500;line-height:1.18;color:#c1d7e6;overflow-wrap:anywhere;text-align:left}
+.hero-stat-line dd{min-width:0;max-width:100%;margin:0;font-size:14px;font-weight:750;line-height:1.2;text-align:right;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;color:#f5faff}
+.hero-stat-icon{width:18px;height:19px;display:grid;place-items:center;flex:0 0 18px;background:#1c3447;color:var(--stat-ink,#7ed3e9);font:bold 15px/1 sans-serif;border-radius:2px;box-shadow:inset 0 0 0 1px #ffffff0d}
+.stat-hp{--stat-ink:#ff8d9c}.stat-attack{--stat-ink:#efc074}.stat-magic{--stat-ink:#bda3ff}.stat-speed{--stat-ink:#77d9ec}.stat-critical{--stat-ink:#ffcf74}.stat-defense{--stat-ink:#83e6ba}
+.hero-stat-line[data-hero-stat=hp] dd{color:#a5f1c8}.hero-stat-line[data-hero-stat=atk] dd{color:#ffe0a2}
+.hero-stat-line[data-hero-stat=penetration] dt{font-size:10px}
+.skill-modal-main .hero-stat-sheet{margin-top:12px}
+.skill-modal-main .hero-stat-line{min-height:34px}
+.skill-modal-main .hero-stat-line dt{font-size:12px}
+.skill-modal-main .hero-stat-line dd{font-size:14px}
+.skill-modal-main .skill-status{margin-bottom:7px}
+.hero-stat-sheet{container-type:inline-size}
+@container (max-width:365px){
+ .hero-stat-sheet .hero-stat-line{padding:3px 5px 3px 3px;gap:3px;min-height:32px;grid-template-columns:minmax(0,1fr) minmax(0,max-content)}
+ .hero-stat-line dt,.skill-modal-main .hero-stat-line dt{font-size:11px;gap:3px}
+ .hero-stat-line dd,.skill-modal-main .hero-stat-line dd{font-size:12px}
+ .hero-stat-icon{width:15px;flex-basis:15px;height:17px;font-size:12px}
+ .hero-stat-line[data-hero-stat=penetration] dd{max-width:64px}
+}
+@container (max-width:280px){
+ .hero-stat-sheet .hero-stat-grid{grid-template-columns:1fr}
+ .hero-stat-sheet .hero-stat-line{min-height:28px}
+}
+/* Account for the modal's own padding, not the full viewport width. */
+#skillModal{padding:clamp(8px,2vw,20px)}
+#skillModal .skill-dialog{width:min(950px,100%);min-width:0;max-width:100%;max-height:92dvh}

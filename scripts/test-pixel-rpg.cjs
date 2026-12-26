@@ -6,7 +6,7 @@ const original=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const ids=[...original.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length);
 assert(original.includes('world-nexus-hud pixel-rpg'));
-assert(original.includes('src/pixel-rpg.css?v=0.20.173'));
+assert(original.includes('src/pixel-rpg.css?v=0.20.174'));
 assert(fs.statSync(path.join(root,'assets/ui/pixel-hud.png')).size<4096);
 const server=http.createServer((req,res)=>{
  const file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
