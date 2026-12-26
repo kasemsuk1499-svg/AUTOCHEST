@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="./src/idle-style.css?v=0.20.164">
 <link rel="stylesheet" href="./src/game-hud.css?v=0.20.168">
 <link rel="stylesheet" href="./src/summon-cinematic.css?v=0.20.170">
-<link rel="stylesheet" href="./src/pixel-rpg.css?v=0.20.172">
+<link rel="stylesheet" href="./src/pixel-rpg.css?v=0.20.173">
 <script>
 window.__AUTOCHEST_IDLE_READY__=false;
 window.__idleBootMessage='';
@@ -37,7 +37,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
  <header class="app-header">
   <div class="logo-box" aria-hidden="true"><span class="pixel-icon" data-pixel="logo"></span></div>
   <div class="brand"><h1>AUTO<span>CHEST</span></h1><small>WORLD NEXUS</small></div>
-  <div class="header-badge" title="บันทึกข้อมูลในอุปกรณ์นี้ ยังไม่ใช่เซิร์ฟเวอร์ออนไลน์"><span class="local-save-dot"></span><span>เซฟในเครื่อง</span><b>0.20.172</b></div>
+  <div class="header-badge" title="บันทึกข้อมูลในอุปกรณ์นี้ ยังไม่ใช่เซิร์ฟเวอร์ออนไลน์"><span class="local-save-dot"></span><span>เซฟในเครื่อง</span><b>0.20.173</b></div>
   <button type="button" class="hud-settings" data-open-panel="guide" aria-label="ตั้งค่าเกม"><span class="pixel-icon" data-pixel="settings" aria-hidden="true"></span></button>
  </header>
  <div id="startupError" class="startup-error" role="alert" hidden><b>⚠️ เกมโหลดไม่สำเร็จ</b><span id="startupErrorText"></span><button type="button" onclick="idleHardReload()">🔄 โหลดเวอร์ชันใหม่</button></div>
@@ -52,7 +52,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <main class="main-layout">
   <nav class="game-nav hub-nav game-dock" aria-label="เมนูเกมหลัก">
 <button type="button" id="battleShortcut" class="dock-battle" aria-current="page"><span class="pixel-icon" data-pixel="battle" aria-hidden="true"></span><small>ต่อสู้</small></button>
-<button type="button" id="collectionShortcut" aria-controls="collectionDisclosure" aria-expanded="false"><span class="pixel-icon" data-pixel="heroes" aria-hidden="true"></span><small>ฮีโร่</small></button>
+<button type="button" id="collectionShortcut" aria-controls="panel-upgrade" aria-expanded="false"><span class="pixel-icon" data-pixel="heroes" aria-hidden="true"></span><small>ฮีโร่</small></button>
 <button type="button" data-open-panel="upgrade"><span class="pixel-icon" data-pixel="upgrade" aria-hidden="true"></span><small>เสริมพลัง</small><b id="upgradeShortcutReady" hidden></b></button>
 <button type="button" data-open-panel="summon"><span class="pixel-icon" data-pixel="summon" aria-hidden="true"></span><small>อัญเชิญ</small></button>
 <button type="button" data-open-panel="activities"><span class="pixel-icon" data-pixel="activities" aria-hidden="true"></span><small>กิจกรรม</small></button>
@@ -130,10 +130,22 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <div class="modal management-modal" id="panel-farm" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog hub-dialog" role="dialog" aria-modal="true" aria-label="◈ ตั้งค่าการฟาร์ม"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card"><div class="card-heading"><h3>◈ ตั้งค่าการฟาร์ม</h3></div><details class="resource-dungeons farm-settings" id="farmSettings" open><summary><span>♟ AUTO FARM</span><small>เลือกด่าน / วัดผล</small></summary>
 <div class="farm-controls"><label>โหมด<select id="farmMode"><option value="push">ดันด่าน</option><option value="manual">ล็อกด่านฟาร์ม</option><option value="smart">Smart Farm</option></select></label><label>ด่านฟาร์ม<select id="farmStage"></select></label><label>เป้าหมาย<select id="farmGoal"><option value="gold">Gold</option><option value="exp">EXP</option><option value="rubies">Ruby</option><option value="tickets">ตั๋วสุ่ม</option></select></label></div>
 <div id="farmStatus" class="dungeon-reward"></div><div id="farmRates" class="dungeon-help"></div><p class="dungeon-help">เลือกด่านที่ผ่านแล้ว · Smart ทดลองหลายด่านจากการต่อสู้จริง · สถิติเริ่มใหม่เมื่อเปลี่ยนทีม/เลเวล/ดาว/ตำแหน่ง</p></details><button type="button" class="control-btn hub-return" data-close-panel>กลับสนาม</button></section></div></div><div class="modal management-modal" id="panel-dungeon" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog hub-dialog" role="dialog" aria-modal="true" aria-label="⚔ ดันเจี้ยนทรัพยากร"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card"><div class="card-heading"><h3>⚔ ดันเจี้ยนทรัพยากร</h3></div><details class="resource-dungeons" id="resourceDungeons" open><summary><span>✦ ดันเจี้ยนทรัพยากร</span><small id="dungeonRemaining">💎 1,000 / รอบ</small></summary><div class="dungeon-controls"><label>ประเภท<select id="dungeonType"><option value="gold">🪙 ทอง</option><option value="exp">📘 EXP</option></select></label><label>ระดับความยาก<select id="dungeonTier"></select></label><button id="enterDungeonBtn" type="button" class="control-btn">⚔ เข้าดันเจี้ยน</button></div><div id="dungeonReward" class="dungeon-reward"></div><label class="dungeon-repeat"><input id="dungeonRepeat" type="checkbox" checked> ฟาร์มซ้ำอัตโนมัติ</label><p class="dungeon-help">ค่าเข้า 1,000 รูบี้ทุกครั้ง · ไม่คืนเมื่อแพ้หรือออก · ฟาร์มซ้ำจนรูบี้ไม่พอหรือแพ้ · ไม่จำกัดรอบ</p></details><button type="button" class="control-btn hub-return" data-close-panel>กลับสนาม</button></section></div></div>
-<div class="modal management-modal" id="panel-upgrade" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog" role="dialog" aria-modal="true" aria-label="เสริมแกร่งฮีโร่"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section id="heroEnhance" class="side-card upgrade-card" aria-label="เสริมแกร่งฮีโร่">
-       <div class="card-heading"><div><small>HERO DEVELOPMENT</small><h3>⬆ เสริมแกร่งฮีโร่</h3></div><span id="upgradeReadyCount" class="count-pill">พร้อมอัป 0 ตัว</span></div>
-       <div class="upgrade-guide">① เลือกฮีโร่จากทีม/คลัง → ② กดเพิ่มเลเวลหรือดาว → ③ ค่าสถานะเพิ่มทันที</div>
-       <div id="heroDetails" class="hero-details upgrade-details"><div class="no-selection">เลือกฮีโร่จากทีมด้านบนเพื่อเสริมแกร่ง</div></div>
+<div class="modal management-modal" id="panel-upgrade" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog hero-studio-dialog" role="dialog" aria-modal="true" aria-label="หอฮีโร่"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section id="heroEnhance" class="side-card upgrade-card" aria-label="เสริมแกร่งฮีโร่">
+       <div class="card-heading"><div><h3>หอฮีโร่</h3></div><span id="upgradeReadyCount" class="count-pill">พร้อมอัป 0 ตัว</span></div>
+       <div class="studio-tabs" role="group" aria-label="หน้าฮีโร่"><button type="button" id="studioRosterTab" aria-pressed="true">ทีมและคลัง</button><button type="button" id="studioDetailTab" aria-pressed="false">ข้อมูลฮีโร่</button></div>
+       <div class="hero-studio-grid" data-studio-view="roster">
+        <section class="hero-studio-roster" aria-label="ทีมและคลังฮีโร่">
+         <div class="studio-row"><h4>ทีมต่อสู้ <small id="studioTeamCount"></small></h4><strong id="studioPower"></strong><button type="button" id="studioAutoTeam">จัดทีมอัตโนมัติ</button></div>
+         <div id="studioTeam" class="studio-team"></div>
+         <div class="studio-row studio-collection-title"><h4>คลังฮีโร่ <small id="studioOwnedCount"></small></h4><button type="button" id="studioFavorite" aria-pressed="false">☆ ตัวโปรด</button></div>
+         <div class="studio-filters"><input type="search" id="filterQueryStudio" placeholder="ค้นหาฮีโร่" aria-label="ค้นหาฮีโร่"><select id="filterTierStudio" aria-label="ระดับ"><option value="">ทุกระดับ</option><option>LR</option><option>UR</option><option>SSR</option><option>SR</option><option>R</option></select><select id="filterStatusStudio" aria-label="สถานะ"><option value="">ทั้งหมด</option><option value="owned">มีแล้ว</option><option value="locked">ยังไม่มี</option><option value="ready">พร้อมอัป</option><option value="team">ในทีม</option></select><select id="filterSortStudio" aria-label="เรียงลำดับ"><option value="rarity">เทียร์สูงก่อน</option><option value="name">ชื่อ</option><option value="level">เลเวล</option><option value="stars">ดาว</option></select></div>
+         <div id="studioRoster" class="studio-roster"></div>
+         <div class="studio-pagination"><button type="button" id="studioPrev">◀</button><small id="studioPageLabel"></small><button type="button" id="studioNext">▶</button></div>
+        </section>
+        <section class="hero-studio-detail" aria-label="ข้อมูลฮีโร่">
+         <div id="heroDetails" class="hero-details upgrade-details"><div class="no-selection">เลือกฮีโร่จากทีมด้านบนเพื่อเสริมแกร่ง</div></div>
+        </section>
+       </div>
      </section></div></div>
 <div class="modal management-modal" id="panel-summon" hidden><div class="modal-overlay" data-close-panel></div>
 <div class="management-dialog summon-dialog" role="dialog" aria-modal="true" aria-label="อัญเชิญฮีโร่"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button>
@@ -166,6 +178,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <div class="modal management-modal" id="panel-guide" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog" role="dialog" aria-modal="true" aria-label="เมนูและตั้งค่าเกม"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card guide-card">
        <div class="card-heading"><div><small>WORLD NEXUS</small><h3>เมนูเกม</h3></div></div>
        <section class="hud-menu-section"><h4>การแสดงผล</h4><label class="hud-option"><span>แสดงตารางสนาม<small>ขณะจัดทัพจะแสดงเสมอ</small></span><input id="hudGridToggle" type="checkbox"></label><label class="hud-option"><span>แสดงตัวเลขการต่อสู้</span><input id="hudNumbersToggle" type="checkbox" checked></label><label class="hud-option"><span>ลดแสงและแอนิเมชัน UI<small>ไม่เปลี่ยนความเร็วการต่อสู้</small></span><input id="hudMotionToggle" type="checkbox"></label><button type="button" id="hudFullscreen" class="control-btn hub-return">⛶ เต็มหน้าจอ</button></section>
+       <section class="hud-menu-section game-audio-settings"><h4>เสียงเกม</h4><label class="hud-option"><span>เสียงทั้งหมด</span><input type="checkbox" data-audio-setting="enabled" checked></label><label class="hud-option"><span>เพลงพื้นหลัง <output data-audio-value="music"></output></span><input type="range" min="0" max="100" value="30" data-audio-setting="music"></label><label class="hud-option"><span>เสียงเอฟเฟกต์ <output data-audio-value="sfx"></output></span><input type="range" min="0" max="100" value="45" data-audio-setting="sfx"></label><label class="hud-option"><span>เสียงต่อสู้และเหรียญ</span><input type="checkbox" data-audio-setting="combat" checked></label></section>
        <section class="hud-menu-section"><h4>การผจญภัย</h4>
        <button type="button" id="offlineBtn" class="control-btn hub-return">▣ รับรางวัลออฟไลน์</button><div id="guideQuest" class="guide-quest"></div></section>
        <details class="hud-account-section"><summary>จัดการเซฟในเครื่อง</summary><div class="card-heading"><div><small>LOCAL ACCOUNT</small><h3>จัดการไอดี</h3></div></div><p style="font-size:12px;color:#b9d0e4">เริ่มเล่นใหม่ทั้งหมด รับตั๋วสุ่ม 100 ใบ เซฟเดิมในเบราว์เซอร์นี้จะถูกลบเมื่อยืนยัน</p><button type="button" id="hudBackupBtn" class="control-btn hub-return">↓ ดาวน์โหลดสำรองเซฟล่าสุด</button><p id="hudBackupStatus" role="status"></p><button id="resetAccountBtn" type="button" class="control-btn" style="width:100%;border-color:#c16d79;color:#ffd0d5;background:#542936">↻ รีไอดี / เริ่มใหม่</button></details>
@@ -232,6 +245,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/sukuna-domain-vfx.js?v=0.20.164"></script>
 <script defer src="./src/idle-vfx.js?v=0.20.155"></script>
 <script defer src="./src/summon-cinematic.js?v=0.20.170"></script>
-<script defer src="./src/idle-game.js?v=0.20.170"></script>
-<script defer src="./src/game-hud.js?v=0.20.172"></script>
+<script defer src="./src/game-audio.js?v=0.20.173"></script>
+<script defer src="./src/idle-game.js?v=0.20.173"></script>
+<script defer src="./src/game-hud.js?v=0.20.173"></script>
 </body></html>

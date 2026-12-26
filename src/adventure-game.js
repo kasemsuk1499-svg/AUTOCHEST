@@ -1909,6 +1909,7 @@ function healingBonus(actor,includeSupport=false){
  if(meleeHit&&(damage>0||absorbed>0)&&(!meleeSwing||!meleeSwing.shown)){
   meleeHitEffect(attacker,meleeSwing?.target||target,critical?1.18:1);if(meleeSwing)meleeSwing.shown=true;
  }
+ if(!dot&&(damage>0||absorbed>0))window.AUTOCHEST_AUDIO?.play('hit');
  if(damage>0){unitFx(target,(dot?'DOT ':critical?'CRIT ':'')+'−'+fmt(damage),'damage',critical);if(visual&&!meleeHit)visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(absorbed>0){unitFx(target,'โล่ −'+fmt(absorbed),'shield',false);shieldEffect(target,shieldSource);if(!damage&&['rasengan','totsuka'].includes(visual))visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(!damage&&!absorbed)statusFx(target,'zero','0');
@@ -3699,7 +3700,7 @@ function advBlessTarget(b){advChoice('มอบพร '+b.name,fighters.map(a=>(
 function advCloseChoice(){ if(adventure.phase!=='choice')return;$('advChoice').hidden=true;advRoom().cleared=true;adventure.phase='walk';advDoors();advHud(true);}
 function advDefeat(e){
  if(!enemies.includes(e))return;
- if(!e.rewarded){e.rewarded=true;adventure.kills++;const r=e.boss?CORE.bossReward(adventure.floor,'normal'):CORE.farmReward(adventure.floor,'normal');adventure.xp+=r.exp;adventure.loot.gold+=r.gold;adventure.loot.heroExp+=r.exp;adventure.loot.rubies+=r.rubies;if(e.boss){adventure.loot.universalShards+=5;adventure.loot.shards+=1;}}
+ if(!e.rewarded){e.rewarded=true;window.AUTOCHEST_AUDIO?.play('coin');adventure.kills++;const r=e.boss?CORE.bossReward(adventure.floor,'normal'):CORE.farmReward(adventure.floor,'normal');adventure.xp+=r.exp;adventure.loot.gold+=r.gold;adventure.loot.heroExp+=r.exp;adventure.loot.rubies+=r.rubies;if(e.boss){adventure.loot.universalShards+=5;adventure.loot.shards+=1;}}
  fallenEnemies.push(e);enemies=enemies.filter(a=>a!==e);retireEnemyVisual(e);combat=enemies[0]||null;
  if(!combat){advRoom().cleared=true;adventure.phase='walk';adventure.dirty=true;advDoors();if(advRoom().type==='boss')$('advNext').hidden=false;}
 }

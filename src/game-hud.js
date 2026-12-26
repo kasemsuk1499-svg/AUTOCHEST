@@ -29,7 +29,7 @@
   window.scrollTo({top:0,behavior:'auto'});document.querySelector('.sidebar').scrollTop=0;
  });
  collection.addEventListener('click',()=>setCurrent(collection));
- disclosure.addEventListener('toggle',()=>{if(disclosure.open)setCurrent(collection);else setCurrent(battle)});
+ disclosure.addEventListener('toggle',()=>{if(disclosure.open||!$('panel-upgrade').hidden)setCurrent(collection);else setCurrent(battle)});
  // The existing game owns the dialogs. Mirror state for the docking highlight.
  const panels=[...document.querySelectorAll('.management-modal')];
  let lastPanel=null;
@@ -44,6 +44,7 @@
    const name=['panel-farm','panel-dungeon','panel-activities'].includes(lastPanel.id)?'activities':lastPanel.id.slice(6);
    dock.querySelector('[data-open-panel="'+name+'"]')?.focus({preventScroll:true});
   }
+  if(shown?.id==='panel-upgrade')setCurrent(collection);else if(!shown&&lastPanel?.id==='panel-upgrade')setCurrent(battle);
   lastPanel=shown||null;
  }
  for(const panel of panels)new MutationObserver(syncDock).observe(panel,{attributes:true,attributeFilter:['hidden']});

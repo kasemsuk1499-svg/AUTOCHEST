@@ -813,6 +813,31 @@ function renderHeroes(){
    '<button type="button" class="hero-favorite-btn '+(state.favorites.includes(id)?'is-favorite':'')+'" data-favorite-hero="'+id+'" aria-pressed="'+state.favorites.includes(id)+'" title="'+(state.favorites.includes(id)?'นำออกจากตัวโปรด':'ตั้งเป็นตัวโปรด')+'" aria-label="ตัวโปรด '+escapeText(t.name)+'">'+(state.favorites.includes(id)?'★':'☆')+'</button></div>';
  }).join('')||'<p class="hero-filter-empty">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>';
 }
+let studioPage=0,studioFavorites=false,studioPortrait='idle';
+const studioPageSize=12;
+function studioCard(id,team=false){
+ const h=partyHero(id),p=state.owned[id],on=selected===id;
+ return '<button type="button" class="studio-hero '+rarityClass(h)+(on?' is-selected':'')+(!p?' is-locked':'')+'" data-studio-hero="'+id+'" aria-pressed="'+on+'" title="'+escapeText(h.name)+'">'+
+ '<span class="studio-card-top">'+rarityBadge(h)+(state.squad.includes(id)?'<b class="studio-equipped">✓</b>':'')+'</span><img loading="lazy" decoding="async" src="'+heroImages(id).idle+'" alt="">'+
+ '<strong>'+escapeText(h.name)+'</strong><small>'+(p?'Lv.'+p.level+' · '+progressStars(p,true):'ยังไม่มี')+'</small>'+
+ (team?'':readyUpgrade(id)?'<span class="studio-ready">↑</span>':'')+'</button>';
+}
+function renderStudio(){
+ if(managementPanel?.id!=='panel-upgrade'||!$('studioRoster'))return;
+ const cap=CORE.maxSquad(state.stage),ids=filterHeroes(IDS,'Studio').filter(id=>!studioFavorites||state.favorites.includes(id)),pages=Math.max(1,Math.ceil(ids.length/studioPageSize));
+ studioPage=Math.min(studioPage,pages-1);
+ setText($('studioTeamCount'),state.squad.length+'/'+cap);setText($('studioOwnedCount'),Object.keys(state.owned).length+'/'+IDS.length);
+ setText($('studioPower'),'⚔ '+fmt(CORE.power(state,HEROES)));
+ $('studioTeam').innerHTML=Array.from({length:cap},(_,i)=>state.squad[i]?studioCard(state.squad[i],true):'<div class="studio-hero studio-empty"><b>＋</b><small>ว่าง</small></div>').join('');
+ $('studioRoster').innerHTML=ids.slice(studioPage*studioPageSize,(studioPage+1)*studioPageSize).map(id=>studioCard(id)).join('')||'<p class="hero-filter-empty">ไม่พบฮีโร่</p>';
+ setText($('studioPageLabel'),(studioPage+1)+' / '+pages+' · '+ids.length+' ตัว');
+ $('studioPrev').disabled=studioPage===0;$('studioNext').disabled=studioPage>=pages-1;
+ $('studioFavorite').setAttribute('aria-pressed',String(studioFavorites));
+}
+function studioView(mode){const grid=document.querySelector('.hero-studio-grid');if(!grid)return;grid.dataset.studioView=mode;$('studioRosterTab').setAttribute('aria-pressed',String(mode==='roster'));$('studioDetailTab').setAttribute('aria-pressed',String(mode==='detail'));grid.querySelector('.hero-studio-detail').scrollTop=0;}
+function studioHeroTools(id){
+ return '<div class="studio-hero-tools"><button type="button" data-studio-portrait aria-label="สลับรูปตัวละคร">'+(studioPortrait==='idle'?'ดูภาพอาร์ต':'ดูโมเดล')+'</button><button type="button" data-studio-favorite aria-pressed="'+state.favorites.includes(id)+'" aria-label="ตัวโปรด">'+(state.favorites.includes(id)?'★':'☆')+'</button></div>';
+}
 let blessingExpanded=false,blessingGuideExpanded=false;
 let blessingFilterExpanded=false,blessingFilterSlot=0,blessingRun=null,blessingTimer=0,blessingMessage='',blessingFightersDirty=false;
 const blessingCanPay=()=>state.gold>=CORE.BLESSING_COST.gold&&state.heroExp>=CORE.BLESSING_COST.exp;
@@ -914,11 +939,11 @@ function renderSelected(){
  if(blessingRun?.id===id&&box.querySelector('#blessingPanel')){syncBlessingView();return;}
  if(!hero){box.textContent='แตะฮีโร่ในทีมเพื่อดูข้อมูล';return}
  if(!p){
-  box.innerHTML='<div class="upgrade-hero-header"><img src="'+heroImages(id).art+'" alt=""><div>'+
+  box.innerHTML='<div class="upgrade-hero-header"><img src="'+heroImages(id)[studioPortrait]+'" alt=""><div>'+
    '<h4>'+escapeText(hero.name)+' '+rarityBadge(hero)+'</h4><span class="upgrade-lock">🔒 ยังไม่ได้อัญเชิญ</span>'+
-   '<p>'+escapeText(hero.subtitle||'')+'</p></div></div>'+
+   '<p>'+escapeText(hero.subtitle||'')+'</p>'+studioHeroTools(id)+'</div></div>'+
    '<div class="upgrade-empty">ปลดล็อกโดยอัญเชิญฮีโร่จากกาชาด้านล่าง เพื่อเริ่มอัปเลเวลและดาว</div>'+
-   starUpgradeHtml(hero,1)+'<button type="button" id="openSkillBtn" class="inspect-skill-btn">ⓘ ดูสกิลฮีโร่คนนี้</button>';
+   '<button type="button" id="openSkillBtn" class="inspect-skill-btn">ⓘ ดูค่าสถานะและสกิล</button>'+starUpgradeHtml(hero,1);
   return;
  }
  const tags=CORE.teamSynergies(state,HEROES),stats=CORE.teamHeroStats(state,HEROES,id,p,tags),nextLv=p.level<CORE.levelCap(p)?
@@ -934,13 +959,13 @@ function renderSelected(){
  const lvPct=Math.round((p.level-1)/(CORE.levelCap(p)-1)*100);
  const starPct=atStarMax?100:Math.min(100,Math.round(p.shards/starNeed*100));
  const shardMissing=Math.max(0,starNeed-p.shards);
- box.innerHTML='<div class="upgrade-hero-header"><img src="'+heroImages(id).art+'" alt=""><div class="upgrade-identity">'+
-  '<span class="upgrade-kicker">HERO PROGRESSION</span><h4>'+escapeText(hero.name)+' '+rarityBadge(hero)+'</h4>'+
+ box.innerHTML='<div class="upgrade-hero-header"><img src="'+heroImages(id)[studioPortrait]+'" alt=""><div class="upgrade-identity">'+
+  '<h4>'+escapeText(hero.name)+' '+rarityBadge(hero)+'</h4>'+
   '<p>'+escapeText(id==='rin'?'ซัพพอร์ต':hero.team)+' · '+attackTypeName(hero)+' · '+escapeText(hero.skill)+'</p>'+
   '<div class="upgrade-badges"><span>Lv.'+p.level+' / '+CORE.levelCap(p)+'</span>'+
   '<span class="gold-stars">'+progressStars(p,true)+'</span>'+
   (inTeam?'<span class="equipped-tag">⚔️ ในทีม</span>':'<span class="reserve-tag">สำรอง</span>')+'</div>'+
-  '</div></div>'+
+  studioHeroTools(id)+'</div></div>'+
   (activeTags.length?'<div class="hero-synergy-note">✦ โบนัสแท็ก: '+activeTags.map(t=>escapeText(t.name+' ('+synergyEffect(t.active)+')')).join(' · ')+'</div>':'')+
   (rowBlockedTags.length?'<div class="hero-synergy-note row-blocked">♟ ไม่ได้รับโบนัส: '+rowBlockedTags.map(t=>escapeText(t.name+' ('+synergyRowLabel(t)+')')).join(' · ')+'</div>':'')+
   '<div class="detail-stats upgrade-stat-row"><div><small>❤️ HP</small><strong>'+fmt(stats.hp)+'</strong></div>'+
@@ -981,8 +1006,10 @@ function renderSelected(){
    (atStarMax?'★ ดาวสูงสุด':'⭐ เพิ่มเป็น '+(p.stars+1)+' ดาว')+'</button>'+
   '</section>')+
   '<div class="upgrade-footer-actions"><button type="button" id="deployHeroBtn" class="deploy-action"'+'>'+
-   (inTeam?'↩ ถอนเข้าตัวสำรอง':full?'↔️ ลากทับฮีโร่ในทีม':'⚔️ เพิ่มเข้าทีม')+'</button>'+
+   (inTeam?'↩ ถอนเข้าตัวสำรอง':full?'ทีมเต็ม · ถอนสมาชิกก่อน':'⚔️ เพิ่มเข้าทีม')+'</button>'+
    '<button type="button" id="openSkillBtn" class="inspect-skill-btn">ⓘ ดูสกิลทั้งหมด</button></div>'+blessingHtml(id)+costumeHtml(id);
+ const actions=box.querySelector('.upgrade-footer-actions');const header=box.querySelector('.upgrade-hero-header');if(actions&&header)header.after(actions);
+ const statRow=box.querySelector('.upgrade-stat-row');if(statRow)statRow.insertAdjacentHTML('afterend','<details class="studio-skill-summary"><summary>✦ '+escapeText(hero.skill)+'</summary><ul>'+skillDescription(CORE.blessedHero(hero,p)).map(line=>'<li>'+escapeText(line)+'</li>').join('')+'</ul></details>');
  const targetList=$('blessingFilter')?.querySelector('.blessing-targets');if(targetList)targetList.scrollTop=blessingScroll;
 }
 function limitBreakHtml(id,p){
@@ -1174,7 +1201,7 @@ function openSkill(id,source='hero',unit=null){
   '⭐ Lv.'+progress.level+' / '+CORE.levelCap(progress)+' · '+progress.stars+' ดาว'+(CORE.limitStars(progress)?' · ดาวม่วง '+CORE.limitStars(progress):''):'🔒 ยังไม่อัญเชิญ · ค่าสถานะพื้นฐาน';
  $('skillModalTitle').textContent=h.name+' — '+h.skill;
  $('skillModalContent').innerHTML=
-  '<div class="skill-modal-layout"><div class="skill-portrait"><img loading="lazy" src="'+escapeText(enemy?h.images.art:heroImages(id).art)+'" alt="'+escapeText(h.name)+'"></div>'+
+  '<div class="skill-modal-layout"><div class="skill-portrait"><img loading="lazy" src="'+escapeText(enemy?h.images.idle:heroImages(id).idle)+'" alt="'+escapeText(h.name)+'"></div>'+
   '<div class="skill-modal-main"><div class="skill-status">'+escapeText(label)+'</div><h3>'+escapeText(h.name)+'</h3>'+
   '<p>'+escapeText(h.subtitle||'')+'</p><div class="skill-tags">'+rarityBadge(h)+'<span>'+escapeText(h.role||h.team)+'</span>'+
   (h.traits||[]).map(x=>'<span>'+escapeText(x)+'</span>').join('')+(h.faction==='celestial_beast'&&!CORE.teamSynergies(state,HEROES).some(t=>t.id==='celestial_beast')?'<span>🦊 สัตว์สวรรค์</span>':'')+CORE.teamSynergies(state,HEROES).filter(t=>t.available.includes(id)).map(t=>'<span>'+escapeText(t.icon+' '+t.name)+(!enemy&&t.active&&t.recipients.includes(id)?' ✓':!enemy&&t.active&&t.members.includes(id)&&!t.eligible.includes(id)?' · ผิดแถว':'')+(t.rows?' · '+synergyRowLabel(t):'')+'</span>').join('')+'</div>'+
@@ -1183,7 +1210,7 @@ function openSkill(id,source='hero',unit=null){
   '<h3>✨ '+escapeText(h.skill)+'</h3><ul>'+
   (enemy?['ศัตรู PvE ไม่ได้รับโบนัสแท็กและคอมโบทีม',...skillDescription(h,enemy)]:skillDescription(h,enemy)).map(x=>'<li>'+escapeText(x)+'</li>').join('')+'</ul>'+
   '<p class="skill-mode-note">ใช้กติกาต่อสู้ TFT เดิม ผสมระบบฟาร์มและกาชาแบบ Idle · เลเวลและดาวอิงค่าปัจจุบัน</p></section>'+starUpgradeHtml(enemy?h:base,stars)+(enemy?'':(progress&&CORE.blessingFor(progress)?'<p class="blessing-inspect">✦ '+escapeText(CORE.blessingFor(progress).name)+' · '+escapeText(CORE.blessingFor(progress).description)+'</p>':'')+costumeHtml(id));
- $('skillModalContent').insertAdjacentHTML('beforeend','<button type="button" class="trial-entry" data-trial-hero="'+id+'">▶ ทดลองฮีโร่ฟรี</button>');
+ $('skillModalContent').insertAdjacentHTML('beforeend','<div class="studio-inspect-actions">'+(!enemy?'<button type="button" class="control-btn" data-studio-open="'+id+'">จัดการฮีโร่</button>':'')+'<button type="button" class="trial-entry" data-trial-hero="'+id+'">▶ ทดลองฮีโร่ฟรี</button></div>');
  skillReturnFocus=modal.hidden?document.activeElement:skillReturnFocus;
  modal.hidden=false;$('closeSkillBtn').focus();
 }
@@ -1209,13 +1236,13 @@ function renderQuest(){
 }
 function renderPanels(){
  if(backgroundSession)return;
- renderGrid();updateResources();renderTeam();renderHeroes();renderSelected();renderQuest();
+ renderGrid();updateResources();renderTeam();renderHeroes();renderSelected();renderStudio();renderQuest();
  refreshUpgradePicker();
 }
 function choose(id){
  if(!HEROES[id])return;
  if(id!==selected){if(blessingRun)stopBlessingRun('',false);blessingMessage='';}
- selected=id;renderGrid();renderTeam();renderHeroes();renderSelected();refreshFormationControls();
+ selected=id;renderGrid();renderTeam();renderHeroes();renderSelected();renderStudio();refreshFormationControls();
 }
 function refreshUpgradeAvailability(){
  const ready=Object.keys(state.owned).filter(id=>readyUpgrade(id));
@@ -1282,7 +1309,7 @@ function applyLiveHeroStats(id){
  syncShieldBar(actor);
 }
 function movePastMax(){
- if(!CORE.isMaxHero(state.owned[selected])||managementPanel?.id!=='panel-upgrade')return;
+ if($('studioRoster')||!CORE.isMaxHero(state.owned[selected])||managementPanel?.id!=='panel-upgrade')return;
  const next=filterHeroes(IDS.filter(id=>state.owned[id]&&!CORE.isMaxHero(state.owned[id])),'Upgrade')[0];
  if(next){choose(next);refreshUpgradePicker();}
 }
@@ -1292,7 +1319,7 @@ function upgrade(count=1){
  let n=0;for(let i=0;i<count;i++)if(CORE.spendLevel(state,selected))n++;else break;
  if(!n){toast('🪙 Gold หรือ Hero EXP ยังไม่พอ');return}
  applyLiveHeroStats(selected);
- renderPanels();save();
+ window.AUTOCHEST_AUDIO?.play('upgrade');renderPanels();save();
  toast('⬆ '+HEROES[selected].name+' Lv.'+state.owned[selected].level+
   ' • พลังทีม +'+fmt(Math.max(0,CORE.power(state,HEROES)-before)));
  movePastMax();
@@ -1301,13 +1328,13 @@ function rankUp(){
  const p=state.owned[selected];if(!p)return;
  if(p.stars>=CORE.MAX_STARS){
   if(!CORE.limitBreak(state,selected,HEROES[selected])){toast('ต้องถึงเพดานเลเวลและมีเศษรวม / Gold ครบ');return;}
-  applyLiveHeroStats(selected);renderPanels();save();toast('✦ '+HEROES[selected].name+' ดาวม่วง '+CORE.limitStars(p)+' · HP และพลังโจมตีรวม +'+CORE.limitBonusPct(p)+'% · ปลด Lv.'+CORE.levelCap(p));movePastMax();return;
+  applyLiveHeroStats(selected);window.AUTOCHEST_AUDIO?.play('upgrade');renderPanels();save();toast('✦ '+HEROES[selected].name+' ดาวม่วง '+CORE.limitStars(p)+' · HP และพลังโจมตีรวม +'+CORE.limitBonusPct(p)+'% · ปลด Lv.'+CORE.levelCap(p));movePastMax();return;
  }
  const before=CORE.power(state,HEROES);
  if(!CORE.ascend(state,selected)){toast('ยังขาดชิ้นส่วนหรือ Gold สำหรับเพิ่มดาว');return}
  if(selected==='rin'){for(const f of fighters)applyLiveHeroStats(f.id);}
  else applyLiveHeroStats(selected);
- renderPanels();save();
+ window.AUTOCHEST_AUDIO?.play('upgrade');renderPanels();save();
  toast('⭐ '+HEROES[selected].name+' '+state.owned[selected].stars+' ดาว! พลังทีม +'+
   fmt(Math.max(0,CORE.power(state,HEROES)-before)));
  movePastMax();
@@ -1446,7 +1473,7 @@ function summon(count){
  if(summonBusy||($('summonBanner').hidden&&$('summonOutcome').hidden))return;
  const receipt=CORE.drawDetailed(state,HEROES,count);
  if(!receipt){toast('ตั๋วหรือ Rubies ไม่พอ');return}
- summonBusy=true;lastSummon=receipt;
+ summonBusy=true;lastSummon=receipt;window.AUTOCHEST_AUDIO?.play('summon');
  // Commit rewards before animation so closing or skipping cannot reroll the result.
  save();renderPanels();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('hud-reduced-motion');
@@ -1794,7 +1821,7 @@ function victoryBoss(){
  if(dungeon){finishDungeon(true);return;}
  const p=run();if(farming()||!CORE.canChallengeStage(p,HEROES)){beginTravel(1.5);return;}
  const reward=CORE.bossReward(p.stage,state.mode);
- state.gold+=reward.gold;state.heroExp+=reward.exp;
+ state.gold+=reward.gold;state.heroExp+=reward.exp;window.AUTOCHEST_AUDIO?.play('coin');
  state.rubies+=reward.rubies;state.tickets+=reward.tickets;p.bossWins++;
  log('🏆 ผ่าน '+(night()?'Nightmare ':'')+'ด่าน '+p.stage+'! +'+fmt(reward.gold)+' G / +'+fmt(reward.rubies)+' 💎 / +'+fmt(reward.tickets)+' 🎟');
  CORE.clearStage(p,HEROES);waveCount=0;save();
@@ -1821,7 +1848,7 @@ function defeatMonster(foe){
  // A revived enemy never pays out its loot twice.
  if(!foe.rewarded){
   foe.rewarded=true;
-  const reward=CORE.awardFarmKill(state,farmWave?.stage||battleStage(),farmWave?.bonus||CORE.blessingFarmBonus(state));
+  const reward=CORE.awardFarmKill(state,farmWave?.stage||battleStage(),farmWave?.bonus||CORE.blessingFarmBonus(state));window.AUTOCHEST_AUDIO?.play('coin');
    if(farmWave)farmWave.kills++;
    const p=run();if(!farming())p.kills=Math.min(CORE.killsNeeded(p.stage),p.kills+1);
   if(reward.tickets){log('🎟️ ฟาร์มครบ '+CORE.ECONOMY.killsPerTicket+' ตัว! ได้ตั๋วสุ่ม +'+reward.tickets);save();}
@@ -1928,6 +1955,7 @@ function healingBonus(actor,includeSupport=false){
  if(meleeHit&&(damage>0||absorbed>0)&&(!meleeSwing||!meleeSwing.shown)){
   meleeHitEffect(attacker,meleeSwing?.target||target,critical?1.18:1);if(meleeSwing)meleeSwing.shown=true;
  }
+ if(!dot&&(damage>0||absorbed>0))window.AUTOCHEST_AUDIO?.play('hit');
  if(damage>0){unitFx(target,(dot?'DOT ':critical?'CRIT ':'')+'−'+fmt(damage),'damage',critical);if(visual&&!meleeHit)visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(absorbed>0){unitFx(target,'โล่ −'+fmt(absorbed),'shield',false);shieldEffect(target,shieldSource);if(!damage&&['rasengan','totsuka'].includes(visual))visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(!damage&&!absorbed)statusFx(target,'zero','0');
@@ -3202,7 +3230,7 @@ function closeManagement(){
  if(blessingRun)stopBlessingRun('หยุดสุ่มแล้ว',false);
  if(!managementPanel)return;
  if(managementPanel.id==='panel-summon'&&summonBusy)showSummonOutcome();
- managementPanel.hidden=true;managementPanel=null;
+ managementPanel.hidden=true;managementPanel=null;$('collectionShortcut')?.setAttribute('aria-expanded','false');
  document.body.classList.remove('management-open');
  if(managementFocus?.isConnected)managementFocus.focus();managementFocus=null;
 }
@@ -3211,9 +3239,9 @@ function openManagement(name,button){
  const next=$('panel-'+name);if(!next)return;
  if(managementPanel)managementPanel.hidden=true;
  managementPanel=next;managementFocus=button;
- if(name==='upgrade'){const eligible=filterHeroes(IDS.filter(id=>state.owned[id]),'Upgrade');if(eligible.length&&!eligible.includes(selected))choose(eligible[0]);$('heroDetails').hidden=false;renderSelected();refreshUpgradePicker()}
+ if(name==='upgrade'){$('heroDetails').hidden=false;studioView(button===$('collectionShortcut')?'roster':'detail');renderSelected();renderStudio();refreshUpgradePicker();}
  if(name==='summon'){renderSummonPool();if(!summonBusy)showSummonBanner();updateSummonWallet();window.AUTOCHEST_SUMMON_FILM?.prewarm(HEROES)}
- next.hidden=false;document.body.classList.add('management-open');
+ next.hidden=false;document.body.classList.add('management-open');$('collectionShortcut')?.setAttribute('aria-expanded',String(name==='upgrade'));
  next.querySelector('.panel-close').focus();
 }
 const picker=el('select',{id:'upgradePicker','aria-label':'เลือกฮีโร่ที่จะเสริมแกร่ง'});
@@ -3221,6 +3249,7 @@ $('heroDetails').before(picker);
 createHeroFilters('Collection',$('heroList'),'collection',()=>{heroPage=0;renderHeroes()});
 $('heroFavoritesToggle').addEventListener('click',()=>{favoritesOnly=!favoritesOnly;heroPage=0;renderHeroes()});
 createHeroFilters('Upgrade',picker,'upgrade',searchUpgrade);
+picker.hidden=true;picker.previousElementSibling.hidden=true;
 createHeroFilters('Exchange',$('exchangeList'),'exchange',renderExchange);
 createHeroFilters('Summon',$('summonPool'),'summon',()=>{summonPage=0;renderSummonPool()});
 $('summonPrevPage').addEventListener('click',()=>{summonPage--;renderSummonPool()});
@@ -3231,12 +3260,21 @@ picker.addEventListener('change',()=>{choose(picker.value);refreshUpgradePicker(
 document.querySelectorAll('[data-open-panel]').forEach(button=>button.addEventListener('click',()=>openManagement(button.dataset.openPanel,button)));
 const collectionDisclosure=$('collectionDisclosure'),collectionShortcut=$('collectionShortcut');
 if(collectionDisclosure&&collectionShortcut){
- collectionDisclosure.addEventListener('toggle',()=>collectionShortcut.setAttribute('aria-expanded',String(collectionDisclosure.open)));
- collectionShortcut.addEventListener('click',()=>{
-  collectionDisclosure.open=true;collectionShortcut.setAttribute('aria-expanded','true');
-  collectionDisclosure.scrollIntoView({block:'nearest',behavior:'auto'});
- });
+ collectionShortcut.addEventListener('click',()=>openManagement('upgrade',collectionShortcut));
 }
+$('studioTeam')?.addEventListener('click',e=>{const b=e.target.closest('[data-studio-hero]');if(b){choose(b.dataset.studioHero);studioView('detail');}});
+$('studioRoster')?.addEventListener('click',e=>{const b=e.target.closest('[data-studio-hero]');if(b){choose(b.dataset.studioHero);studioView('detail');}});
+$('studioRosterTab')?.addEventListener('click',()=>studioView('roster'));
+$('studioDetailTab')?.addEventListener('click',()=>studioView('detail'));
+$('studioAutoTeam')?.addEventListener('click',()=>autoTeam());
+$('studioFavorite')?.addEventListener('click',()=>{studioFavorites=!studioFavorites;studioPage=0;renderStudio()});
+$('studioPrev')?.addEventListener('click',()=>{studioPage--;renderStudio()});
+$('studioNext')?.addEventListener('click',()=>{studioPage++;renderStudio()});
+document.querySelector('.studio-filters')?.addEventListener('input',()=>{studioPage=0;renderStudio()});
+$('heroDetails').addEventListener('click',e=>{
+ if(e.target.closest('[data-studio-portrait]')){studioPortrait=studioPortrait==='idle'?'art':'idle';renderSelected();}
+ if(e.target.closest('[data-studio-favorite]')){state.favorites=state.favorites.includes(selected)?state.favorites.filter(id=>id!==selected):[...state.favorites,selected];save();renderHeroes();renderStudio();renderSelected();}
+});
 document.querySelectorAll('[data-close-panel]').forEach(button=>button.addEventListener('click',closeManagement));
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!trial&&managementPanel&&$('skillModal').hidden&&$('rewardModal').hidden){e.preventDefault();closeManagement()}
@@ -3294,6 +3332,7 @@ for(const layerId of ['heroLayer','monsterLayer']){
 for(const host of [$('heroDetails'),$('skillModalContent')])host.addEventListener('click',e=>{
  const b=e.target.closest('[data-costume-hero]');if(b&&!b.disabled)(b.dataset.costumeBuy?purchaseCostume:selectCostume)(b.dataset.costumeHero,b.dataset.costumeId);
 });
+$('skillModalContent').addEventListener('click',e=>{const b=e.target.closest('[data-studio-open]');if(b){closeSkill();choose(b.dataset.studioOpen);openManagement('upgrade',$('collectionShortcut'));studioView('detail');}});
 $('closeSkillBtn').addEventListener('click',closeSkill);
 $('skillModal').querySelector('.modal-overlay').addEventListener('click',closeSkill);
 document.addEventListener('keydown',e=>{

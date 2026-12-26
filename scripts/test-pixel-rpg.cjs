@@ -6,7 +6,7 @@ const original=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const ids=[...original.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length);
 assert(original.includes('world-nexus-hud pixel-rpg'));
-assert(original.includes('src/pixel-rpg.css?v=0.20.172'));
+assert(original.includes('src/pixel-rpg.css?v=0.20.173'));
 assert(fs.statSync(path.join(root,'assets/ui/pixel-hud.png')).size<4096);
 const server=http.createServer((req,res)=>{
  const file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
@@ -46,7 +46,9 @@ const server=http.createServer((req,res)=>{
     assert(layout.nav.position==='fixed'&&layout.nav.bottom<=layout.h&&layout.nav.w<=layout.w,'Responsive dock stays on screen');
     if(viewport.width>=900||viewport.height>=844)assert(layout.action.bottom<=layout.nav.y+1,'Battle buttons visible above dock at standard resolutions');
    }
-   await page.locator('#collectionShortcut').click();await page.locator('#collectionDisclosure[open]').waitFor();
+   await page.locator('#collectionShortcut').click();await page.locator('#panel-upgrade').waitFor({state:'visible'});
+   assert(await page.locator('#studioTeam button').count()>0);assert((await page.locator('#studioRoster [data-studio-hero]').count())<=12);
+   await page.locator('#panel-upgrade .panel-close').click();
    await page.locator('#battleShortcut').click();await page.locator('#collectionDisclosure:not([open])').waitFor();
    await page.locator('#formationQuickBtn').click();await page.locator('#stageViewport.formation-active').waitFor();await page.locator('#formationQuickBtn').click();
    await page.locator('[data-open-panel="activities"]').click();await page.locator('#panel-activities').waitFor({state:'visible'});
