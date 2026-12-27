@@ -3375,8 +3375,8 @@
     },
     "daisy": {
       "original": {
-        "idle": 0.98,
-        "attack": 1.36,
+        "idle": 1.15,
+        "attack": 1.63,
         "idleFlipX": false,
         "idleFlipY": false,
         "attackFlipX": false,
