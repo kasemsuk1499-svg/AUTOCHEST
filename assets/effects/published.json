@@ -3386,7 +3386,7 @@
     "mei": {
       "original": {
         "idle": 1.07,
-        "attack": 1.11,
+        "attack": 1.4,
         "idleFlipX": false,
         "idleFlipY": false,
         "attackFlipX": false,
