@@ -295,6 +295,10 @@
   if(!state.squad.length)state.squad=Object.keys(state.owned).slice(0,maxSquad(state.stage));
   fillPlacements(state,raw.placements);
   for(const id of Object.keys(state.owned))convertMaxShards(state,id,roster[id]);
+  // Other entry points (e.g. Adventure) may not load the equipment runtime.
+  // Preserve the payload rather than stripping it from older shared saves.
+  if(window.AUTOCHEST_EQUIPMENT)state.equipment=window.AUTOCHEST_EQUIPMENT.normalize(raw.equipment,state.owned);
+  else if(raw.equipment&&typeof raw.equipment==='object')state.equipment=raw.equipment;
   return state;
  }
  // Skill cadence is separate from normal attack speed and VFX timing.
@@ -438,7 +442,8 @@
   return bonus;
  }
  function teamHeroStats(state,roster,id,progress=state.owned[id],tags=teamSynergies(state,roster)){
-  const unit=partyHero(state,roster,id),s=stats(unit,progress);if(!s)return null;
+  const unit=partyHero(state,roster,id),base=stats(unit,progress);if(!base)return null;
+  const eq=window.AUTOCHEST_EQUIPMENT,s=eq?eq.applyStats(base,eq.bonuses(state.equipment,id)):base;
   const source=state.squad.includes('rin')&&state.owned.rin&&roster.rin&&tags.length;
   const form=source?rinForm(state,roster):null;
   const p=source?heroAtStars(roster.rin,(id==='rin'?progress:state.owned.rin).stars).passive:null;

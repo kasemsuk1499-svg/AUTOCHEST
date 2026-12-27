@@ -496,6 +496,8 @@ function save(){
  if(stored?.version===1&&(stored.accountEpoch||'')!==state.accountEpoch){
   suppressSave=true;location.reload();return;
  }
+ // Raid equipment is managed in Idle; retain the latest same-account inventory on Adventure saves.
+ if(stored?.equipment)state.equipment=stored.equipment;
  state.lastSaved=Date.now();
  safe(()=>localStorage.setItem(CORE.KEY,JSON.stringify(state)),null);
  lastSave=performance.now();

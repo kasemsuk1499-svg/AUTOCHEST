@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id);
 const HEROES=window.AUTOCHEST_CHARACTERS?.HEROES;
 const CORE=window.AUTOCHEST_IDLE_CORE;
+const EQ=window.AUTOCHEST_EQUIPMENT,RAID=window.AUTOCHEST_RAID;
 // The effective hero is immutable for a given star/blessing/side combination.
 const combatHeroCache=new WeakMap();
 function combatHero(actor){
@@ -11,10 +12,11 @@ function combatHero(actor){
  if(!HEROES[actor.id])return undefined;
  const ally=actor.side==='ally',stars=(ally?actor.progress?.stars:actor.stars)||1,boss=!!actor.boss,blessing=ally?CORE.blessingFor(actor.progress):null;
  const tiger=!!actor.tigerUntil,level=(ally?actor.progress?.level:actor.level)||1,limit=ally?CORE.limitStars(actor.progress):0,form=actor.rinForm,domain=TFT.sukunaDomainActive(actor,stageClock),cached=combatHeroCache.get(actor);
- if(cached&&cached.id===actor.id&&cached.ally===ally&&cached.stars===stars&&cached.boss===boss&&cached.blessing===blessing&&cached.tiger===tiger&&cached.level===level&&cached.limit===limit&&cached.form===form&&cached.domain===domain)return cached.hero;
+ if(cached&&cached.id===actor.id&&cached.ally===ally&&cached.stars===stars&&cached.boss===boss&&cached.blessing===blessing&&cached.tiger===tiger&&cached.level===level&&cached.limit===limit&&cached.form===form&&cached.domain===domain&&cached.gear===actor.gear)return cached.hero;
  const base=ally?CORE.blessedHero(actor.id==='rin'?{...HEROES.rin,damageType:actor.damageType}:HEROES[actor.id],actor.progress):CORE.enemyHero(HEROES[actor.id],stars,boss);
- const hero={...base,...CORE.defenseStats(base,{level,stars,limitStars:limit},{side:actor.side,boss,tiger,form}),...(domain?{globalRange:true}:{}),...(tiger&&base.passive?.tigerMove?{move:base.passive.tigerMove}:{})};
- combatHeroCache.set(actor,{id:actor.id,ally,stars,boss,blessing,tiger,level,limit,form,domain,hero});return hero;
+ let hero={...base,...CORE.defenseStats(base,{level,stars,limitStars:limit},{side:actor.side,boss,tiger,form}),...(domain?{globalRange:true}:{}),...(tiger&&base.passive?.tigerMove?{move:base.passive.tigerMove}:{})};
+ if(ally&&actor.gear){hero={...EQ.applyDefense(hero,actor.gear),range:hero.range+actor.gear.range,melee:!TFT.isRanged(base),move:hero.move*(1+actor.gear.move)};}
+ combatHeroCache.set(actor,{id:actor.id,ally,stars,boss,blessing,tiger,level,limit,form,domain,gear:actor.gear,hero});return hero;
 }
 const TFT=window.AUTOCHEST_TFT_COMBAT;
 const HeroStats=window.AUTOCHEST_HERO_STATS;
@@ -81,6 +83,7 @@ const studioTrialId=new URLSearchParams(location.search).get('studioTrial');
 const studioMode=!!studioTrialId&&!!HEROES[studioTrialId];
 let loaded=studioMode?null:safe(()=>JSON.parse(localStorage.getItem(CORE.KEY)),null);
 let state=CORE.normalized(loaded,HEROES);
+if(EQ&&!state.equipment)state.equipment=EQ.fresh();
 const run=()=>CORE.activeRun(state),night=()=>state.mode==='nightmare';
  const costumeAssets=new Map();
  const costumeKey=(id,c)=>id+'/'+c;
@@ -166,7 +169,7 @@ const run=()=>CORE.activeRun(state),night=()=>state.mode==='nightmare';
  }
 
 let dungeon=null,dungeonTierKey='';
-const dungeonName=kind=>kind==='gold'?'ดันเจี้ยนทอง':'ดันเจี้ยน EXP';
+const dungeonName=kind=>kind==='raid'?'เรดบอส · มิลิม':kind==='gold'?'ดันเจี้ยนทอง':'ดันเจี้ยน EXP';
 const floorResetGift=!!loaded&&loaded.version===1&&Number(loaded.floorResetEvent||0)<CORE.FLOOR_RESET_EVENT;
 let suppressSave=false;
 if(loaded){
@@ -229,7 +232,7 @@ function renderFarmControls(){
  mode.value=state.farmMode;stage.value=String(CORE.clampFarmStage(state,state.farmStages[state.mode]));goal.value=state.farmGoal;
  mode.disabled=!!dungeon;stage.disabled=!!dungeon||state.farmMode!=='manual';goal.disabled=!!dungeon||state.farmMode!=='smart';
  const s=battleStage(),r=farmRecords[s],rates=CORE.farmRates(r);
- if($('farmQuickSummary'))$('farmQuickSummary').textContent=dungeon?'ดันเจี้ยน · '+(dungeon.kind==='gold'?'Gold':'EXP'):state.farmMode==='smart'?'Smart Farm · ด่าน '+s:state.farmMode==='manual'?'ล็อกฟาร์ม · ด่าน '+s:'ดันด่าน · AUTO FARM';
+ if($('farmQuickSummary'))$('farmQuickSummary').textContent=dungeon?.kind==='raid'?'RAID · มิลิม':dungeon?'ดันเจี้ยน · '+(dungeon.kind==='gold'?'Gold':'EXP'):state.farmMode==='smart'?'Smart Farm · ด่าน '+s:state.farmMode==='manual'?'ล็อกฟาร์ม · ด่าน '+s:'ดันด่าน · AUTO FARM';
  $('farmStatus').textContent=(farming()?'ฟาร์มด่าน '+s+' · ด่านหลัก '+run().stage+' · ไม่ท้าบอส':'ดันด่าน '+run().stage)+' · '+(state.farmMode==='smart'?'ประเมินจากเวฟจริง':'ไม่เสียค่าเข้า');
  $('farmRates').textContent=rates?'ต่อชั่วโมง (ประมาณจาก '+r.waves+' เวฟ): '+fmt(Math.round(rates.gold*(1+CORE.blessingFarmBonus(state).gold)))+' G · '+fmt(Math.round(rates.exp*(1+CORE.blessingFarmBonus(state).exp)))+' EXP · '+fmt(rates.rubies)+' 💎 · '+rates.tickets.toFixed(1)+' 🎟':'ยังไม่มีตัวอย่าง · รอจบเวฟแรก';
 }
@@ -324,7 +327,7 @@ function pose(actor,attack){
  const casting=HEROES[actor.id]?.effect==='explosion'&&!!actor.castUntil&&!actor.exhausted&&actor.alive!==false&&actor.hp>0;
  const slot=attack||casting?'attack':'idle',image=actorImages(actor)[slot];
  if(actor.sprite!==image){actor.img.src=image;actor.sprite=image}
- const scale=VFX?.modelScale(HEROES[actor.id],slot,actorCostume(actor)?.id||'')??1;
+ const scale=(VFX?.modelScale(HEROES[actor.id],slot,actorCostume(actor)?.id||'')??1)*(actor.id==='raid_milim'&&slot==='attack'?1.40:1);
  const flip=VFX?.modelFlip?.(HEROES[actor.id],slot,actorCostume(actor)?.id||'')||{};
  actor.modelAppearance={scale,flip};applyModelFacing(actor);
 }
@@ -523,7 +526,7 @@ function updateStageBackground(stage){
  const theme=CORE.floorNumber(stage)-1,key=dungeon?'dungeon:'+dungeon.kind:state.mode+':'+theme;
  if(key===stageBackgroundTheme)return;
  stageBackgroundTheme=key;
- const arena=$('stageViewport'),src=dungeon?'./assets/backgrounds/dungeon-'+dungeon.kind+'.png':night()?'./assets/backgrounds/nightmare-floor-'+String(theme+1).padStart(2,'0')+'.png':STAGE_BACKGROUNDS[theme]||('./assets/backgrounds/floor-'+String(theme+1).padStart(2,'0')+'.png');
+ const arena=$('stageViewport'),src=dungeon?.kind==='raid'?RAID.milim.arena:dungeon?'./assets/backgrounds/dungeon-'+dungeon.kind+'.png':night()?'./assets/backgrounds/nightmare-floor-'+String(theme+1).padStart(2,'0')+'.png':STAGE_BACKGROUNDS[theme]||('./assets/backgrounds/floor-'+String(theme+1).padStart(2,'0')+'.png');
  arena.classList.toggle('nightmare-arena',!dungeon&&night());
  arena.classList.toggle('gold-dungeon',dungeon?.kind==='gold');arena.classList.toggle('exp-dungeon',dungeon?.kind==='exp');
  // Restore the existing CSS background while the next image is loading or absent.
@@ -556,7 +559,7 @@ function renderDungeonControls(){
  $('dungeonReward').textContent='ชนะรับ '+fmt(CORE.dungeonReward(kind,stage))+' '+(kind==='gold'?'Gold':'EXP')+' · ค่าเข้า '+fmt(CORE.DUNGEON_ENTRY_COST)+' 💎'+(state.rubies<CORE.DUNGEON_ENTRY_COST?' · รูบี้ไม่พอ':'');
  $('enterDungeonBtn').disabled=!!dungeon||!CORE.canEnterDungeon(state,kind,stage,HEROES);
  type.disabled=tier.disabled=!!dungeon;
- $('dungeonReward').textContent=dungeon?'ชนะ '+dungeon.wins+' รอบ · รับสะสม '+fmt(dungeon.earned)+' '+(dungeon.kind==='gold'?'Gold':'EXP')+' · จ่าย '+fmt(dungeon.spent)+' 💎 · '+(state.dungeonRepeat?'AUTO REPEAT ON':'จบแล้วกลับด่านหลัก'):$('dungeonReward').textContent;
+ $('dungeonReward').textContent=dungeon?.kind==='raid'?'กำลังต่อสู้ RAID BOSS':dungeon?'ชนะ '+dungeon.wins+' รอบ · รับสะสม '+fmt(dungeon.earned)+' '+(dungeon.kind==='gold'?'Gold':'EXP')+' · จ่าย '+fmt(dungeon.spent)+' 💎 · '+(state.dungeonRepeat?'AUTO REPEAT ON':'จบแล้วกลับด่านหลัก'):$('dungeonReward').textContent;
 }
 function syncMusicScene(){
  // A wave's travel/respawn remains battle music; resource farming has its own theme.
@@ -571,6 +574,7 @@ function updateResources(){
  setText($('rubyValue'),fmt(state.rubies));
  setText($('ticketValue'),fmt(state.tickets));
  setText($('teamPower'),fmt(CORE.power(state,HEROES)));
+ if(EQ)renderRaidStatus();
  const p=run(),stage=battleStage(),bossCount=night()?CORE.nightmareBossCount(stage):1;
  setText($('stageName'),(night()?'☾ NIGHTMARE · ':'')+CORE.stageName(stage));
  updateStageBackground(stage);
@@ -613,7 +617,10 @@ function updateResources(){
   $('killFill').style.width=Math.max(0,Math.min(100,(1-(combat?.hp||0)/Math.max(1,combat?.maxHp||1))*100))+'%';
   $('challengeBtn').disabled=false;$('challengeBtn').textContent='↩ ออกจากดันเจี้ยน';
   setText($('fightLabel'),'DUNGEON');
-  setText($('farmGain'),'+'+fmt(CORE.dungeonReward(dungeon.kind,dungeon.stage))+' '+(dungeon.kind==='gold'?'Gold':'EXP'));
+  if(dungeon.kind==='raid'){
+   setText($('floorProgress'),'RAID BOSS');setText($('floorBossName'),'👑 มิลิม · จอมมารแห่งการทำลายล้าง');
+   setText($('fightLabel'),'RAID BATTLE');setText($('farmGain'),'อุปกรณ์เซ็ตทำลายล้าง ×1');setText($('challengeBtn'),'↩ ออกจากเรด');
+  }else setText($('farmGain'),'+'+fmt(CORE.dungeonReward(dungeon.kind,dungeon.stage))+' '+(dungeon.kind==='gold'?'Gold':'EXP'));
  }
  renderDungeonControls();renderFarmControls();updateSummonWallet();
  refreshUpgradeAvailability();
@@ -1052,6 +1059,13 @@ function starUpgradeHtml(hero,stars=1){
  return '<div class="star-perks"><strong>✦ STAR AWAKENING · โบนัสสะสม</strong>'+[...(hero.starBaseLabel?[{star:1,label:hero.starBaseLabel}]:[]),...hero.starUpgrades].map(step=>'<div class="star-perk '+(stars>=step.star?'unlocked':'locked-perk')+'"><b>'+step.star+'★</b><span>'+escapeText(starPerkLabel(step))+'</span><small>'+(stars>=step.star?'✓':'🔒')+'</small></div>').join('')+'</div>';
 }
 function skillDescription(t,enemy=false){
+ if(t.effect==='raidMilim')return [
+  'Energy Shot: ยิงกระสุนเวท 100% ATK',
+  'ทุก 3 จังหวะ: Dragon Wave 180% MATK ทะลุแนวเส้นตรง หรือ Ground Burst 200% MATK รอบเป้าหมาย',
+  'HP ไม่เกิน 70%: เพิ่ม Meteor 220% MATK โจมตีหลายเป้าหมาย และ Dragon Barrier โล่ 15% HP สูงสุด',
+  'HP ไม่เกิน 30%: Ultimate Aura เพิ่ม ATK 35% และความเร็วโจมตี 25% จนจบเรด · สกิลทุก 2 จังหวะ',
+  'ทุก 30 วิ เพิ่มพลังโจมตีอีก 10% แบบบวกสะสม · จำกัดเวลา 120 วิ'
+ ];
  if(t.effect==='fuga'){const p=t.passive;return [
   'คอมโบกายภาพ 6 จังหวะ: ฟัน 1 → 1 → 2 → 2 → 3 → 4 · ทุกฮิตคริแยกกัน',
   'Dismantle 100% ATK · Double Slash 75% × 2 · Cleave 180% (เจาะ P.DEF '+Math.round(p.cleavePenetration*100)+'%) · Slaughter ฟันหมู่ตามพื้นที่ VFX 60% × '+p.slaughterHits+' ต่อเป้าหมาย',
@@ -1227,7 +1241,7 @@ function closeSkill(){
 function renderQuest(){
  if(backgroundSession)return;
  let task;
- if(dungeon)task='✦ '+dungeonName(dungeon.kind)+' · ชนะผู้พิทักษ์เพื่อรับทรัพยากร · ไม่กระทบด่านหลัก';
+ if(dungeon)task=dungeon.kind==='raid'?'✦ เรดมิลิม · ชนะเพื่อรับอุปกรณ์ · ไม่กระทบด่านหลัก':'✦ '+dungeonName(dungeon.kind)+' · ชนะผู้พิทักษ์เพื่อรับทรัพยากร · ไม่กระทบด่านหลัก';
  else if(farming())task='🪙 ฟาร์มด่าน '+battleStage()+' · ความคืบหน้าด่านหลัก '+run().stage+' ไม่เปลี่ยน';
  else if(night())task='☾ NIGHTMARE · รางวัลฟาร์ม ×2 · บอส '+CORE.nightmareBossCount(run().stage)+' ตัว · ความคืบหน้าแยกจาก Normal';
  else if(state.stage<5)task='ผ่านด่าน <b>5</b> เพื่อปลดล็อกช่องทีมที่ 5';
@@ -1306,7 +1320,7 @@ function applyLiveHeroStats(id){
  actor.hp=actor.finalFlameUntil?1:Math.max(1,Math.round(actor.hp/old*liveMax));
  if(actor.tigerUntil)actor.tigerBaseHp=stat.hp;
  actor.maxHp=liveMax;actor.atk=stat.atk;actor.supportHeal=stat.supportHeal||0;actor.dotRecoveryDown=stat.dotRecoveryDown||0;actor.phoenixRebirth=!!stat.phoenixRebirth;actor.dotDamage=stat.dotDamage||0;actor.cool=stat.cool;actor.progress=progress;
- actor.crit=stat.crit;actor.critDamage=stat.critDamage;
+ actor.crit=stat.crit;actor.critDamage=stat.critDamage;actor.gear=EQ?.bonuses(state.equipment,id);
  const stars=actor.node?.querySelector('.mini-stars');
  if(stars)stars.innerHTML=progressStars(state.owned[id])+' · Lv.'+state.owned[id].level;
  if(actor.hpbar)actor.hpbar.style.width=actor.hp/actor.maxHp*100+'%';
@@ -1699,7 +1713,7 @@ function buildFighters(preserve=false){
   const finalFlameUntil=old?.finalFlameUntil||revive?.finalFlameUntil||0,finalFlameSpent=!!(old?.finalFlameSpent||revive?.finalFlameSpent);
    const tigerUntil=old?.tigerUntil||0,tigerFromSkill=!!(tigerUntil&&old?.tigerFromSkill),liveMax=tigerUntil&&!tigerFromSkill?Math.round(stat.hp*(1+HEROES[id].passive.tigerHpBonus)):stat.hp;
  const hp=finalFlameSpent?0:finalFlameUntil?1:old?Math.max(0,Math.min(liveMax,Math.round(old.hp/Math.max(1,old.maxHp)*liveMax))):liveMax;
-  return {id,side:'ally',rinForm:id==='rin'?CORE.rinForm(state,HEROES):undefined,rinMarks:old?.rinMarks,sukunaCombo:old?.sukunaCombo||0,sukunaStep:old?.sukunaStep||0,sukunaCasts:old?.sukunaCasts||0,sukunaDomainUntil:old?.sukunaDomainUntil||revive?.domainUntil||0,sukunaRevived:!!(old?.sukunaRevived||revive?.sukunaRevived),vfxTags:tagVfxFor(id,tags),facing:old?.facing||1,damageType:CORE.damageType(partyHero(id)),x:point.x,y:point.y,startX:point.x,move:HEROES[id].move,
+  return {id,side:'ally',gear:EQ?.bonuses(state.equipment,id),rinForm:id==='rin'?CORE.rinForm(state,HEROES):undefined,rinMarks:old?.rinMarks,sukunaCombo:old?.sukunaCombo||0,sukunaStep:old?.sukunaStep||0,sukunaCasts:old?.sukunaCasts||0,sukunaDomainUntil:old?.sukunaDomainUntil||revive?.domainUntil||0,sukunaRevived:!!(old?.sukunaRevived||revive?.sukunaRevived),vfxTags:tagVfxFor(id,tags),facing:old?.facing||1,damageType:CORE.damageType(partyHero(id)),x:point.x,y:point.y,startX:point.x,move:HEROES[id].move,
    hp,maxHp:liveMax,tigerUntil,tigerFromSkill,tigerUsed:!!(old?.tigerUsed||revive?.tigerUsed),tigerBaseHp:tigerUntil?stat.hp:0,tigerTempShield:old?.tigerTempShield||0,meiStacks:old?.meiStacks||0,meiCharge:old?.meiCharge||0,meiSkillStacks:old?.meiSkillStacks||0,meiGuardUntil:old?.meiGuardUntil||0,atk:stat.atk,supportHeal:stat.supportHeal||0,dotRecoveryDown:stat.dotRecoveryDown||0,phoenixRebirth:!!stat.phoenixRebirth,dotDamage:stat.dotDamage||0,cool:stat.cool,remaining:old?.remaining??(openingStacks?0:i*.12),
    warStacks:old?.warStacks||0,madaraCast:old?.madaraCast?{...old.madaraCast}:null,madaraShield:old?.madaraShield||0,madaraShieldUntil:old?.madaraShieldUntil||0,meteorUsed:!!old?.meteorUsed,meteorAt:old?.meteorAt||0,castUntil:old?.castUntil||0,totsukaCast:old?.totsukaCast?{...old.totsukaCast}:null,exhausted:!!old?.exhausted,explosionCount:old?.explosionCount||0,explosionReadyAt:old?.explosionReadyAt||0,attacks:old?.attacks??(preserve&&combat?0:openingStacks),nextSkillAt:old?.nextSkillAt||0,shield:preserve&&combat?(old?.shield||0):Math.max(old?.shield||0,Math.round(stat.hp*(stat.openingShield||0))),shieldSource:old?.shield>0?old.shieldSource||null:null,tauntUntil:old?.tauntUntil||0,
    attackDown:old?.attackDown||null,vulnerability:old?.vulnerability||null,healDown:old?.healDown||null,healLockUntil:old?.healLockUntil||0,shieldDown:old?.shieldDown||null,
@@ -1764,7 +1778,10 @@ function spawnMonster(boss=false,cell=null,quiet=false,forcedId=null){
  if(!id)return;
  if(!boss)encounters++;
  const stat=CORE.enemyStats(HEROES[id],stage,boss,dungeon?'normal':state.mode,night()&&!boss?CORE.nightmareStars(stage):1);
- if(dungeon){stat.hp=Math.max(1,Math.round(stat.hp*.45));stat.atk=Math.max(1,Math.round(stat.atk*.5));stat.stars=1;}
+ if(dungeon?.kind==='raid'){
+  // Scale from the existing boss curve; fixed per selected difficulty, not from player power.
+  stat.hp=Math.round(stat.hp*3);stat.atk=Math.round(stat.atk*.85);stat.stars=1;stat.delay=1.65;
+ }else if(dungeon){stat.hp=Math.max(1,Math.round(stat.hp*.45));stat.atk=Math.max(1,Math.round(stat.atk*.5));stat.stars=1;}
  const hero=CORE.enemyHero(HEROES[id],stat.stars,boss),hp=stat.hp,openingStacks=CORE.openingSkillStacks(hero);
  const entry=cell?boardPoint(cell[0],cell[1]):
   boardPoint(boss?2:(encounters+2)%GRID_COLS,boss?1:encounters%3);
@@ -1772,7 +1789,7 @@ function spawnMonster(boss=false,cell=null,quiet=false,forcedId=null){
   remaining:openingStacks?0:.65+Math.random()*.35,delay:stat.delay,move:hero.move,
   shield:0,attacks:openingStacks,crit:stat.crit,critDamage:stat.critDamage,
   cloakUntil:0,ambush:false,attackUntil:0,walking:false,alive:true,
-  timeout:boss?35:0,x:entry.x,y:entry.y,strideSeed:encounters};
+  timeout:boss?35:0,raidStart:stageClock,raidBaseAtk:stat.atk,raidBaseDelay:stat.delay,raidSkill:0,x:entry.x,y:entry.y,strideSeed:encounters};
  enemies.push(foe);combat=enemies[0];
  if(!backgroundSession){mountCombatActor(foe);systemEffect(boss?'bossArrival':'spawn',foe);travelScene();}
  if(!quiet){
@@ -1926,15 +1943,19 @@ function healingBonus(actor,includeSupport=false){
  if(!dot&&!pierceShield&&b.pierce)pierceShield=b.pierce;
  const hitType=damageOverride?.type||attacker.damageType||hero.damageType||'physical';
  const raw=nova?.echo?nova.power:(nova?nova.stored*nova.ratio:0)+TFT.incomingDamage(power*TFT.healDownDamageMultiplier(hero,target,stageClock)*TFT.bossDamageMultiplier(hero,target)*TFT.outgoingMultiplier(attacker,stageClock)*TFT.vulnerabilityMultiplier(target,stageClock)*(critical?((attacker.critDamage||hero.critDamage||1.5)+TFT.debuffValue(attacker,'critDamageUp',stageClock)):1),combatHero(target),hitType,TFT.armorPenetration(hero,hitType,damageOverride?.penetration||0))*TFT.cloakDamageMultiplier(target,combatHero(target),stageClock)*TFT.meiPhysicalMultiplier(target,combatHero(target),hitType,stageClock);
- if(nova)nova.resolved=raw;
- const split=TFT.splitMagicDamage(target,target.side==='ally'?fighters:enemies,combatHero,stageClock,raw*(1-Math.min(.95,(target.warStacks||0)*(combatHero(target)?.passive?.warReduction||0))));
+ if(nova)nova.resolved=raw*(1+(nova.echo?0:attacker.gear?.damage||0));
+ const split=TFT.splitMagicDamage(target,target.side==='ally'?fighters:enemies,combatHero,stageClock,raw*(1+(nova?.echo?0:attacker.gear?.damage||0))*(1-Math.min(.95,(target.warStacks||0)*(combatHero(target)?.passive?.warReduction||0))));
  if(dot&&teamTagsEnabled(attacker)&&attacker.dotRecoveryDown>0&&raw>0){TFT.applyDebuff(target,{healDown:attacker.dotRecoveryDown,shieldDown:attacker.dotRecoveryDown,duration:1.1},stageClock);tagVfx(attacker,'dotRecovery',target);}
  const shieldSource=target.shieldSource;
-  const hit=TFT.resolveDamage(target,split.target,pierceShield);
+  const block=EQ?.mitigate(split.target,target.gear)||{raw:split.target};
+  if(block.blocked)unitFx(target,'BLOCK','status');
+  const hit=TFT.resolveDamage(target,block.raw,pierceShield);
  let transferred=null;
  if(split.guard&&split.redirected){
   const guardShieldSource=split.guard.shieldSource;
-   transferred=TFT.resolveDamage(split.guard,split.redirected,pierceShield);
+   const guardBlock=EQ?.mitigate(split.redirected,split.guard.gear)||{raw:split.redirected};
+   if(guardBlock.blocked)unitFx(split.guard,'BLOCK','status');
+   transferred=TFT.resolveDamage(split.guard,guardBlock.raw,pierceShield);
   position(split.guard);statusFx(split.guard,'magicGuard','ปกป้องเวท');
   if(transferred.damage)unitFx(split.guard,'รับแทน −'+fmt(transferred.damage),'damage');
   if(transferred.absorbed){unitFx(split.guard,'โล่ −'+fmt(transferred.absorbed),'shield');shieldEffect(split.guard,guardShieldSource)}
@@ -1965,7 +1986,13 @@ function healingBonus(actor,includeSupport=false){
  if(!damage&&!absorbed)statusFx(target,'zero','0');
  if(critical&&(damage||absorbed)){systemEffect('critical',target);if(dot&&b.dotCrit)blessingVfx(attacker,'dotCrit',target);}
  if(transferred)finishDamage(split.guard);
- const reflect= !dot&&tb.reflect&&damage>0&&attacker.hp>0&&attacker.alive!==false&&!TFT.isImmortal(attacker,stageClock)?TFT.resolveDamage(attacker,damage*tb.reflect*TFT.cloakDamageMultiplier(attacker,hero,stageClock)):null;
+ let reflect=null;
+ if(!dot&&tb.reflect&&damage>0&&attacker.hp>0&&attacker.alive!==false&&!TFT.isImmortal(attacker,stageClock)){
+  const reflectRaw=damage*tb.reflect*TFT.cloakDamageMultiplier(attacker,hero,stageClock);
+  const reflectedBlock=EQ?.mitigate(reflectRaw,attacker.gear)||{raw:reflectRaw};
+  if(reflectedBlock.blocked)unitFx(attacker,'BLOCK','status');
+  reflect=TFT.resolveDamage(attacker,reflectedBlock.raw);
+ }
  if(reflect){if(reflect.damage||reflect.absorbed)blessingVfx(target,'reflect',attacker);position(attacker);if(reflect.damage)unitFx(attacker,'สะท้อน −'+fmt(reflect.damage),'damage');if(reflect.absorbed)unitFx(attacker,'โล่ −'+fmt(reflect.absorbed),'shield');}
  if(TFT.markTotsukaSeal(target,hero,visual)){visualEffect('totsukaSeal',attacker,target.x,target.y);unitFx(target,'ผนึกวิญญาณ','status');}
  if(!dot&&(damage||absorbed)&&TFT.applyTsukuyomi(attacker,target,hero,stageClock)){position(target);visualEffect('tsukuyomi',attacker,target.x,target.y);unitFx(target,'อ่านจันทรา','status');}
@@ -2671,6 +2698,7 @@ function tftAttack(attacker,target,forceSkill=false){
  const hero=combatHero(attacker),effect=hero.effect||'';
  if(hero.passive?.lockTarget){const locked=TFT.lockedTarget(attacker,attacker.side==='ally'?enemies:fighters);if(locked){if((locked.cloakUntil||0)>stageClock)return;target=locked;}}
  faceTarget(attacker,target);
+ if(effect==='raidMilim')return raidMilimAttack(attacker,target);
  if(effect==='fuga')return sukunaAttack(attacker,target,hero,true);
  const ambush=attacker.ambush&&attacker.cloakUntil<=stageClock;
  if(ambush)attacker.ambush=false;
@@ -2825,6 +2853,7 @@ function tick(dt){
  }
  for(const foe of enemies.slice()){
   if(foe.hp<=0)continue;
+ if(foe.id==='raid_milim')raidMilimPhase(foe);
  if(foe.id==='madara'){expireMadaraShield(foe);advanceMadaraMeteor(foe);if(!combat||domainPaused())return;}
  if(TFT.isFrozen(foe,stageClock)){foe.walking=false;if(foe.castUntil)foe.castUntil+=t;position(foe);continue;}
   if(advanceMadara(foe)||advanceTotsuka(foe)||advanceExplosion(foe,true)){if(!combat||domainPaused())return;continue}
@@ -3244,6 +3273,7 @@ function openManagement(name,button){
  if(managementPanel)managementPanel.hidden=true;
  managementPanel=next;managementFocus=button;
  if(name==='upgrade'){$('heroDetails').hidden=false;studioView(button===$('collectionShortcut')?'roster':'detail');renderSelected();renderStudio();refreshUpgradePicker();}
+ if(name==='raid'){renderRaidPanel();}
  if(name==='summon'){renderSummonPool();if(!summonBusy)showSummonBanner();updateSummonWallet();window.AUTOCHEST_SUMMON_FILM?.prewarm(HEROES)}
  next.hidden=false;document.body.classList.add('management-open');$('collectionShortcut')?.setAttribute('aria-expanded',String(name==='upgrade'));
  next.querySelector('.panel-close').focus();syncMusicScene();
@@ -3388,6 +3418,132 @@ $('autoBossBtn').addEventListener('click',()=>{
  state.autoBoss=!state.autoBoss;updateResources();save();
  toast(state.autoBoss?'🔄 เรียกบอสอัตโนมัติ ON':'⏸ เรียกบอสอัตโนมัติ OFF');
 });
+function raidMilimPhase(foe){
+ const elapsed=Math.max(0,stageClock-foe.raidStart);
+ const furious=foe.hp/foe.maxHp<=.30;
+ if(furious&&!foe.raidFury){foe.raidFury=true;visualEffect('raidAura',foe);unitFx(foe,'ULTIMATE AURA','buff');}
+ foe.atk=Math.round(foe.raidBaseAtk*(1+.10*Math.floor(elapsed/30)+(foe.raidFury?.35:0)));
+ foe.delay=foe.raidBaseDelay/(foe.raidFury?1.25:1);
+}
+function raidMilimAttack(foe,target){
+ raidMilimPhase(foe);
+ foe.attackUntil=stageClock+.65;pose(foe,true);playAttackAnimation(foe);
+ foe.attacks=(foe.attacks||0)+1;
+ const cadence=foe.raidFury?2:3;
+ if(foe.attacks<cadence){tftShot(foe,target,1);return;}
+ foe.attacks=0;
+ const pool=foe.hp/foe.maxHp<=.70||foe.raidFury?['wave','burst','barrier','meteor']:['wave','burst'];
+ const skill=pool[foe.raidSkill++%pool.length],alive=fighters.filter(x=>x.alive&&x.hp>0);
+ if(skill==='barrier'){
+  foe.shield=Math.max(foe.shield||0,Math.round(foe.maxHp*.15*(1-TFT.debuffValue(foe,'shieldDown',stageClock))));
+  syncShieldBar(foe);visualEffect('raidBarrier',foe);unitFx(foe,'DRAGON BARRIER','buff');return;
+ }
+ let victims,power,event;
+ if(skill==='wave'){
+  const dx=(target.x-foe.x)*TFT.W/100,dy=(target.y-foe.y)*TFT.H/100,len=Math.max(1,Math.hypot(dx,dy)),ux=dx/len,uy=dy/len;
+  const end={x:foe.x+ux*760/TFT.W*100,y:foe.y+uy*760/TFT.H*100};
+  victims=alive.filter(u=>{const x=(u.x-foe.x)*TFT.W/100,y=(u.y-foe.y)*TFT.H/100;return x*ux+y*uy>=0&&Math.abs(x*uy-y*ux)<=92;});
+  visualEffect('raidWave',foe,end.x,end.y);power=1.8;
+ }else if(skill==='burst'){
+  victims=alive.filter(u=>TFT.pxDist(target,u)<=150);power=2;visualEffect('raidBurst',foe,target.x,target.y);
+ }else {
+  victims=alive.slice().sort((a,b)=>TFT.pxDist(target,a)-TFT.pxDist(target,b)).slice(0,foe.raidFury?5:3);
+  power=2.2;event='raidMeteor';
+ }
+ for(const u of victims){if(!combat||!foe.alive||foe.hp<=0)break;if(event)visualEffect(event,foe,u.x,u.y);tftDamage(foe,u,foe.atk*power,0,false,false,null,false,true);}
+}
+let raidPage=0,raidFilterSlot='all',raidLastOnly=false;
+function renderRaidStatus(){
+ if(!$('raidCapacity')||!state.equipment)return;
+ const e=state.equipment,s=e.summary,active=dungeon?.kind==='raid',full=!EQ.canEnter(e);
+ setText($('raidCapacity'),fmt(e.items.length)+' / '+fmt(EQ.CAP));
+ setText($('raidSummary'),'รอบ '+s.rounds+' · ชนะ '+s.wins+' · แพ้ '+s.losses+' · ดาบ '+s.weapon+' · เกราะ '+s.armor+' · เก็บ '+s.kept+' · ขาย '+s.sold+' · Gold +'+fmt(s.gold));
+ setText($('raidState'),full?'กระเป๋าเต็ม · ไม่สามารถเริ่มเรด':active?(e.auto?'กำลัง Auto Raid':'กำลังต่อสู้รอบเดียว'):'พร้อมเข้าเรด');
+ const start=$('raidStart'),stop=$('raidStop');start.disabled=!!dungeon||full||studioMode||!state.squad.length;stop.disabled=!active;
+ $('raidAuto').checked=e.auto; $('raidTier').disabled=!!dungeon;
+}
+function raidStatText(k,n){return EQ.STATS[k][0]+' +'+Number(n.toFixed(2))+(k==='range'?' ช่อง':'%');}
+function renderRaidPanel(){
+ if(!EQ||!$('raidInventory'))return;
+ renderRaidStatus();
+ const e=state.equipment,select=$('raidHero'),current=select.value;
+ select.replaceChildren(...IDS.filter(id=>state.owned[id]).map(id=>new Option(HEROES[id].name,id)));if(state.owned[current])select.value=current;
+ const hero=select.value,slots=e.equipped[hero]||{},busy=dungeon?.kind==='raid';
+ $('raidEquipped').innerHTML=['weapon','armor'].map(slot=>{const x=EQ.item(e,slots[slot]);return '<div><b>'+(slot==='weapon'?'⚔ อาวุธ':'🛡 เกราะ')+'</b> · '+(x?escapeText(EQ.SETS[x.set].name)+' +'+x.plus+' · '+escapeText(raidStatText(x.main,EQ.STATS[x.main][1]))+' <button data-raid-act="unequip" data-slot="'+slot+'" '+(busy?'disabled':'')+'>ถอด</button>':'ว่าง')+'</div>';}).join('');
+ const gear=EQ.bonuses(e,hero);
+ setText($('raidTotalStats'),[
+  gear.damage?'โบนัสเซ็ต +'+Math.round(gear.damage*100)+'% ความเสียหาย':'',
+  ...EQ.KEYS.filter(k=>gear[k]>0).map(k=>raidStatText(k,k==='range'?gear[k]:gear[k]*100)),
+  gear.blockBonus?'ลดเมื่อบล็อก '+Math.round((.5+gear.blockBonus)*100)+'%':''
+ ].filter(Boolean).join(' · ')||'ยังไม่มีโบนัสอุปกรณ์');
+ const filter=e.filter;
+ $('raidSellEnabled').checked=filter.enabled; $('raidMinSub').value=String(filter.minSub);
+ for(const n of $('raidMainFilter').options)n.selected=filter.main.includes(n.value);
+ for(const n of $('raidSubFilter').options)n.selected=filter.sub.includes(n.value);
+ const filtered=e.items.filter(x=>(raidFilterSlot==='all'||x.slot===raidFilterSlot)&&(!raidLastOnly||Number(x.id.slice(1))>=e.summary.startId));
+ const max=Math.max(0,Math.ceil(filtered.length/30)-1);raidPage=Math.min(raidPage,max);
+ setText($('raidPageLabel'),(raidPage+1)+' / '+(max+1)+' · '+fmt(filtered.length)+' ชิ้น');
+ $('raidPrev').disabled=raidPage===0;$('raidNext').disabled=raidPage>=max;
+ $('raidInventory').innerHTML=filtered.slice(raidPage*30,(raidPage+1)*30).map(x=>{
+  const who=EQ.owner(e,x.id),set=EQ.SETS[x.set],label=x.slot==='weapon'?'ดาบ':'เกราะ',asset='./assets/raid/milim/'+x.slot+'.webp',dis=busy?' disabled':'';
+  return '<article class="raid-item"><img loading="lazy" alt="'+label+'" src="'+asset+'"><div><strong>'+label+' · '+escapeText(set.name)+' +'+x.plus+'</strong><b>'+escapeText(raidStatText(x.main,EQ.STATS[x.main][1]))+'</b><small>'+x.subs.map(([k,n])=>escapeText(raidStatText(k,EQ.value(n,false,k)))).join(' · ')+'</small><small>'+(who?'สวมใส่: '+escapeText(HEROES[who]?.name||who):'ว่าง')+(x.locked?' · 🔒':'')+'</small><div class="raid-actions"><button data-raid-act="equip" data-id="'+x.id+'"'+dis+'>สวมใส่</button><button data-raid-act="enhance" data-id="'+x.id+'"'+(x.plus>=15||state.gold<EQ.upgradeCost(x)||busy?' disabled':'')+'>+1 · '+fmt(EQ.upgradeCost(x))+' G</button><button data-raid-act="lock" data-id="'+x.id+'">'+(x.locked?'ปลดล็อก':'ล็อก')+'</button><button data-raid-act="sell" data-id="'+x.id+'"'+(who||x.locked?' disabled':'')+'>ขาย '+fmt(EQ.saleValue(x))+' G</button></div></div></article>';
+ }).join('')||'<p>ยังไม่มีอุปกรณ์ตามตัวกรอง</p>';
+}
+function enterRaid(){
+ if(!EQ||studioMode||dungeon||!state.squad.length||!EQ.canEnter(state.equipment))return;
+ const stage=Number($('raidTier').value);
+ if(![20,40,60,80,100,120,140].includes(stage))return;
+ EQ.start(state.equipment);dungeon={kind:'raid',stage,tier:stage/20,wins:0,earned:0,spent:0,paid:false};
+ formationMode=false;state.autoBattle=true;beginTravel(.2);spawnRaidBoss();save();closeManagement();
+}
+function spawnRaidBoss(){
+ if(!dungeon||dungeon.kind!=='raid'||combat||enemies.length)return;
+ if(!EQ.canEnter(state.equipment)){finishRaid(false,true);return;}
+ dungeon.paid=true;bossTime=RAID.milim.time;spawnMonster(true,[2,1],true,RAID.milim.id);
+ for(const u of fighters)if(u.hp>0&&u.shield>0&&!u.shieldSource)systemEffect('synergy',u);
+ openingScopeVfx();applyOpeningCritBuff(fighters);
+ setText($('battleMessage'),'👑 RAID · มิลิม · รอบ '+(state.equipment.summary.rounds+1));updateResources();
+}
+function finishRaid(success,cancel=false){
+ const d=dungeon;if(!d||d.kind!=='raid')return;
+ const e=state.equipment;dungeon=null;
+ let reward=null;
+ if(d.paid&&!cancel){if(success)reward=EQ.reward(state,'milim');else EQ.loss(e);}
+ d.paid=false;
+ if(reward){d.wins++;log('🏆 เรดมิลิม · '+(reward.item.slot==='weapon'?'ดาบ':'เกราะ')+(reward.sold?' · ขายอัตโนมัติ':' · เข้ากระเป๋า'));}
+ if(reward&&e.auto&&EQ.canEnter(e)){
+  dungeon=d;save();beginTravel(.8);if(!backgroundSession&&!$('panel-raid').hidden)renderRaidPanel();return;
+ }
+ const msg=!EQ.canEnter(e)?'กระเป๋าเต็ม 5,000 ชิ้น · หยุดเรด':cancel?'หยุดเรด':reward?'เรดสำเร็จ · ดูสรุปของที่ได้รับ':'เรดไม่สำเร็จ · หยุด Auto Raid';
+ log(msg);save();beginTravel(.8);renderPanels();if(!backgroundSession&&!$('panel-raid').hidden)renderRaidPanel();toast(msg);
+}
+function initRaidUI(){
+ if(!EQ||!$('raidStart'))return;
+ for(const id of ['raidMainFilter','raidSubFilter'])$(id).replaceChildren(...EQ.KEYS.map(k=>new Option(EQ.STATS[k][0],k)));
+ $('raidStart').addEventListener('click',enterRaid);
+ $('raidStop').addEventListener('click',()=>{if(dungeon?.kind==='raid')finishRaid(false,true);});
+ $('raidAuto').addEventListener('change',()=>{state.equipment.auto=$('raidAuto').checked;save();renderRaidStatus();});
+ for(const id of ['raidSellEnabled','raidMainFilter','raidSubFilter','raidMinSub'])$(id).addEventListener('change',()=>{
+  const f=state.equipment.filter;f.enabled=$('raidSellEnabled').checked;
+  f.main=[...$('raidMainFilter').selectedOptions].map(o=>o.value);f.sub=[...$('raidSubFilter').selectedOptions].map(o=>o.value);f.minSub=Number($('raidMinSub').value);save();
+ });
+ $('raidHero').addEventListener('change',renderRaidPanel);
+ $('raidSlotFilter').addEventListener('change',()=>{raidFilterSlot=$('raidSlotFilter').value;raidPage=0;renderRaidPanel()});
+ $('raidLastOnly').addEventListener('change',()=>{raidLastOnly=$('raidLastOnly').checked;raidPage=0;renderRaidPanel()});
+ $('raidPrev').addEventListener('click',()=>{raidPage--;renderRaidPanel()});$('raidNext').addEventListener('click',()=>{raidPage++;renderRaidPanel()});
+ $('panel-raid').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-raid-act]');if(!b||b.disabled)return;
+  const e=state.equipment,id=b.dataset.id,x=EQ.item(e,id),hero=$('raidHero').value,act=b.dataset.raidAct;
+  if(dungeon?.kind==='raid'&&['equip','unequip','enhance'].includes(act))return;
+  if(act==='lock'&&x)x.locked=!x.locked;
+  else if(act==='sell'){if(!x||!confirm('ขายอุปกรณ์นี้?'))return;EQ.sell(state,id);}
+  else if(act==='equip')EQ.equip(e,state.owned,hero,id);
+  else if(act==='unequip')EQ.unequip(e,hero,b.dataset.slot);
+  else if(act==='enhance')EQ.enhance(state,id);
+  for(const f of fighters)if(f.alive)applyLiveHeroStats(f.id);
+  save();renderRaidPanel();updateResources();
+ });
+}
 function enterDungeon(){
  if(studioMode||dungeon)return;
  const kind=$('dungeonType').value,stage=Number($('dungeonTier').value);
@@ -3398,6 +3554,7 @@ function enterDungeon(){
 }
 function spawnDungeonBoss(){
  if(!dungeon||combat||enemies.length)return;
+ if(dungeon.kind==='raid'){spawnRaidBoss();return;}
  if(!CORE.payDungeonEntry(state,dungeon.kind,dungeon.stage,HEROES)){
   dungeon=null;beginTravel(.8);renderPanels();save();toast('💎 รูบี้ไม่พอ · หยุดฟาร์มดันเจี้ยน');return;
  }
@@ -3409,6 +3566,7 @@ function spawnDungeonBoss(){
 }
 function finishDungeon(success,cancel=false){
  const d=dungeon;if(!d)return;
+ if(d.kind==='raid'){finishRaid(success,cancel);return;}
  dungeon=null;
  const amount=success&&d.paid?CORE.claimDungeon(state,d.kind,d.stage,HEROES):0;d.paid=false;
  if(amount&&!studioMode)window.AUTOCHEST_RANK?.record(d.kind,d.tier,state);
@@ -3420,9 +3578,10 @@ $('dungeonRepeat').addEventListener('change',()=>{state.dungeonRepeat=$('dungeon
 $('dungeonType').addEventListener('change',renderDungeonControls);
 $('dungeonTier').addEventListener('change',renderDungeonControls);
 $('enterDungeonBtn').addEventListener('click',enterDungeon);
+initRaidUI();
 function switchMode(mode){
  if(studioMode||mode==='nightmare'&&!CORE.nightmareUnlocked(state))return;
- if(dungeon){if(!confirm('ออกจากดันเจี้ยน? ไม่คืนค่าเข้ารอบที่เริ่มแล้ว'))return;finishDungeon(false,true);}
+ if(dungeon){if(!confirm(dungeon.kind==='raid'?'ออกจากเรด?':'ออกจากดันเจี้ยน? ไม่คืนค่าเข้ารอบที่เริ่มแล้ว'))return;finishDungeon(false,true);}
  if(state.mode===mode)return;
  state.mode=mode;syncFarmRecords();if(state.farmMode==='smart')state.farmStages[state.mode]=CORE.farmMaxStage(state);waveCount=0;beginTravel(.8);renderPanels();save();
  toast(mode==='nightmare'?'☾ Nightmare · ฟาร์ม ×2':'กลับสู่ Normal');
@@ -3430,7 +3589,7 @@ function switchMode(mode){
 $('normalModeBtn').addEventListener('click',()=>switchMode('normal'));
 $('nightmareModeBtn').addEventListener('click',()=>switchMode('nightmare'));
 $('challengeBtn').addEventListener('click',()=>{
- if(dungeon){if(confirm('ออกจากดันเจี้ยน? รางวัลที่รับแล้วไม่หาย แต่ไม่คืนค่าเข้ารอบที่เริ่มแล้ว'))finishDungeon(false,true);return;}
+ if(dungeon){if(confirm(dungeon.kind==='raid'?'ออกจากเรด? อุปกรณ์ที่ได้รับแล้วจะคงอยู่':'ออกจากดันเจี้ยน? รางวัลที่รับแล้วไม่หาย แต่ไม่คืนค่าเข้ารอบที่เริ่มแล้ว'))finishDungeon(false,true);return;}
  const p=run();if(farming()||!CORE.canChallengeStage(p,HEROES)||p.kills<CORE.killsNeeded(p.stage)||combat?.boss)return;
  p.bossRetryWaves=0;
  beginTravel(.2);spawnBossEncounter();updateResources();save();

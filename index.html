@@ -32,6 +32,7 @@ window.addEventListener('load',function(){
 });
 function idleHardReload(){const u=new URL(location.href);u.searchParams.set('reload',Date.now().toString());location.replace(u.href);}
 </script>
+<link rel="stylesheet" href="./src/raid.css?v=1">
 </head>
 <body class="ui-rework world-nexus-hud pixel-rpg">
 <div class="app-shell">
@@ -122,7 +123,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
    <div class="card-heading"><div><small>WORLD NEXUS</small><h3>กิจกรรม</h3></div></div>
    <div class="activity-tiles">
     <button type="button" data-open-panel="farm" class="activity-tile farm-tile"><span aria-hidden="true">◈</span><div><strong>ล่าทรัพยากร</strong><small>เลือกด่านและตั้งค่าฟาร์มอัตโนมัติ</small></div><b aria-hidden="true">›</b></button>
-    <button type="button" data-open-panel="dungeon" class="activity-tile dungeon-tile"><span aria-hidden="true">⚔</span><div><strong>ดันเจี้ยนทรัพยากร</strong><small>ทดสอบทีมเพื่อรับ Gold และ EXP</small></div><b aria-hidden="true">›</b></button>
+    <button type="button" data-open-panel="raid" class="activity-tile dungeon-tile"><span aria-hidden="true">🐉</span><div><strong>Raid &amp; Equipment</strong><small>เรดบอสและคลังอาวุธเกราะ</small></div><b aria-hidden="true">›</b></button><button type="button" data-open-panel="dungeon" class="activity-tile dungeon-tile"><span aria-hidden="true">⚔</span><div><strong>ดันเจี้ยนทรัพยากร</strong><small>ทดสอบทีมเพื่อรับ Gold และ EXP</small></div><b aria-hidden="true">›</b></button>
     <a class="activity-tile" href="./leaderboard.html"><span aria-hidden="true">♜</span><div><strong>อันดับผู้เล่น</strong><small>สถิติสูงสุดแยกตามโหมด</small></div><b aria-hidden="true">›</b></a>
     <a class="activity-tile adventure-tile" href="./adventure.html"><span aria-hidden="true">✦</span><div><strong>Dungeon Adventure</strong><small>ออกผจญภัยและต่อสู้ด้วยตัวเอง</small></div><b aria-hidden="true">›</b></a>
    </div>
@@ -131,7 +132,28 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 </div>
 <div class="modal management-modal" id="panel-farm" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog hub-dialog" role="dialog" aria-modal="true" aria-label="◈ ตั้งค่าการฟาร์ม"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card"><div class="card-heading"><h3>◈ ตั้งค่าการฟาร์ม</h3></div><details class="resource-dungeons farm-settings" id="farmSettings" open><summary><span>♟ AUTO FARM</span><small>เลือกด่าน / วัดผล</small></summary>
 <div class="farm-controls"><label>โหมด<select id="farmMode"><option value="push">ดันด่าน</option><option value="manual">ล็อกด่านฟาร์ม</option><option value="smart">Smart Farm</option></select></label><label>ด่านฟาร์ม<select id="farmStage"></select></label><label>เป้าหมาย<select id="farmGoal"><option value="gold">Gold</option><option value="exp">EXP</option><option value="rubies">Ruby</option><option value="tickets">ตั๋วสุ่ม</option></select></label></div>
-<div id="farmStatus" class="dungeon-reward"></div><div id="farmRates" class="dungeon-help"></div><p class="dungeon-help">เลือกด่านที่ผ่านแล้ว · Smart ทดลองหลายด่านจากการต่อสู้จริง · สถิติเริ่มใหม่เมื่อเปลี่ยนทีม/เลเวล/ดาว/ตำแหน่ง</p></details><button type="button" class="control-btn hub-return" data-close-panel>กลับสนาม</button></section></div></div><div class="modal management-modal" id="panel-dungeon" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog hub-dialog" role="dialog" aria-modal="true" aria-label="⚔ ดันเจี้ยนทรัพยากร"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card"><div class="card-heading"><h3>⚔ ดันเจี้ยนทรัพยากร</h3></div><details class="resource-dungeons" id="resourceDungeons" open><summary><span>✦ ดันเจี้ยนทรัพยากร</span><small id="dungeonRemaining">💎 1,000 / รอบ</small></summary><div class="dungeon-controls"><label>ประเภท<select id="dungeonType"><option value="gold">🪙 ทอง</option><option value="exp">📘 EXP</option></select></label><label>ระดับความยาก<select id="dungeonTier"></select></label><button id="enterDungeonBtn" type="button" class="control-btn">⚔ เข้าดันเจี้ยน</button></div><div id="dungeonReward" class="dungeon-reward"></div><label class="dungeon-repeat"><input id="dungeonRepeat" type="checkbox" checked> ฟาร์มซ้ำอัตโนมัติ</label><p class="dungeon-help">ค่าเข้า 1,000 รูบี้ทุกครั้ง · ไม่คืนเมื่อแพ้หรือออก · ฟาร์มซ้ำจนรูบี้ไม่พอหรือแพ้ · ไม่จำกัดรอบ</p></details><button type="button" class="control-btn hub-return" data-close-panel>กลับสนาม</button></section></div></div>
+<div id="farmStatus" class="dungeon-reward"></div><div id="farmRates" class="dungeon-help"></div><p class="dungeon-help">เลือกด่านที่ผ่านแล้ว · Smart ทดลองหลายด่านจากการต่อสู้จริง · สถิติเริ่มใหม่เมื่อเปลี่ยนทีม/เลเวล/ดาว/ตำแหน่ง</p></details><button type="button" class="control-btn hub-return" data-close-panel>กลับสนาม</button></section></div></div><div class="modal management-modal" id="panel-raid" hidden>
+ <div class="modal-overlay" data-close-panel></div>
+ <div class="management-dialog hub-dialog raid-dialog" role="dialog" aria-modal="true" aria-label="เรดและอุปกรณ์">
+  <button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button>
+  <section class="side-card raid-hub">
+   <div class="raid-hero-banner"><img src="./assets/raid/milim/idle.webp" alt="มิลิม"><div><h3>RAID BOSS · มิลิม</h3><p>เซ็ตทำลายล้าง · ครบ 2 ชิ้น เพิ่มความเสียหาย 20%</p><p>ชนะหนึ่งรอบ รับดาบหรือเกราะสุ่ม 1 ชิ้น · 120 วิ · ไม่เสียค่าเข้า</p></div></div>
+   <div class="raid-controls"><label>ระดับความยาก <select id="raidTier"><option value="20">1 · ด่านอ้างอิง 20</option><option value="40">2 · ด่านอ้างอิง 40</option><option value="60">3 · ด่านอ้างอิง 60</option><option value="80">4 · ด่านอ้างอิง 80</option><option value="100">5 · ด่านอ้างอิง 100</option><option value="120">6 · ด่านอ้างอิง 120</option><option value="140">7 · ด่านอ้างอิง 140</option></select></label><label><input type="checkbox" id="raidAuto"> Auto Raid</label><button type="button" id="raidStart" class="control-btn">เริ่มเรด</button><button type="button" id="raidStop" class="control-btn">หยุดเรด</button></div>
+   <p id="raidState"></p><div class="raid-info"><strong>สรุปรอบล่าสุด</strong><p id="raidSummary" aria-live="polite"></p><strong>คลังอุปกรณ์ <span id="raidCapacity"></span></strong></div>
+   <details class="raid-settings"><summary>ตั้งค่าขายอัตโนมัติ</summary><label><input id="raidSellEnabled" type="checkbox"> เปิดขายอัตโนมัติ</label>
+    <p>เก็บเฉพาะออฟหลักและออฟรองที่ตรงเงื่อนไขทั้งสองกลุ่ม · ไม่เลือกกลุ่มใด = ไม่จำกัดกลุ่มนั้น · Ctrl/Command เพื่อเลือกหลายค่า</p>
+    <div class="raid-filter-grid"><label>ออฟหลักที่ต้องการเก็บ<select id="raidMainFilter" multiple size="5"></select></label><label>ออฟรองที่ต้องการเก็บ<select id="raidSubFilter" multiple size="5"></select></label></div>
+    <label>จำนวนออฟรองที่ต้องตรงขั้นต่ำ <select id="raidMinSub"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+   </details>
+   <div class="raid-loadout"><h3>อุปกรณ์ฮีโร่</h3><label>เลือกฮีโร่ <select id="raidHero"></select></label><div id="raidEquipped"></div><p id="raidTotalStats"></p><small>เปลี่ยนและตีบวกของได้เมื่อไม่ได้อยู่ในเรด · ออฟรองสูงสุด 5 เท่าของค่าพื้นฐาน · +15 สูงสุด</small></div>
+   <div class="raid-controls"><label>คลังอุปกรณ์ <select id="raidSlotFilter"><option value="all">ทั้งหมด</option><option value="weapon">อาวุธ</option><option value="armor">เกราะ</option></select></label><label><input type="checkbox" id="raidLastOnly"> เฉพาะเรดล่าสุด</label><button id="raidPrev" type="button">ก่อนหน้า</button><span id="raidPageLabel"></span><button id="raidNext" type="button">ถัดไป</button></div>
+   <div id="raidInventory"></div>
+   <p class="raid-future">เรดไซตามะและอิม: ยังไม่เปิดใช้งาน</p>
+   <button type="button" class="control-btn hub-return" data-close-panel>กลับสนาม</button>
+  </section>
+ </div>
+</div>
+<div class="modal management-modal" id="panel-dungeon" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog hub-dialog" role="dialog" aria-modal="true" aria-label="⚔ ดันเจี้ยนทรัพยากร"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section class="side-card"><div class="card-heading"><h3>⚔ ดันเจี้ยนทรัพยากร</h3></div><details class="resource-dungeons" id="resourceDungeons" open><summary><span>✦ ดันเจี้ยนทรัพยากร</span><small id="dungeonRemaining">💎 1,000 / รอบ</small></summary><div class="dungeon-controls"><label>ประเภท<select id="dungeonType"><option value="gold">🪙 ทอง</option><option value="exp">📘 EXP</option></select></label><label>ระดับความยาก<select id="dungeonTier"></select></label><button id="enterDungeonBtn" type="button" class="control-btn">⚔ เข้าดันเจี้ยน</button></div><div id="dungeonReward" class="dungeon-reward"></div><label class="dungeon-repeat"><input id="dungeonRepeat" type="checkbox" checked> ฟาร์มซ้ำอัตโนมัติ</label><p class="dungeon-help">ค่าเข้า 1,000 รูบี้ทุกครั้ง · ไม่คืนเมื่อแพ้หรือออก · ฟาร์มซ้ำจนรูบี้ไม่พอหรือแพ้ · ไม่จำกัดรอบ</p></details><button type="button" class="control-btn hub-return" data-close-panel>กลับสนาม</button></section></div></div>
 <div class="modal management-modal" id="panel-upgrade" hidden><div class="modal-overlay" data-close-panel></div><div class="management-dialog hero-studio-dialog" role="dialog" aria-modal="true" aria-label="หอฮีโร่"><button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button><section id="heroEnhance" class="side-card upgrade-card" aria-label="เสริมแกร่งฮีโร่">
        <div class="card-heading"><div><h3>หอฮีโร่</h3></div><span id="upgradeReadyCount" class="count-pill">พร้อมอัป 0 ตัว</span></div>
        <div class="studio-tabs" role="group" aria-label="หน้าฮีโร่"><button type="button" id="studioRosterTab" aria-pressed="true">ทีมและคลัง</button><button type="button" id="studioDetailTab" aria-pressed="false">ข้อมูลฮีโร่</button></div>
@@ -271,15 +293,17 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/characters/heroes/madara.js?v=0.20.158"></script>
 <script defer src="./src/characters/heroes/rin.js?v=0.20.157"></script>
 <script defer src="./src/characters/heroes/sukuna.js?v=0.20.164"></script>
-<script defer src="./src/idle-core.js?v=0.20.164"></script>
+<script defer src="./src/raid-equipment.js?v=1"></script>
+<script defer src="./src/raid-bosses.js?v=1"></script>
+<script defer src="./src/idle-core.js?v=0.20.181"></script>
 <script defer src="./src/idle-tft-combat.js?v=0.20.164"></script>
 <script defer src="./src/sukuna-domain-vfx.js?v=0.20.164"></script>
 <script defer src="./src/idle-vfx.js?v=0.20.155"></script>
 <script defer src="./src/summon-cinematic.js?v=0.20.170"></script>
 <script defer src="./src/game-audio.js?v=0.20.175"></script>
-<script defer src="./src/hero-stats.js?v=0.20.174"></script>
+<script defer src="./src/hero-stats.js?v=0.20.181"></script>
 <script defer src="./src/leaderboard-core.js?v=1"></script>
-<script defer src="./src/idle-game.js?v=0.20.180"></script>
+<script defer src="./src/idle-game.js?v=0.20.181"></script>
 <script defer src="./src/game-hud.js?v=0.20.179"></script>
 <script defer src="./src/summon-lobby.js?v=0.20.177"></script>
 </body></html>

@@ -18,11 +18,11 @@
    {id:'atk',icon:magic?'✦':'⚔',tone:magic?'magic':'attack',label:magic?'โจมตีเวท':'โจมตีกายภาพ',value:fmt(active?.atk??stat.atk)},
    {id:'interval',icon:'»',tone:'speed',label:'โจมตีทุก',value:decimal(attackInterval)+' วิ'},
    {id:'crit',icon:'◎',tone:'critical',label:'โอกาสคริ',value:percent(active?.crit??stat.crit)},
-   {id:'range',icon:'⌖',tone:'speed',label:'ระยะโจมตี',value:h.globalRange?'ทั่วสนาม':decimal(h.range)+' ช่อง'},
+   {id:'range',icon:'⌖',tone:'speed',label:'ระยะโจมตี',value:h.globalRange?'ทั่วสนาม':decimal(active?.gear?h.range+active.gear.range:stat.range??h.range)+' ช่อง'},
    {id:'crit-damage',icon:'✷',tone:'critical',label:'ดาเมจคริ',value:percent(enemy?(active?.critDamage||h.critDamage||1.5):stat.critDamage)},
    {id:'physical-defense',icon:'◆',tone:'defense',label:'เกราะกายภาพ',value:fmt(pd),hint:'ลดดาเมจกายภาพจากเกราะ '+percent(1-tft.defenseMultiplier(defense,'physical'))+' ก่อนเจาะเกราะ'},
    {id:'magic-defense',icon:'◆',tone:'magic',label:'เกราะเวท',value:fmt(md),hint:'ลดดาเมจเวทจากเกราะ '+percent(1-tft.defenseMultiplier(defense,'magic'))+' ก่อนเจาะเกราะ'},
-   {id:'move',icon:'→',tone:'speed',label:'ความเร็วเดิน',value:fmt(h.move)+' px/s'},
+   {id:'move',icon:'→',tone:'speed',label:'ความเร็วเดิน',value:fmt(h.move*(1+(active?.gear?.move??stat.gearMove??0)))+' px/s'},
    {id:'penetration',icon:'➶',tone:'attack',label:'เจาะ DEF / MDEF',value:percent(defense?.physicalPenetration)+' / '+percent(defense?.magicPenetration),hint:'เจาะเกราะกายภาพ / เจาะเกราะเวท'}
   ];
  }

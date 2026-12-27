@@ -1,0 +1,51 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const ctx=vm.createContext({window:{},console});
+for(const f of ['characters.js',...fs.readdirSync('src/characters/heroes').filter(f=>f.endsWith('.js')).map(f=>'characters/heroes/'+f),'raid-equipment.js','raid-bosses.js','idle-core.js','idle-tft-combat.js'])vm.runInContext(fs.readFileSync('src/'+f,'utf8'),ctx);
+const E=ctx.window.AUTOCHEST_EQUIPMENT,C=ctx.window.AUTOCHEST_IDLE_CORE,H=ctx.window.AUTOCHEST_CHARACTERS.HEROES;
+assert.ok(H.raid_milim);assert.ok(!Object.keys(H).includes('raid_milim'));assert.ok(!C.summonOdds(1,H).some(x=>x.id==='raid_milim'));
+const state=C.initial();state.equipment=E.fresh();state.gold=1e9;
+for(let i=0;i<1000;i++){
+ const x=E.roll(state.equipment);
+ assert.ok(E.MAIN[x.slot].includes(x.main));assert.equal(new Set(x.subs.map(s=>s[0])).size,4);
+}
+let a=E.reward(state,'milim',()=>0).item,b=E.reward(state,'milim',()=>.99).item;
+assert.equal(a.slot,'weapon');assert.equal(b.slot,'armor');assert.ok(E.equip(state.equipment,state.owned,'asuna',a.id));assert.ok(E.equip(state.equipment,state.owned,'asuna',b.id));assert.equal(E.bonuses(state.equipment,'asuna').damage,.2);
+assert.equal(E.sell(state,a.id),false);E.unequip(state.equipment,'asuna','weapon');a.locked=true;assert.equal(E.sell(state,a.id),false);assert.ok(E.equip(state.equipment,state.owned,'asuna',a.id));
+for(let i=0;i<15;i++)assert.ok(E.enhance(state,a.id,()=>0));assert.equal(a.plus,15);assert.equal(a.subs[0][1],5);assert.equal(E.value(a.subs[0][1],false,a.subs[0][0]),20);assert.equal(E.enhance(state,a.id),false);
+const unarmed=C.teamHeroStats({...state,equipment:E.fresh()},H,'asuna'),armed=C.teamHeroStats(state,H,'asuna');assert.ok(armed.atk>unarmed.atk);
+assert.equal(E.mitigate(10000,{block:1,reduction:.3,blockBonus:0},()=>0).raw,3500);
+assert.equal(E.mitigate(10000,{block:1,reduction:0,blockBonus:.2},()=>0).raw,3000.0000000000005);
+E.start(state.equipment);state.equipment.filter={enabled:true,main:['block'],sub:[],minSub:1};const sold=E.reward(state,'milim',()=>0);assert.ok(sold.sold);assert.equal(state.equipment.summary.sold,1);
+state.equipment.filter.enabled=false;
+while(state.equipment.items.length<E.CAP)assert.ok(E.reward(state,'milim',()=>.4));
+assert.ok(!E.canEnter(state.equipment));assert.equal(E.reward(state),null);assert.equal(state.equipment.items.length,5000);
+const save=JSON.stringify(state),restored=C.normalized(JSON.parse(save),H);
+assert.equal(restored.equipment.items.length,5000);assert.equal(restored.equipment.equipped.asuna.weapon,a.id);assert.ok(restored.equipment.items.find(x=>x.id===a.id).locked);assert.ok(save.length<2e6);
+const legacy=C.initial();const migrated=C.normalized(JSON.parse(JSON.stringify(legacy)),H);assert.equal(migrated.equipment.items.length,0);assert.equal(migrated.gold,legacy.gold);
+console.log('PASS raid isolation, roll uniqueness, equipment ownership, set bonuses, upgrade cap, block, auto-sale, cap & save migration; full save bytes',Buffer.byteLength(save));
+// Run the actual raid state transitions and attack routines from idle-game.js
+// with the existing combat geometry and instrumented rendering/damage sinks.
+const source=fs.readFileSync('src/idle-game.js','utf8');
+const slice=(a,b)=>source.slice(source.indexOf('function '+a+'('),source.indexOf('function '+b+'('));
+const events=[],hits=[],foe={id:'raid_milim',hp:10000,maxHp:10000,raidStart:0,raidBaseAtk:100,raidBaseDelay:1.65,raidSkill:0,attacks:0,alive:true,x:40,y:20};
+const fighter={id:'asuna',alive:true,hp:1000,x:40,y:60};
+Object.assign(ctx,{TFT:ctx.window.AUTOCHEST_TFT_COMBAT,stageClock:0,fighters:[fighter],combat:foe,visualEffect:e=>events.push(e),unitFx:()=>{},pose:()=>{},playAttackAnimation:()=>{},tftShot:()=>events.push('energy'),syncShieldBar:()=>{},tftDamage:(a,b,p)=>hits.push(p)});
+vm.runInContext(slice('raidMilimPhase','renderRaidStatus').split('let raidPage=')[0]+'\nthis.phase=raidMilimPhase;this.attack=raidMilimAttack;',ctx);
+for(let i=0;i<6;i++)ctx.attack(foe,fighter);
+assert.ok(events.includes('energy')&&events.includes('raidWave')&&events.includes('raidBurst'));
+foe.hp=6500;for(let i=0;i<12;i++)ctx.attack(foe,fighter);assert.ok(events.includes('raidBarrier')&&events.includes('raidMeteor'));assert.equal(foe.shield,1500);
+foe.hp=2900;ctx.stageClock=60;ctx.attack(foe,fighter);assert.ok(events.includes('raidAura'));assert.equal(foe.atk,155);assert.ok(foe.delay<1.65);
+assert.ok(hits.includes(180)&&hits.includes(200)&&hits.includes(220.00000000000003));
+const testState=C.initial();testState.equipment=E.fresh();testState.equipment.auto=true;
+Object.assign(ctx,{EQ:E,state:testState,dungeon:{kind:'raid',paid:true,wins:0},backgroundSession:null,$:()=>({hidden:true}),log:()=>{},save:()=>{},beginTravel:()=>{},renderPanels:()=>{},renderRaidPanel:()=>{},toast:()=>{}});
+vm.runInContext(slice('finishRaid','initRaidUI')+'\nthis.finish=finishRaid;',ctx);
+ctx.finish(true);assert.equal(testState.equipment.items.length,1);assert.ok(ctx.dungeon);assert.equal(ctx.dungeon.paid,false);
+ctx.dungeon.paid=true;ctx.finish(false);assert.equal(ctx.dungeon,null);assert.equal(testState.equipment.summary.losses,1);
+while(testState.equipment.items.length<4999)E.reward(testState);
+ctx.dungeon={kind:'raid',paid:true,wins:0};ctx.finish(true);assert.equal(testState.equipment.items.length,5000);assert.equal(ctx.dungeon,null);
+console.log('PASS actual raid skill cycle, fury, timed scaling, repeat, loss and full-bag stop');
+const timer=performance.now();for(let i=0;i<100000;i++)E.bonuses(restored.equipment,'asuna');console.log('100k equipped bonus lookups with full inventory (ms):',Math.round(performance.now()-timer));
+const html=fs.readFileSync('index.html','utf8'),ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(ids.length,new Set(ids).size,'duplicate HTML IDs');
+for(const match of source.matchAll(/\$\('(raid[A-Za-z]+)'\)/g))assert.ok(ids.includes(match[1]),'missing UI element '+match[1]);
+console.log('PASS raid panel HTML IDs');
