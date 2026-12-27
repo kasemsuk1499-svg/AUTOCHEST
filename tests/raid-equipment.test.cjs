@@ -37,12 +37,12 @@ foe.hp=6500;for(let i=0;i<12;i++)ctx.attack(foe,fighter);assert.ok(events.includ
 foe.hp=2900;ctx.stageClock=60;ctx.attack(foe,fighter);assert.ok(events.includes('raidAura'));assert.equal(foe.atk,155);assert.ok(foe.delay<1.65);
 assert.ok(hits.includes(180)&&hits.includes(200)&&hits.includes(220.00000000000003));
 const testState=C.initial();testState.equipment=E.fresh();testState.equipment.auto=true;
-Object.assign(ctx,{EQ:E,state:testState,dungeon:{kind:'raid',paid:true,wins:0},backgroundSession:null,$:()=>({hidden:true}),log:()=>{},save:()=>{},beginTravel:()=>{},renderPanels:()=>{},renderRaidPanel:()=>{},toast:()=>{}});
+Object.assign(ctx,{EQ:E,state:testState,dungeon:{kind:'raid',paid:true,wins:0,tier:7},backgroundSession:null,$:()=>({hidden:true}),log:()=>{},save:()=>{},beginTravel:()=>{},renderPanels:()=>{},renderRaidPanel:()=>{},toast:()=>{}});
 vm.runInContext(slice('finishRaid','initRaidUI')+'\nthis.finish=finishRaid;',ctx);
-ctx.finish(true);assert.equal(testState.equipment.items.length,1);assert.ok(ctx.dungeon);assert.equal(ctx.dungeon.paid,false);
+ctx.finish(true);assert.equal(testState.equipment.items.length,5);assert.equal(testState.equipment.summary.wins,1);assert.ok(testState.equipment.items.every(x=>x.tier===7));assert.ok(ctx.dungeon);assert.equal(ctx.dungeon.paid,false);
 ctx.dungeon.paid=true;ctx.finish(false);assert.equal(ctx.dungeon,null);assert.equal(testState.equipment.summary.losses,1);
-while(testState.equipment.items.length<4999)E.reward(testState);
-ctx.dungeon={kind:'raid',paid:true,wins:0};ctx.finish(true);assert.equal(testState.equipment.items.length,5000);assert.equal(ctx.dungeon,null);
+while(testState.equipment.items.length<4998)E.reward(testState);
+ctx.dungeon={kind:'raid',paid:true,wins:0,tier:7};ctx.finish(true);assert.equal(testState.equipment.items.length,5000);assert.equal(ctx.dungeon,null);assert.equal(testState.equipment.summary.skipped,3);
 console.log('PASS actual raid skill cycle, fury, timed scaling, repeat, loss and full-bag stop');
 const timer=performance.now();for(let i=0;i<100000;i++)E.bonuses(restored.equipment,'asuna');console.log('100k equipped bonus lookups with full inventory (ms):',Math.round(performance.now()-timer));
 const html=fs.readFileSync('index.html','utf8'),ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
@@ -88,3 +88,30 @@ assert.equal(E.owner(C.normalized(JSON.parse(JSON.stringify(gearState)),H).equip
 assert.ok(!html.includes('id="raidHero"'));assert.ok(!source.includes('data-raid-act="equip"'));
 assert.ok(source.includes("heroEquipmentHtml(id)+"));
 console.log('PASS hero gear slots, shared drops, pagination, main filter, equip, transfer confirmation, unequip, enhancement, raid guard and save persistence');
+
+// Raid quality, quantity, auto-sale, caps and migration.
+const tierState=C.initial();tierState.equipment=E.fresh();tierState.gold=1e9;
+for(let t=1;t<=7;t++){
+ const batch=E.rewardBatch(tierState,'milim',t,()=>0);
+ assert.equal(batch.items.length,[1,2,2,3,3,4,5][t-1]);
+ assert.ok(batch.items.every(r=>r.item.tier===t&&r.item.subs.length===4&&r.item.plus===0));
+ assert.equal(E.mainValue(batch.items[0].item),Math.round(16*(1+(t-1)*.1)*100)/100);
+}
+assert.equal(tierState.equipment.summary.wins,7);assert.equal(tierState.equipment.summary.weapon,20);
+const top=tierState.equipment.items.at(-1);assert.ok(E.equip(tierState.equipment,tierState.owned,'asuna',top.id));
+assert.ok(Math.abs(E.bonuses(tierState.equipment,'asuna').atk-.296)<1e-9);
+for(let i=0;i<15;i++)assert.ok(E.enhance(tierState,top.id,()=>0));
+assert.equal(E.value(top.subs[0][1],false,top.subs[0][0]),20);
+tierState.equipment.filter={enabled:true,main:[],sub:[],minSub:1,minTier:7};
+const filteredBatch=E.rewardBatch(tierState,'milim',6,()=>0);assert.equal(filteredBatch.sold,4);assert.equal(filteredBatch.kept,0);
+assert.equal(E.rewardBatch(tierState,'milim',7,()=>0).kept,5);
+const persisted=C.normalized(JSON.parse(JSON.stringify(tierState)),H);
+assert.equal(E.item(persisted.equipment,top.id).tier,7);assert.equal(persisted.equipment.filter.minTier,7);
+const legacyGear=JSON.parse(JSON.stringify(tierState));delete legacyGear.equipment.items[0].tier;delete legacyGear.equipment.filter.minTier;
+const migratedGear=C.normalized(legacyGear,H);assert.equal(migratedGear.equipment.items[0].tier,1);assert.equal(migratedGear.equipment.filter.minTier,1);
+assert.equal(E.mainValue(migratedGear.equipment.items[0]),16);
+const base6=C.enemyStats(H.raid_milim,120,true,'normal',1),base7=C.enemyStats(H.raid_milim,140,true,'normal',1);
+assert.ok(E.raidStats(base7,7).hp>E.raidStats(base6,6).hp);assert.ok(E.raidStats(base7,7).atk>E.raidStats(base6,6).atk);
+ctx.state=tierState;ctx.heroGear('asuna');ctx.picker().slot='weapon';ctx.picker().tier='7';ctx.picker().item=top.id;ctx.picker().page=0;
+const topHtml=ctx.heroGear('asuna');assert.ok(topHtml.includes('T7'));assert.ok(topHtml.includes('โจมตี +25.6%'));assert.ok(topHtml.includes('อัป 4 ครั้ง'));
+console.log('PASS seven gear tiers, 1–5 drops, real bonus scaling, same substat ceiling, tier filters, save migration, stronger final difficulty');

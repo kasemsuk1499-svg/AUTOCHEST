@@ -958,7 +958,7 @@ function studioSkillLines(id,hero,p,stats,tags=CORE.teamSynergies(state,HEROES))
  return lines;
 }
 const HERO_GEAR_PAGE=24;
-let heroGearPicker={hero:'',slot:'',main:'all',availability:'all',page:0,item:''};
+let heroGearPicker={hero:'',slot:'',main:'all',availability:'all',tier:'all',page:0,item:''};
 const heroGearSlotName=slot=>slot==='weapon'?'อาวุธ':'เกราะ';
 const heroGearAsset=x=>'./assets/raid/'+escapeText(x.set)+'/'+x.slot+'.webp';
 function heroGearValue(k,n){return Number(n.toFixed(2))+(k==='range'?' ช่อง':'%');}
@@ -969,31 +969,31 @@ function heroGearSubHtml(x){
  }).join('');
 }
 function heroGearIcon(x,owner,current){
- const label=heroGearSlotName(x.slot)+' · '+EQ.SETS[x.set].name+' +'+x.plus+' · '+EQ.STATS[x.main][0];
- return '<button type="button" class="hero-gear-icon" aria-label="'+escapeText(label)+(owner?' · '+escapeText(HEROES[owner]?.name||owner):'')+'" aria-pressed="'+current+'" data-hero-gear-act="inspect" data-item="'+x.id+'"><img loading="lazy" alt="" src="'+heroGearAsset(x)+'"><span class="hero-gear-icon-level">+'+x.plus+'</span>'+(x.locked?'<span class="hero-gear-icon-lock" title="ล็อก">🔒</span>':'')+(owner?'<span class="hero-gear-icon-owner" title="'+escapeText(HEROES[owner]?.name||owner)+'">ใส่อยู่</span>':'')+'<span class="hero-gear-icon-stat">'+escapeText(EQ.STATS[x.main][0])+'</span></button>';
+ const label=heroGearSlotName(x.slot)+' · '+EQ.SETS[x.set].name+' T'+EQ.gearTier(x)+' +'+x.plus+' · '+EQ.STATS[x.main][0];
+ return '<button type="button" class="hero-gear-icon" data-tier="'+EQ.gearTier(x)+'" aria-label="'+escapeText(label)+(owner?' · '+escapeText(HEROES[owner]?.name||owner):'')+'" aria-pressed="'+current+'" data-hero-gear-act="inspect" data-item="'+x.id+'"><img loading="lazy" alt="" src="'+heroGearAsset(x)+'"><span class="hero-gear-icon-level">+'+x.plus+'</span><span class="gear-tier-badge">T'+EQ.gearTier(x)+'</span>'+(x.locked?'<span class="hero-gear-icon-lock" title="ล็อก">🔒</span>':'')+(owner?'<span class="hero-gear-icon-owner" title="'+escapeText(HEROES[owner]?.name||owner)+'">ใส่อยู่</span>':'')+'<span class="hero-gear-icon-stat">'+escapeText(EQ.STATS[x.main][0])+'</span></button>';
 }
 function heroGearDetail(x,id,busy){
  const e=state.equipment,owner=EQ.owner(e,x.id),current=owner===id,dis=busy?' disabled':'';
  const used=x.subs.reduce((sum,s)=>sum+s[1]-1,0);
- return '<article class="hero-gear-detail"><div class="hero-gear-detail-title"><img alt="" src="'+heroGearAsset(x)+'"><div><strong>'+heroGearSlotName(x.slot)+' · '+escapeText(EQ.SETS[x.set].name)+' <em>+'+x.plus+'</em></strong><small>'+(owner?'สวมใส่: '+escapeText(HEROES[owner]?.name||owner):'อยู่ในคลังส่วนกลาง')+'</small></div><button type="button" aria-label="'+(x.locked?'ปลดล็อก':'ล็อก')+'" data-hero-gear-act="lock" data-item="'+x.id+'">'+(x.locked?'🔒':'🔓')+'</button></div>'+
- '<div class="hero-gear-main"><small>ออฟหลัก</small><strong>'+escapeText(raidStatText(x.main,EQ.STATS[x.main][1]))+'</strong></div><div class="hero-gear-subheading"><strong>ออฟรอง</strong><small>อัปแล้ว '+used+' / 5 ครั้ง</small></div><div class="hero-gear-subrows">'+heroGearSubHtml(x)+'</div>'+
+ return '<article class="hero-gear-detail"><div class="hero-gear-detail-title"><img alt="" src="'+heroGearAsset(x)+'"><div><strong>'+heroGearSlotName(x.slot)+' · '+escapeText(EQ.SETS[x.set].name)+' · T'+EQ.gearTier(x)+' <em>+'+x.plus+'</em></strong><small>'+(owner?'สวมใส่: '+escapeText(HEROES[owner]?.name||owner):'อยู่ในคลังส่วนกลาง')+'</small></div><button type="button" aria-label="'+(x.locked?'ปลดล็อก':'ล็อก')+'" data-hero-gear-act="lock" data-item="'+x.id+'">'+(x.locked?'🔒':'🔓')+'</button></div>'+
+ '<div class="hero-gear-main"><small>ออฟหลัก</small><strong>'+escapeText(raidStatText(x.main,EQ.mainValue(x)))+'</strong></div><div class="hero-gear-subheading"><strong>ออฟรอง</strong><small>อัปแล้ว '+used+' / 5 ครั้ง</small></div><div class="hero-gear-subrows">'+heroGearSubHtml(x)+'</div>'+
  '<div class="hero-gear-actions"><button type="button" class="hero-gear-primary" data-hero-gear-act="'+(current?'unequip':'equip')+'" data-slot="'+x.slot+'" data-item="'+x.id+'"'+dis+'>'+(current?'ถอดอุปกรณ์':owner?'ย้ายมาใส่':'สวมใส่')+'</button><button type="button" data-hero-gear-act="enhance" data-item="'+x.id+'"'+(busy||x.plus>=15||state.gold<EQ.upgradeCost(x)?' disabled':'')+'>'+(x.plus>=15?'MAX +15':'ตีบวก · '+fmt(EQ.upgradeCost(x))+' G')+'</button><button type="button" data-hero-gear-act="sell" data-item="'+x.id+'"'+(owner||x.locked?' disabled':'')+'>ขาย · '+fmt(EQ.saleValue(x))+' G</button></div></article>';
 }
 function heroEquipmentHtml(id){
  if(!EQ||!state.equipment||!state.owned[id]||studioMode)return '';
  const e=state.equipment,slots=e.equipped[id]||{},busy=dungeon?.kind==='raid';
- if(heroGearPicker.hero!==id)heroGearPicker={hero:id,slot:'',main:'all',availability:'all',page:0,item:''};
+ if(heroGearPicker.hero!==id)heroGearPicker={hero:id,slot:'',main:'all',availability:'all',tier:'all',page:0,item:''};
  const p=heroGearPicker,gear=EQ.bonuses(e,id);
  const setBonus=[gear.damage?'ความเสียหาย +'+Math.round(gear.damage*100)+'%':'',gear.penetration?'เจาะเกราะ '+Math.round(gear.penetration*100)+'%':'',gear.blockBonus?'ลดความเสียหายเพิ่มเมื่อบล็อก '+Math.round(gear.blockBonus*100)+'%':''].filter(Boolean).join(' · ');
  let list='';
  if(p.slot){
   const owners=new Map();for(const [hero,loadout] of Object.entries(e.equipped))for(const item of Object.values(loadout))if(item)owners.set(item,hero);
-  const filtered=e.items.filter(x=>x.slot===p.slot&&(p.main==='all'||x.main===p.main)&&(p.availability==='all'||(p.availability==='free'?!owners.has(x.id):owners.has(x.id))));
+  const filtered=e.items.filter(x=>x.slot===p.slot&&(p.main==='all'||x.main===p.main)&&(p.tier==='all'||EQ.gearTier(x)===Number(p.tier))&&(p.availability==='all'||(p.availability==='free'?!owners.has(x.id):owners.has(x.id))));
   const max=Math.max(0,Math.ceil(filtered.length/HERO_GEAR_PAGE)-1);p.page=Math.max(0,Math.min(p.page,max));
   const page=filtered.slice(p.page*HERO_GEAR_PAGE,(p.page+1)*HERO_GEAR_PAGE);
   const active=page.find(x=>x.id===p.item)||page[0];p.item=active?.id||'';
   list='<div class="hero-gear-picker"><div class="hero-gear-head"><strong>คลัง'+heroGearSlotName(p.slot)+'</strong><button type="button" data-hero-gear-act="close">ปิด</button></div>'+
-   '<div class="hero-gear-filters"><label>ออฟหลัก <select data-hero-gear-filter><option value="all">ทั้งหมด</option>'+EQ.MAIN[p.slot].map(k=>'<option value="'+k+'"'+(p.main===k?' selected':'')+'>'+escapeText(EQ.STATS[k][0])+'</option>').join('')+'</select></label><label>สถานะ <select data-hero-gear-availability>'+[['all','ทั้งหมด'],['free','ยังไม่ได้ใส่'],['equipped','สวมใส่อยู่']].map(([v,t])=>'<option value="'+v+'"'+(p.availability===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label></div>'+
+   '<div class="hero-gear-filters"><label>ออฟหลัก <select data-hero-gear-filter><option value="all">ทั้งหมด</option>'+EQ.MAIN[p.slot].map(k=>'<option value="'+k+'"'+(p.main===k?' selected':'')+'>'+escapeText(EQ.STATS[k][0])+'</option>').join('')+'</select></label><label>สถานะ <select data-hero-gear-availability>'+[['all','ทั้งหมด'],['free','ยังไม่ได้ใส่'],['equipped','สวมใส่อยู่']].map(([v,t])=>'<option value="'+v+'"'+(p.availability===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label><label>ระดับของ <select data-hero-gear-tier><option value="all">ทุกระดับ</option>'+EQ.DIFFICULTIES.map(d=>'<option value="'+d.tier+'"'+(String(d.tier)===p.tier?' selected':'')+'>T'+d.tier+'</option>').join('')+'</select></label></div>'+
    '<div class="hero-gear-workspace"><div class="hero-gear-inventory"><div class="hero-gear-grid">'+(page.map(x=>heroGearIcon(x,owners.get(x.id),x.id===p.item)).join('')||'<p>ไม่มีอุปกรณ์ตามตัวกรอง</p>')+'</div>'+
    '<div class="hero-gear-pages"><button type="button" data-hero-gear-act="prev"'+(p.page===0?' disabled':'')+'>ก่อนหน้า</button><span>'+(p.page+1)+' / '+(max+1)+' · '+fmt(filtered.length)+' ชิ้น</span><button type="button" data-hero-gear-act="next"'+(p.page>=max?' disabled':'')+'>ถัดไป</button></div></div>'+
    (active?heroGearDetail(active,id,busy):'<div class="hero-gear-detail hero-gear-empty">เลือกอุปกรณ์จากคลัง</div>')+'</div></div>';
@@ -1001,7 +1001,7 @@ function heroEquipmentHtml(id){
  return '<section class="hero-gear-panel" data-hero-gear-panel><div class="hero-gear-head"><h4>อุปกรณ์สวมใส่</h4><small>คลังส่วนกลาง '+fmt(e.items.length)+' / '+fmt(EQ.CAP)+'</small></div>'+
   '<div class="hero-gear-slots">'+['weapon','armor'].map(slot=>{
    const x=EQ.item(e,slots[slot]);
-   return '<button type="button" class="hero-gear-slot" aria-pressed="'+(p.slot===slot)+'" data-hero-gear-act="choose" data-slot="'+slot+'"><span class="hero-gear-slot-picture">'+(x?'<img alt="" src="'+heroGearAsset(x)+'"><b>+'+x.plus+'</b>':'<span aria-hidden="true">'+(slot==='weapon'?'⚔':'🛡')+'</span>')+'</span><span class="hero-gear-slot-label"><strong>'+heroGearSlotName(slot)+'</strong><small>'+(x?escapeText(EQ.SETS[x.set].name)+' · '+escapeText(raidStatText(x.main,EQ.STATS[x.main][1])):'ช่องว่าง · เลือกใส่')+'</small></span></button>';
+   return '<button type="button" class="hero-gear-slot" aria-pressed="'+(p.slot===slot)+'" data-hero-gear-act="choose" data-slot="'+slot+'"><span class="hero-gear-slot-picture">'+(x?'<img alt="" src="'+heroGearAsset(x)+'"><b>+'+x.plus+'</b>':'<span aria-hidden="true">'+(slot==='weapon'?'⚔':'🛡')+'</span>')+'</span><span class="hero-gear-slot-label"><strong>'+heroGearSlotName(slot)+'</strong><small>'+(x?escapeText(EQ.SETS[x.set].name)+' · T'+EQ.gearTier(x)+' · '+escapeText(raidStatText(x.main,EQ.mainValue(x))):'ช่องว่าง · เลือกใส่')+'</small></span></button>';
   }).join('')+'</div><p class="hero-gear-bonus">'+(setBonus?'✓ โบนัสเซ็ต: '+escapeText(setBonus):'โบนัสเซ็ต: ต้องใส่อาวุธและเกราะเซ็ตเดียวกัน')+'</p>'+
   (busy?'<small>หยุดเรดก่อนเปลี่ยนอุปกรณ์หรือตีบวก</small>':'')+list+'</section>';
 }
@@ -1030,7 +1030,7 @@ function handleHeroGearClick(ev){
  const b=ev.target.closest('[data-hero-gear-act]');if(!b||b.disabled)return;
  const act=b.dataset.heroGearAct,p=heroGearPicker;if(p.hero!==selected)return;
  if(act==='choose'&&Object.hasOwn(EQ.MAIN,b.dataset.slot)){
-  p.slot=b.dataset.slot;p.main='all';p.availability='all';p.page=0;p.item=state.equipment.equipped[selected]?.[p.slot]||'';
+  p.slot=b.dataset.slot;p.main='all';p.availability='all';p.tier='all';p.page=0;p.item=state.equipment.equipped[selected]?.[p.slot]||'';
   if(p.item){const index=state.equipment.items.filter(x=>x.slot===p.slot).findIndex(x=>x.id===p.item);p.page=Math.max(0,Math.floor(index/HERO_GEAR_PAGE));}
   refreshHeroGear();return;
  }
@@ -1869,7 +1869,7 @@ function spawnMonster(boss=false,cell=null,quiet=false,forcedId=null){
  const stat=CORE.enemyStats(HEROES[id],stage,boss,dungeon?'normal':state.mode,night()&&!boss?CORE.nightmareStars(stage):1);
  if(dungeon?.kind==='raid'){
   // Scale from the existing boss curve; fixed per selected difficulty, not from player power.
-  stat.hp=Math.round(stat.hp*3);stat.atk=Math.round(stat.atk*.85);stat.stars=1;stat.delay=1.65;
+  Object.assign(stat,EQ.raidStats(stat,dungeon.tier));
  }else if(dungeon){stat.hp=Math.max(1,Math.round(stat.hp*.45));stat.atk=Math.max(1,Math.round(stat.atk*.5));stat.stars=1;}
  const hero=CORE.enemyHero(HEROES[id],stat.stars,boss),hp=stat.hp,openingStacks=CORE.openingSkillStacks(hero);
  const entry=cell?boardPoint(cell[0],cell[1]):
@@ -3398,7 +3398,7 @@ $('heroDetails').addEventListener('click',handleHeroGearClick);
 $('heroDetails').addEventListener('change',e=>{
  if(heroGearPicker.hero!==selected)return;
  if(e.target.matches('[data-hero-gear-filter]'))heroGearPicker.main=e.target.value;
- else if(e.target.matches('[data-hero-gear-availability]'))heroGearPicker.availability=e.target.value;else return;
+ else if(e.target.matches('[data-hero-gear-availability]'))heroGearPicker.availability=e.target.value;else if(e.target.matches('[data-hero-gear-tier]'))heroGearPicker.tier=e.target.value;else return;
  heroGearPicker.page=0;heroGearPicker.item='';refreshHeroGear();
 });
 $('heroDetails').addEventListener('click',e=>{
@@ -3548,15 +3548,17 @@ function raidMilimAttack(foe,target){
  }
  for(const u of victims){if(!combat||!foe.alive||foe.hp<=0)break;if(event)visualEffect(event,foe,u.x,u.y);tftDamage(foe,u,foe.atk*power,0,false,false,null,false,true);}
 }
-let raidPage=0,raidFilterSlot='all',raidLastOnly=false;
+let raidPage=0,raidFilterSlot='all',raidLastOnly=false,raidFilterTier='all';
 function renderRaidStatus(){
  if(!$('raidCapacity')||!state.equipment)return;
  const e=state.equipment,s=e.summary,active=dungeon?.kind==='raid',full=!EQ.canEnter(e);
  setText($('raidCapacity'),fmt(e.items.length)+' / '+fmt(EQ.CAP));
- setText($('raidSummary'),'รอบ '+s.rounds+' · ชนะ '+s.wins+' · แพ้ '+s.losses+' · ดาบ '+s.weapon+' · เกราะ '+s.armor+' · เก็บ '+s.kept+' · ขาย '+s.sold+' · Gold +'+fmt(s.gold));
+ setText($('raidSummary'),'รอบ '+s.rounds+' · ชนะ '+s.wins+' · แพ้ '+s.losses+' · ดาบ '+s.weapon+' · เกราะ '+s.armor+' · เก็บ '+s.kept+' · ขาย '+s.sold+' · Gold +'+fmt(s.gold)+(s.skipped?' · พลาดเพราะคลังเต็ม '+s.skipped+' ชิ้น':''));
  setText($('raidState'),full?'กระเป๋าเต็ม · ไม่สามารถเริ่มเรด':active?(e.auto?'กำลัง Auto Raid':'กำลังต่อสู้รอบเดียว'):'พร้อมเข้าเรด');
  const start=$('raidStart'),stop=$('raidStop');start.disabled=!!dungeon||full||studioMode||!state.squad.length;stop.disabled=!active;
  $('raidAuto').checked=e.auto; $('raidTier').disabled=!!dungeon;
+ const d=EQ.difficulty(active?dungeon.tier:Number($('raidTier').value)/20);
+ setText($('raidDropPreview'),'T'+d.tier+' · '+d.drops+' ชิ้นต่อชัยชนะ · ออฟหลัก +'+Math.round((d.mainMultiplier-1)*100)+'% จาก T1');
 }
 function raidStatText(k,n){return EQ.STATS[k][0]+' +'+Number(n.toFixed(2))+(k==='range'?' ช่อง':'%');}
 function renderRaidPanel(){
@@ -3564,16 +3566,16 @@ function renderRaidPanel(){
  renderRaidStatus();
  const e=state.equipment,busy=dungeon?.kind==='raid';
  const filter=e.filter;
- $('raidSellEnabled').checked=filter.enabled; $('raidMinSub').value=String(filter.minSub);
+ $('raidSellEnabled').checked=filter.enabled; $('raidMinSub').value=String(filter.minSub);$('raidMinTier').value=String(filter.minTier||1);
  for(const n of $('raidMainFilter').options)n.selected=filter.main.includes(n.value);
  for(const n of $('raidSubFilter').options)n.selected=filter.sub.includes(n.value);
- const filtered=e.items.filter(x=>(raidFilterSlot==='all'||x.slot===raidFilterSlot)&&(!raidLastOnly||Number(x.id.slice(1))>=e.summary.startId));
+ const filtered=e.items.filter(x=>(raidFilterSlot==='all'||x.slot===raidFilterSlot)&&(raidFilterTier==='all'||EQ.gearTier(x)===Number(raidFilterTier))&&(!raidLastOnly||Number(x.id.slice(1))>=e.summary.startId));
  const max=Math.max(0,Math.ceil(filtered.length/30)-1);raidPage=Math.min(raidPage,max);
  setText($('raidPageLabel'),(raidPage+1)+' / '+(max+1)+' · '+fmt(filtered.length)+' ชิ้น');
  $('raidPrev').disabled=raidPage===0;$('raidNext').disabled=raidPage>=max;
  $('raidInventory').innerHTML=filtered.slice(raidPage*30,(raidPage+1)*30).map(x=>{
   const who=EQ.owner(e,x.id),set=EQ.SETS[x.set],label=x.slot==='weapon'?'ดาบ':'เกราะ',asset='./assets/raid/'+x.set+'/'+x.slot+'.webp';
-  return '<article class="raid-item"><img loading="lazy" alt="'+label+'" src="'+asset+'"><div><strong>'+label+' · '+escapeText(set.name)+' +'+x.plus+'</strong><b>'+escapeText(raidStatText(x.main,EQ.STATS[x.main][1]))+'</b><small>'+x.subs.map(([k,n])=>escapeText(raidStatText(k,EQ.value(n,false,k)))).join(' · ')+'</small><small>'+(who?'สวมใส่: '+escapeText(HEROES[who]?.name||who):'ว่าง')+(x.locked?' · 🔒':'')+'</small><div class="raid-actions"><button data-raid-act="enhance" data-id="'+x.id+'"'+(x.plus>=15||state.gold<EQ.upgradeCost(x)||busy?' disabled':'')+'>+1 · '+fmt(EQ.upgradeCost(x))+' G</button><button data-raid-act="lock" data-id="'+x.id+'">'+(x.locked?'ปลดล็อก':'ล็อก')+'</button><button data-raid-act="sell" data-id="'+x.id+'"'+(who||x.locked?' disabled':'')+'>ขาย '+fmt(EQ.saleValue(x))+' G</button></div></div></article>';
+  return '<article class="raid-item"><img loading="lazy" alt="'+label+'" src="'+asset+'"><div><strong>'+label+' · '+escapeText(set.name)+' · T'+EQ.gearTier(x)+' +'+x.plus+'</strong><b>'+escapeText(raidStatText(x.main,EQ.mainValue(x)))+'</b><small>'+x.subs.map(([k,n])=>escapeText(raidStatText(k,EQ.value(n,false,k)))).join(' · ')+'</small><small>'+(who?'สวมใส่: '+escapeText(HEROES[who]?.name||who):'ว่าง')+(x.locked?' · 🔒':'')+'</small><div class="raid-actions"><button data-raid-act="enhance" data-id="'+x.id+'"'+(x.plus>=15||state.gold<EQ.upgradeCost(x)||busy?' disabled':'')+'>+1 · '+fmt(EQ.upgradeCost(x))+' G</button><button data-raid-act="lock" data-id="'+x.id+'">'+(x.locked?'ปลดล็อก':'ล็อก')+'</button><button data-raid-act="sell" data-id="'+x.id+'"'+(who||x.locked?' disabled':'')+'>ขาย '+fmt(EQ.saleValue(x))+' G</button></div></div></article>';
  }).join('')||'<p>ยังไม่มีอุปกรณ์ตามตัวกรอง</p>';
 }
 function enterRaid(){
@@ -3595,9 +3597,9 @@ function finishRaid(success,cancel=false){
  const d=dungeon;if(!d||d.kind!=='raid')return;
  const e=state.equipment;dungeon=null;
  let reward=null;
- if(d.paid&&!cancel){if(success)reward=EQ.reward(state,'milim');else EQ.loss(e);}
+ if(d.paid&&!cancel){if(success)reward=EQ.rewardBatch(state,'milim',d.tier);else EQ.loss(e);}
  d.paid=false;
- if(reward){d.wins++;log('🏆 เรดมิลิม · '+(reward.item.slot==='weapon'?'ดาบ':'เกราะ')+(reward.sold?' · ขายอัตโนมัติ':' · เข้ากระเป๋า'));}
+ if(reward){d.wins++;log('🏆 เรดมิลิม · T'+reward.tier+' · ได้ '+reward.items.length+' ชิ้น · เก็บ '+reward.kept+' · ขาย '+reward.sold+(reward.skipped?' · คลังเต็ม พลาด '+reward.skipped+' ชิ้น':''));}
  if(reward&&e.auto&&EQ.canEnter(e)){
   dungeon=d;save();beginTravel(.8);if(!backgroundSession&&!$('panel-raid').hidden)renderRaidPanel();return;
  }
@@ -3610,10 +3612,12 @@ function initRaidUI(){
  $('raidStart').addEventListener('click',enterRaid);
  $('raidStop').addEventListener('click',()=>{if(dungeon?.kind==='raid')finishRaid(false,true);});
  $('raidAuto').addEventListener('change',()=>{state.equipment.auto=$('raidAuto').checked;save();renderRaidStatus();});
- for(const id of ['raidSellEnabled','raidMainFilter','raidSubFilter','raidMinSub'])$(id).addEventListener('change',()=>{
+ for(const id of ['raidSellEnabled','raidMainFilter','raidSubFilter','raidMinSub','raidMinTier'])$(id).addEventListener('change',()=>{
   const f=state.equipment.filter;f.enabled=$('raidSellEnabled').checked;
-  f.main=[...$('raidMainFilter').selectedOptions].map(o=>o.value);f.sub=[...$('raidSubFilter').selectedOptions].map(o=>o.value);f.minSub=Number($('raidMinSub').value);save();
+  f.main=[...$('raidMainFilter').selectedOptions].map(o=>o.value);f.sub=[...$('raidSubFilter').selectedOptions].map(o=>o.value);f.minSub=Number($('raidMinSub').value);f.minTier=Number($('raidMinTier').value);save();
  });
+ $('raidTier').addEventListener('change',renderRaidStatus);
+ $('raidItemTier').addEventListener('change',()=>{raidFilterTier=$('raidItemTier').value;raidPage=0;renderRaidPanel();});
  $('raidSlotFilter').addEventListener('change',()=>{raidFilterSlot=$('raidSlotFilter').value;raidPage=0;renderRaidPanel()});
  $('raidLastOnly').addEventListener('change',()=>{raidLastOnly=$('raidLastOnly').checked;raidPage=0;renderRaidPanel()});
  $('raidPrev').addEventListener('click',()=>{raidPage--;renderRaidPanel()});$('raidNext').addEventListener('click',()=>{raidPage++;renderRaidPanel()});
