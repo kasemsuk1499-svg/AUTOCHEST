@@ -3547,7 +3547,7 @@ window.addEventListener('beforeunload',save);
 window.addEventListener('pagehide',()=>{if(blessingRun)stopBlessingRun('',false);save()});
 window.addEventListener('pageshow',()=>{if(!document.hidden)stopBackground()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(blessingRun)stopBlessingRun('หยุดสุ่มเมื่อสลับแท็บ',false);startBackground();}else stopBackground()});
-renderPanels();log('✨ สนาม AUTOCHEST 6×7 พร้อมสู้แบบ Idle แล้ว');
+renderPanels();log('✨ สนาม ANIME CHEST 6×7 พร้อมสู้แบบ Idle แล้ว');
 beginTravel(1.8);save();
 if(floorResetGift&&!studioMode){log('🎁 อัปเดตชั้นใหม่: กลับด่าน 1 · ตั๋วสุ่ม +100 ใบ');toast('🎁 ตั๋วสุ่ม +100 ใบ! ตัวละครและทรัพยากรเดิมยังอยู่ครบ');}
 window.__AUTOCHEST_IDLE_READY__=true;

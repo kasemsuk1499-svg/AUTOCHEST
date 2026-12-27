@@ -72,7 +72,7 @@
    const raw=localStorage.getItem(window.AUTOCHEST_IDLE_CORE.KEY);
    if(!raw||JSON.parse(raw).version!==1){status.textContent='ยังไม่พบเซฟที่พร้อมสำรอง';return;}
    const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
-   const link=document.createElement('a');link.href=url;link.download='AUTOCHEST-save-'+new Date().toISOString().slice(0,10)+'.json';
+   const link=document.createElement('a');link.href=url;link.download='ANIME-CHEST-save-'+new Date().toISOString().slice(0,10)+'.json';
    document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
    status.textContent='ส่งออกเซฟอัตโนมัติล่าสุดแล้ว';
   }catch(_){status.textContent='ไม่สามารถส่งออกเซฟได้ กรุณาลองใหม่';}

@@ -1,4 +1,6 @@
-# ✦ AUTOCHEST IDLE — SAO Adventure
+# ✦ ANIME CHEST — World Nexus
+
+Formerly AUTOCHEST. The repository URL and existing save/storage identifiers remain unchanged for backwards compatibility.
 
 A standalone, fan-made **Sword Art Online idle RPG prototype** with gameplay inspired by Seven Knights Idle Adventure (7K Idle), but with original UI, balancing, stage logic and progression. It does **not** clone or host Seven Knights Idle Adventure. No payments, paid pulls or server account services.
 
