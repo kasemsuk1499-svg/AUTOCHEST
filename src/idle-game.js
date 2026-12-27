@@ -425,7 +425,7 @@ function position(actor){
  // The floating Sharingan counter was removed; stack state remains in combat only.
  actor.node.classList.toggle('explosion-casting',actor.hp>0&&!!actor.castUntil&&!actor.totsukaCast&&!actor.exhausted);
  actor.node.classList.toggle('explosion-exhausted',actor.hp>0&&!!actor.exhausted);
- actor.node.classList.toggle('cloaked',actor.cloakUntil>stageClock);
+ actor.node.classList.toggle('cloaked',actor.hp>0&&actor.alive!==false&&actor.cloakUntil>stageClock);
  actor.node.classList.toggle('immortal',TFT.isImmortal(actor,stageClock));
  actor.node.classList.toggle('sukuna-domain',actor.hp>0&&TFT.sukunaDomainActive(actor,stageClock));
  if(actor.id==='sukuna'){
@@ -2028,7 +2028,7 @@ function finishDamage(target){
    if(b.immortal){target.immortalUntil=stageClock+b.immortal;target.sealed=false;}
    if(bar)bar.style.width=target.hp/target.maxHp*100+'%';position(target);visualEffect(b.revive?'revive':'buff',target);if(b.revive){systemEffect('systemRevive',target);blessingVfx(target,'revive');}if(b.immortal)blessingVfx(target,'immortal');unitFx(target,b.revive?'พรคืนชีพ':'พรอมตะ 5 วิ','status');return true;
   }
-  target.alive=false;if(target.id==='sukuna'){target.sukunaDomainUntil=0;position(target);syncDomainScene();}syncSystemStatuses(target);systemEffect('death',target);
+  target.alive=false;target.node?.classList.remove('cloaked');if(target.id==='sukuna'){target.sukunaDomainUntil=0;position(target);syncDomainScene();}syncSystemStatuses(target);systemEffect('death',target);
   revealUnsupportedCloaks(target.side==='ally'?fighters:enemies);
   if(trialContext){if(target.node)target.node.style.opacity='.22'}
   else if(target.side==='enemy')defeatMonster(target);
@@ -3080,7 +3080,7 @@ function queueTrial(mode){
   else if(h.support?.reviveHp){
    const fallen=trial.fighters.find(u=>u!==trial.hero&&u.alive&&!u.revivedByAlly);
    if(!fallen||(trial.hero.supportRevives||0)>=h.support.reviveLimit){trial.note='ใช้สิทธิ์ชุบชีวิตครบแล้ว · รีเซ็ตสนามเพื่อทดลองอีกครั้ง';withTrial(renderTrial);return;}
-   fallen.hp=0;fallen.alive=false;fallen.node.style.opacity='.2';trial.queue=['skill'];
+   fallen.hp=0;fallen.alive=false;fallen.node.classList.remove('cloaked');fallen.node.style.opacity='.2';trial.queue=['skill'];
   }
   else if(h.passive?.sharinganMax)trial.queue=Array(5).fill('normal');
   else if(h.passive?.dodgeChance)trial.queue=Array(5).fill('hit');
