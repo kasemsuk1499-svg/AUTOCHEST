@@ -32,7 +32,7 @@ window.addEventListener('load',function(){
 });
 function idleHardReload(){const u=new URL(location.href);u.searchParams.set('reload',Date.now().toString());location.replace(u.href);}
 </script>
-<link rel="stylesheet" href="./src/raid.css?v=1">
+<link rel="stylesheet" href="./src/raid.css?v=2">
 </head>
 <body class="ui-rework world-nexus-hud pixel-rpg">
 <div class="app-shell">
@@ -145,7 +145,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
     <div class="raid-filter-grid"><label>ออฟหลักที่ต้องการเก็บ<select id="raidMainFilter" multiple size="5"></select></label><label>ออฟรองที่ต้องการเก็บ<select id="raidSubFilter" multiple size="5"></select></label></div>
     <label>จำนวนออฟรองที่ต้องตรงขั้นต่ำ <select id="raidMinSub"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
    </details>
-   <div class="raid-loadout"><h3>อุปกรณ์ฮีโร่</h3><label>เลือกฮีโร่ <select id="raidHero"></select></label><div id="raidEquipped"></div><p id="raidTotalStats"></p><small>เปลี่ยนและตีบวกของได้เมื่อไม่ได้อยู่ในเรด · ออฟรองสูงสุด 5 เท่าของค่าพื้นฐาน · +15 สูงสุด</small></div>
+   <div class="raid-loadout"><h3>คลังส่วนกลาง</h3><p>อุปกรณ์ที่ได้จากเรดเป็นของกลาง ไม่ผูกกับฮีโร่ จัดการสวมใส่หรือถอดได้ที่หน้าข้อมูลฮีโร่แต่ละตัว</p><small>ตีบวกได้สูงสุด +15 · ไม่ขายของที่ล็อกหรือสวมใส่อยู่</small></div>
    <div class="raid-controls"><label>คลังอุปกรณ์ <select id="raidSlotFilter"><option value="all">ทั้งหมด</option><option value="weapon">อาวุธ</option><option value="armor">เกราะ</option></select></label><label><input type="checkbox" id="raidLastOnly"> เฉพาะเรดล่าสุด</label><button id="raidPrev" type="button">ก่อนหน้า</button><span id="raidPageLabel"></span><button id="raidNext" type="button">ถัดไป</button></div>
    <div id="raidInventory"></div>
    <p class="raid-future">เรดไซตามะและอิม: ยังไม่เปิดใช้งาน</p>
@@ -303,7 +303,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/game-audio.js?v=0.20.175"></script>
 <script defer src="./src/hero-stats.js?v=0.20.181"></script>
 <script defer src="./src/leaderboard-core.js?v=1"></script>
-<script defer src="./src/idle-game.js?v=0.20.181"></script>
+<script defer src="./src/idle-game.js?v=0.20.182"></script>
 <script defer src="./src/game-hud.js?v=0.20.179"></script>
 <script defer src="./src/summon-lobby.js?v=0.20.177"></script>
 </body></html>
