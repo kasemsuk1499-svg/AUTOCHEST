@@ -24,8 +24,8 @@ const server=http.createServer((req,res)=>{
    const before=await saved();
    await page.locator('[data-open-panel="summon"]').click();
    await page.locator('#summonFeaturedView').waitFor({state:'visible'});
-   await page.waitForFunction(()=>[...document.querySelectorAll('.celestial-hero img')].every(e=>e.complete&&e.naturalWidth>0));
-   await page.locator('.celestial-hero img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+   await page.waitForFunction(()=>[...document.querySelectorAll('#summonFeaturedView .celestial-hero img')].every(e=>e.complete&&e.naturalWidth>0));
+   await page.locator('#summonFeaturedView .celestial-hero img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    const layout=await page.evaluate(()=>{
     const bounds=s=>document.querySelector(s).getBoundingClientRect().toJSON();
@@ -36,7 +36,19 @@ const server=http.createServer((req,res)=>{
    assert(layout.foot.bottom<=layout.panel.bottom+1&&layout.note.bottom<=layout.panel.bottom+1,'Banner, rates link and disclosure all visible');
    assert(layout.banner.left>=0&&layout.banner.right<=layout.w,'No horizontal clipping');
    if(process.env.SUMMON_SCREENSHOT_DIR&&[1366,390].includes(viewport.width))await page.screenshot({path:path.join(process.env.SUMMON_SCREENSHOT_DIR,'summon-'+viewport.width+'.png')});
-   await page.locator('[data-summon-rates]').click();
+   await page.locator('.summon-lobby-tabs [data-summon-view="standard"]').click();
+   await page.waitForFunction(()=>[...document.querySelectorAll('#summonStandardView .celestial-hero img')].every(e=>e.complete&&e.naturalWidth>0));
+   await page.locator('#summonStandardView .celestial-hero img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+   assert(await page.locator('.summon-standard-banner').isVisible());
+   assert(!(await page.locator('#summonStandardCatalog').evaluate(e=>e.open)),'Default permanent view shows the banner');
+   const standardLayout=await page.evaluate(()=>{const banner=document.querySelector('.summon-standard-banner').getBoundingClientRect(),panel=document.querySelector('#summonBanner').getBoundingClientRect(),catalog=document.querySelector('#summonStandardCatalog').getBoundingClientRect();return {banner:banner.toJSON(),panel:panel.toJSON(),catalog:catalog.toJSON()}});
+   assert(standardLayout.banner.width>Math.min(viewport.width*.65,950));
+   assert(standardLayout.catalog.bottom<=standardLayout.panel.bottom+1,'Permanent banner and catalog link both fit');
+   if(process.env.SUMMON_SCREENSHOT_DIR&&[1366,390].includes(viewport.width)){await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.screenshot({path:path.join(process.env.SUMMON_SCREENSHOT_DIR,'standard-'+viewport.width+'.png')})}
+   await page.locator('#summonStandardCatalog > summary').click();
+   assert(await page.locator('#summonPool').isVisible());
+   await page.locator('.summon-lobby-tabs [data-summon-view="featured"]').click();
+   await page.locator('#summonFeaturedView [data-summon-rates]').click();
    assert(await page.locator('#summonStandardView').isVisible());
    assert(await page.locator('#summonRateDetails').evaluate(e=>e.open));
    assert(await page.locator('#summonTierRates span').count()>0);

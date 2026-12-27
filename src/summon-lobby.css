@@ -90,3 +90,25 @@
  .celestial-tide img{transform:scale(1.1)}
  .celestial-hero:hover img{transform:scale(1.05) translateY(-3px)}
 }
+
+/* The permanent banner has its own featured composition, using the same draw pool. */
+#summonStandardView{flex:1 1 0;display:flex;flex-direction:column;min-height:0;gap:6px}
+.summon-standard-banner{
+ background:radial-gradient(ellipse at 16% 64%,#b080436b,transparent 47%),radial-gradient(ellipse at 86% 64%,#407c8183,transparent 48%),radial-gradient(ellipse at 50% 48%,#a4864990,transparent 61%),linear-gradient(145deg,#223b39,#172b3b 53%,#242b3c);
+ border-color:#a7b28c;
+}
+.summon-standard-banner .celestial-portal{border-color:#f2dba46b;box-shadow:0 0 0 9px #e5d7a00c,0 0 0 24px #e5d7a013,inset 0 0 50px #ead09644,0 0 35px #ead09645}
+.standard-mamon{--glow:#ffc995}
+.standard-rin{--glow:#ffe0a2}
+.standard-daisy{--glow:#b0f0df}
+.standard-catalog{flex:none;color:#c9dbd8}
+.standard-catalog>summary{cursor:pointer;background:#20394a;border:1px solid #738d8a;border-radius:5px;padding:6px 10px;text-align:center;font-size:12px;font-weight:700}
+.standard-catalog[open]>summary{margin-bottom:8px}
+#summonStandardView:has(.standard-catalog[open]){flex:0 0 auto}
+#summonStandardView:has(.standard-catalog[open]) .summon-standard-banner{flex:none;height:clamp(270px,49dvh,460px)}
+@media(max-height:550px) and (min-width:541px){
+ #summonStandardView{flex:0 0 auto}
+}
+@media(min-width:541px) and (min-height:551px){
+ .standard-rin img{transform:scale(1.1)}
+}

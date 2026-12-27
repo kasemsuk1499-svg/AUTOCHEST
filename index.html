@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="./src/game-hud.css?v=0.20.168">
 <link rel="stylesheet" href="./src/summon-cinematic.css?v=0.20.170">
 <link rel="stylesheet" href="./src/pixel-rpg.css?v=0.20.174">
-<link rel="stylesheet" href="./src/summon-lobby.css?v=0.20.176">
+<link rel="stylesheet" href="./src/summon-lobby.css?v=0.20.177">
 <script>
 window.__AUTOCHEST_IDLE_READY__=false;
 window.__idleBootMessage='';
@@ -176,9 +176,21 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
   <details id="exchangeDetails" class="summon-rate-details exchange-details"><summary>🧩 ร้านแลกเศษรวม · เลือกตัวละครได้</summary><p>เศษรวม <b id="exchangeShardValue">0</b> ชิ้น · เศษตัวซ้ำที่เกินจำนวนสำหรับ 5 ดาวเปลี่ยนเป็นเศษรวมอัตโนมัติ แม้ยังไม่อัปดาว · R +1 / SR +2 / SSR +5 / UR +20 / LR +50</p><div id="exchangeList"></div></details>
   </section>
   <section class="summon-lobby-view" id="summonStandardView" hidden>
+   <div class="summon-celestial-banner summon-standard-banner">
+    <div class="celestial-heading"><div><small>CHRONICLE HEROES</small><h3>ตู้มาตรฐาน</h3></div><span>ตู้ถาวร</span></div>
+    <div class="celestial-portal" aria-hidden="true"></div>
+    <div class="celestial-heroes">
+     <button class="celestial-hero standard-mamon" type="button" data-trial-hero="mamon" aria-label="ทดลองมาม่อน"><img loading="lazy" decoding="async" src="./assets/heroes/mamon/idle.png" alt=""><span class="celestial-name">มาม่อน</span><small>SSR · นักรบ</small></button>
+     <button class="celestial-hero standard-rin" type="button" data-trial-hero="rin" aria-label="ทดลองริน"><img loading="lazy" decoding="async" src="./assets/heroes/rin/idle.png" alt=""><span class="celestial-name">ริน</span><small>UR · มังกรสวรรค์</small></button>
+     <button class="celestial-hero standard-daisy" type="button" data-trial-hero="daisy" aria-label="ทดลองเดซี่"><img loading="lazy" decoding="async" src="./assets/heroes/daisy/idle.png" alt=""><span class="celestial-name">เดซี่</span><small>UR · อินทรีสวรรค์</small></button>
+    </div>
+    <div class="celestial-foot"><span>แตะตัวละครเพื่อทดลองสกิล</span><button type="button" data-summon-view="standard" data-summon-rates>ดูอัตราสุ่ม ›</button></div>
+   </div>
+   <details id="summonStandardCatalog" class="standard-catalog"><summary>รายชื่อฮีโร่ทั้งหมด</summary>
    <div class="standard-lobby-heading"><h3>อัญเชิญฮีโร่ทั้งหมด</h3><small>เลือกตัวละครเพื่อทดลอง · ตัวกรองไม่เปลี่ยนอัตราสุ่ม</small></div>
   <div id="summonPool" class="summon-pool"></div><nav id="summonPageNav" class="hero-page-nav" aria-label="หน้ารายชื่อกาชา" hidden><button type="button" id="summonPrevPage">‹ ก่อนหน้า</button><span id="summonPageLabel">1 / 1</span><button type="button" id="summonNextPage">ถัดไป ›</button></nav>
   <details id="summonRateDetails" class="summon-rate-details"><summary>รายละเอียดอัตราอัญเชิญ</summary><div id="summonTierRates"></div><p>อัตรารวมทุกเทียร์ · รายละเอียดรายตัวตามหน้าที่กำลังแสดง</p><div id="summonRates"></div><p>ใช้อัตราเดิมทุกครั้ง ไม่มีการันตีหรือเพิ่มเรตตามจำนวนครั้ง</p></details>
+   </details>
   </section>
 
  </div>
@@ -267,5 +279,5 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/hero-stats.js?v=0.20.174"></script>
 <script defer src="./src/idle-game.js?v=0.20.175"></script>
 <script defer src="./src/game-hud.js?v=0.20.173"></script>
-<script defer src="./src/summon-lobby.js?v=0.20.176"></script>
+<script defer src="./src/summon-lobby.js?v=0.20.177"></script>
 </body></html>
