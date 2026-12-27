@@ -3404,6 +3404,7 @@ function finishDungeon(success,cancel=false){
  const d=dungeon;if(!d)return;
  dungeon=null;
  const amount=success&&d.paid?CORE.claimDungeon(state,d.kind,d.stage,HEROES):0;d.paid=false;
+ if(amount&&!studioMode)window.AUTOCHEST_RANK?.record(d.kind,d.tier,state);
  if(amount&&state.dungeonRepeat&&CORE.canEnterDungeon(state,d.kind,d.stage,HEROES)){d.wins++;d.earned+=amount;dungeon=d;log('🏆 '+dungeonName(d.kind)+' รอบ '+d.wins+' · +'+fmt(amount));save();beginTravel(.8);$('battleMessage').textContent='✦ ชนะรอบ '+d.wins+' · เตรียมฟาร์มรอบต่อไป';return;}
  const message=amount?'🏆 '+dungeonName(d.kind)+' สำเร็จ! +'+fmt(amount)+' '+(d.kind==='gold'?'Gold':'EXP')+(state.dungeonRepeat&&state.rubies<CORE.DUNGEON_ENTRY_COST?' · รูบี้ไม่พอรอบถัดไป':''):cancel?'ออกจากดันเจี้ยน · ไม่คืนค่าเข้ารอบที่เริ่มแล้ว':success?'รางวัลไม่พร้อมใช้งาน · กลับด่านหลัก':'ดันเจี้ยนยังไม่ผ่าน · หยุดฟาร์ม ลองระดับที่ง่ายลงได้';
  log(message);save();beginTravel(.8);renderPanels();toast(message);

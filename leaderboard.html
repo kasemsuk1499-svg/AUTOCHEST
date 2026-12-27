@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AUTOCHEST · Leaderboard</title><link rel="stylesheet" href="./src/leaderboard.css?v=1"></head>
+<body><main class="shell"><header class="top"><a href="./index.html" class="back">‹ กลับเมือง</a><div><b>AUTO<span>CHEST</span></b><small>WORLD NEXUS</small></div><i>ALPHA</i></header>
+<section class="hero"><div><p class="eyebrow">WORLD RANKING</p><h1>อันดับผู้เล่น</h1><p>สถิติสูงสุดของแต่ละโหมด · ไม่จำกัดฤดูกาล</p></div><span class="trophy" aria-hidden="true">♜</span></section>
+<nav id="boards" aria-label="ประเภทอันดับ" class="tabs"></nav>
+<section class="panel"><div class="section-title"><h2 id="boardTitle">Normal</h2><button id="refresh" type="button" class="secondary">↻ รีเฟรช</button></div>
+<p id="boardNotice" role="status" class="notice">กำลังโหลด…</p><div class="table-wrap"><table><thead><tr><th scope="col">อันดับ</th><th scope="col">ผู้เล่น</th><th id="scoreTitle" scope="col">ด่าน</th></tr></thead><tbody id="ranking"></tbody></table></div>
+<div id="own" class="own" hidden></div></section>
+<section class="panel"><h2>สถิติของฉัน</h2><div id="localRecords" class="records"></div><form id="join"><label for="nickname">ชื่อที่แสดงบนอันดับ</label><div class="formrow"><input id="nickname" maxlength="24" required minlength="2" placeholder="ชื่อในเกม" autocomplete="nickname"><button id="submit" type="submit">ส่งสถิติ</button></div><p>การส่งสถิติจะเผยแพร่เฉพาะชื่อและผลสูงสุด ไม่ส่งข้อมูลเซฟหรือทรัพยากร ชื่อผูกกับเบราว์เซอร์นี้</p><p id="submitStatus" role="status"></p></form></section>
+<p class="foot">อันดับ Alpha ใช้สถิติจากเซฟในเครื่อง ยังไม่ใช่อันดับแข่งขันที่ยืนยันผลโดยเซิร์ฟเวอร์ ไม่มีรางวัลจากอันดับ</p></main>
+<script defer src="./src/leaderboard-core.js?v=1"></script><script defer src="./src/leaderboard-config.js?v=1"></script><script defer src="./src/leaderboard.js?v=1"></script></body></html>

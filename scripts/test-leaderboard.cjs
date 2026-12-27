@@ -1,0 +1,18 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),store=new Map();
+const win={localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},crypto:require('node:crypto').webcrypto};
+vm.runInNewContext(fs.readFileSync(path.join(root,'src/leaderboard-core.js'),'utf8'),{window:win});
+const R=win.AUTOCHEST_RANK,key='AUTOCHEST_SAO_IDLE_V1';
+const save={version:1,accountEpoch:'a',floorResetEvent:1,clearedStage:35,nightmare:{clearedStage:4},gold:999};
+store.set(key,JSON.stringify(save));assert.equal(R.getScores().normal,35);assert.equal(R.getScores().nightmare,4);
+assert.equal(R.record('gold',3,save),true);assert.equal(R.record('gold',2,save),false);assert.equal(R.record('adventure',5,save),true);assert.equal(R.record('exp',-3,save),false);assert.equal(R.record('evil',1,save),false);
+assert.equal(R.getScores().gold,3);assert.equal(R.getScores().adventure,5);assert.equal(R.getScores().exp,0);
+const p=R.profile('  ผู้เล่น  ');assert.equal(p.name,'ผู้เล่น');assert.equal(p.token.length,64);assert.equal(R.profile('ชื่อใหม่').token,p.token);
+assert.equal(store.get(key),JSON.stringify(save),'Game save must stay untouched');
+store.set(key,JSON.stringify({...save,accountEpoch:'b',clearedStage:0}));assert.equal(R.getScores().gold,0);assert.equal(R.getProfile().token,p.token);
+assert.throws(()=>R.profile('x'));assert.throws(()=>R.profile('x\u0000x'));
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+assert(read('src/idle-game.js').includes('if(amount&&!studioMode)window.AUTOCHEST_RANK?.record(d.kind,d.tier,state)'));
+assert(read('src/adventure-game.js').includes("record('adventure',adventure.floor,state)"));
+for(const p of ['index.html','adventure.html'])assert(read(p).indexOf('leaderboard-core.js')<read(p).indexOf(p==='index.html'?'idle-game.js':'adventure-game.js'));
+console.log('Leaderboard: five boards, high scores, account reset, guest identity and game-save isolation passed');
