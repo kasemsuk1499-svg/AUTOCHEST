@@ -327,7 +327,7 @@ function pose(actor,attack){
  const casting=HEROES[actor.id]?.effect==='explosion'&&!!actor.castUntil&&!actor.exhausted&&actor.alive!==false&&actor.hp>0;
  const slot=attack||casting?'attack':'idle',image=actorImages(actor)[slot];
  if(actor.sprite!==image){actor.img.src=image;actor.sprite=image}
- const scale=(VFX?.modelScale(HEROES[actor.id],slot,actorCostume(actor)?.id||'')??1)*(actor.id==='raid_milim'&&slot==='attack'?1.40:1);
+ const scale=VFX?.modelScale(HEROES[actor.id],slot,actorCostume(actor)?.id||'')??HEROES[actor.id]?.visual?.modelScaleDefaults?.[slot]??1;
  const flip=VFX?.modelFlip?.(HEROES[actor.id],slot,actorCostume(actor)?.id||'')||{};
  actor.modelAppearance={scale,flip};applyModelFacing(actor);
 }
@@ -3126,6 +3126,11 @@ function resetTrial(){
  $('rinTrialForm').style.display=id==='rin'?'grid':'none';
  $('rinTrialForm').hidden=id!=='rin';
  trial.fighters.push(trial.hero);
+ if(id==='raid_milim'){
+  Object.assign(trial.hero,{raidStart:0,raidBaseAtk:st.atk,raidBaseDelay:1.65,raidSkill:0,delay:1.65});
+  const draft=studioMode?safe(()=>JSON.parse(sessionStorage.getItem('AUTOCHEST_VFX_DRAFT')),null):null;
+  trial.raidEvent=draft?.hero===id?draft.event:null;
+ }
  if(id==='sukuna')trial.hero.crit=Math.min(1,trial.hero.crit+.20);
  if(id==='rin'){
   trial.hero.rinForm=$('rinForm').value;
@@ -3146,11 +3151,12 @@ function resetTrial(){
   }
  }
  const cells=h.passive?.tigerFormSeconds?[[50,42],[50,38],[56,42],[44,42],[50,25]]:h.effect==='totsuka'?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.debuff?.healDown?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.normalSpread?[[50,42],[50,35],[55,39],[45,39],[80,20]]:h.cleave?[[50,42],[50,27],[66,37],[25,25],[80,20]]:(h.effect==='pierce'||h.effect==='firetrail')?[[50,42],[50,25],[50,10],[24,30],[76,30]]:[[50,38],[33,32],[67,32],[18,15],[82,15]];
- for(let i=0;i<count;i++){const [x,y]=cells[i];const dummy=trialUnit('__dummy','enemy',x,y,['madara','dragonNova','fuga'].includes(h.effect)?100000:bossTrial?12000:3000,['madara','dragonNova','fuga'].includes(h.effect)?100000:bossTrial?12000:3000,bossTrial?'👑 หุ่นบอส':'หุ่น '+(i+1));dummy.boss=bossTrial;dummy.trialArmor=bossTrial?{physicalDefense:40,magicDefense:36}:{physicalDefense:25,magicDefense:25};trial.enemies.push(dummy)}
+ for(let i=0;i<count;i++){const [x,y]=cells[i];const dummy=trialUnit('__dummy','enemy',x,y,['madara','dragonNova','fuga','raidMilim'].includes(h.effect)?100000:bossTrial?12000:3000,['madara','dragonNova','fuga','raidMilim'].includes(h.effect)?100000:bossTrial?12000:3000,bossTrial?'👑 หุ่นบอส':'หุ่น '+(i+1));dummy.boss=bossTrial;dummy.trialArmor=bossTrial?{physicalDefense:40,magicDefense:36}:{physicalDefense:25,magicDefense:25};trial.enemies.push(dummy)}
  $('trialSkillName').innerHTML=rarityBadge(h)+' '+escapeText(h.skill)+(trial.costume?' <span class="costume-rarity '+(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.rarity==='LEGENDARY'?'legendary':'epic')+'">'+escapeText(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.name||trial.costume)+'</span>':'');
  $('trialStats').textContent='HP '+fmt(st.hp)+' · '+attackTypeLabel(trial.hero)+' '+fmt(trial.hero.atk)+' · '+(h.globalRange?'ทั่วสนาม':h.range+' ช่อง');
  $('trialPassive').disabled=!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
- $('trialPassive').textContent=id==='sukuna'?(h.passive.domainCasts?'ทดลองฟูกะ '+h.passive.domainCasts+' ครั้ง → อาณาเขต':h.passive.domainRevive?'ทดลองคืนชีพ → อาณาเขต':'ทดลองคอมโบครบเงื่อนไข → ฟูกะ'):id==='rin'?'ทดลองตรา + เพื่อนโจมตี':h.effect==='madara'?'ทดสอบพลังสงคราม ×20':h.passive?.tigerFormSeconds?'ทดสอบสะสม 2 สกิล / แปลงร่าง':h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบต้านเวท / Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
+ $('trialNormal').textContent='⚔ โจมตีปกติ';$('trialSkill').textContent=id==='raid_milim'?'✦ ทดลอง VFX ที่เลือก':'✦ ใช้สกิล';
+ $('trialPassive').textContent=id==='raid_milim'?'ทดลอง Ultimate Aura':id==='sukuna'?(h.passive.domainCasts?'ทดลองฟูกะ '+h.passive.domainCasts+' ครั้ง → อาณาเขต':h.passive.domainRevive?'ทดลองคืนชีพ → อาณาเขต':'ทดลองคอมโบครบเงื่อนไข → ฟูกะ'):id==='rin'?'ทดลองตรา + เพื่อนโจมตี':h.effect==='madara'?'ทดสอบพลังสงคราม ×20':h.passive?.tigerFormSeconds?'ทดสอบสะสม 2 สกิล / แปลงร่าง':h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบต้านเวท / Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
  withTrial(()=>{applyOpeningCritBuff(fighters);renderTrial();warmActiveActors();});
 }
 // Keep the whole delayed skill sequence visible in Hero Trial.
@@ -3199,6 +3205,7 @@ function queueTrial(mode){
   if(h.passive?.tigerFormSeconds){trial.queue=trial.hero.tigerUntil?['normal','skill','healTest']:Array(Math.max(1,h.passive.humanGuardHits*(h.passive.humanTransformSkills-(trial.hero.meiSkillStacks||0))-(trial.hero.meiCharge||0))).fill('normal');}
  else if(h.effect==='fuga'){const g=TFT.sukunaGauge(trial.hero,h);trial.queue=TFT.sukunaDomainActive(trial.hero,trial.clock)?['normal']:h.passive.domainRevive&&!h.passive.domainCasts&&!trial.hero.sukunaRevived?['lethal','normal']:Array(g.need-g.count).fill('normal').concat('skill',...Array.from({length:Math.max(0,(h.passive.domainCasts||1)-(trial.hero.sukunaCasts||0)-1)},()=>Array(g.need).fill('normal').concat('skill')).flat(),...(h.passive.domainCasts?['normal']:[]));}
  else if(h.effect==='dragonNova')trial.queue=['skill','rinTest'];
+ else if(h.effect==='raidMilim')trial.queue=['raidAuraTest'];
  else if(h.effect==='madara')trial.queue=Array(Math.max(1,h.passive.warMax-(trial.hero.warStacks||0))).fill('normal');
  else if(h.effect==='explosion')trial.queue=['skill'];
   else if(h.passive?.reviveHp&&h.support?.reviveHp)trial.queue=['lethal','hit'];
@@ -3251,6 +3258,8 @@ function tickTrial(dt){
     }
     scene.note='เพื่อนโจมตีกายภาพและเวทอย่างละ 1,000 · รอตราระเบิด';
     scene.active=null;scene.nextAt=stageClock+.3;
+   }else if(cmd==='raidAuraTest'&&actor.id==='raid_milim'){
+    actor.hp=Math.max(1,Math.floor(actor.maxHp*.30));actor.raidFury=false;raidMilimPhase(actor);scene.note='Ultimate Aura · HP 30%';scene.active=null;scene.nextAt=stageClock+.8;
    }else if(cmd==='killTest'){
     if(target){const source=fighters.find(u=>u!==actor&&u.hp>0&&u.alive!==false)||actor;tftDamage(source,target,target.hp+(target.shield||0)+1,0,false,true,'hit');scene.note='ศัตรูตายจากการโจมตีของเพื่อน · ตรวจ HP สมาชิกทีม';}
     scene.active=null;scene.nextAt=stageClock+.3;
@@ -3278,14 +3287,15 @@ function tickTrial(dt){
     if(close||(h.effect==='dash'&&cmd==='skill')){
      actor.walking=false;
      actor.attacks=0;
-     tftAttack(actor,target,cmd==='skill');
+     if(h.effect==='raidMilim')trialRaidMilimAction(actor,target,cmd,scene);
+     else tftAttack(actor,target,cmd==='skill');
      if(actor.madaraCast)scene.note='ซูซาโนะโอะ · ร่าย 1.5 วิ';
      else if(h.effect==='madara')scene.note='พลังสงคราม '+(actor.warStacks||0)+'/'+h.passive.warMax;
      else if(actor.totsukaCast)scene.note='เรียกซูซาโนะโอะ · เตรียมฟันที่ 1.25 และ 1.75 วิ';
      else if(h.passive?.sharinganMax)scene.note='เนตรวงแหวน '+(actor.sharinganStacks||0)+'/'+h.passive.sharinganMax+' · PATK +'+Math.round(TFT.sharinganBonus(actor,h).atk*100)+'% · CRIT +'+Math.round(TFT.sharinganBonus(actor,h).crit*100)+' จุด%';
      else if(h.passive?.focusCritStep)scene.note='โอกาสคริติคอลปกติ '+Math.round((actor.crit+Math.min(h.passive.focusCritMax,(actor.focusHits||0)*h.passive.focusCritStep))*100)+'%';
      else if(h.effect==='fuga'){const gauge=TFT.sukunaGauge(actor,h);scene.note=TFT.sukunaDomainActive(actor,stageClock)?'อาณาเขต · '+Math.ceil(actor.sukunaDomainUntil-stageClock)+' วิ':cmd==='skill'&&gauge.count===0?'ใช้ '+h.skill:'คอมโบ '+gauge.count+'/'+gauge.need+(gauge.count===gauge.need?' · ฟูกะพร้อมใช้':'');}
-     else scene.note=cmd==='skill'?'ใช้ '+h.skill:cmd==='ambush'?'โจมตีหลังหมดพรางตัว':'โจมตีปกติ';
+     else if(h.effect!=='raidMilim')scene.note=cmd==='skill'?'ใช้ '+h.skill:cmd==='ambush'?'โจมตีหลังหมดพรางตัว':'โจมตีปกติ';
      scene.active=null;scene.nextAt=stageClock+(TFT.meiHumanActive(actor,h)?TFT.meiAttackBase(actor,h,actor.cool):Math.max(.3,h.cool));
      if(h.effect==='cloakshot'&&cmd==='skill'&&scene.queue[0]==='ambush')scene.nextAt=Math.max(scene.nextAt,actor.cloakUntil);
     }
@@ -3318,7 +3328,7 @@ function openTrial(id,costume){
   $('rinForm').value=draft?.event?.match(/^rin(Solar|Lunar|Harmony)/)?.[1]||CORE.rinForm(state,HEROES);
  }
  trialReturnFocus=document.activeElement;
- $('trialHero').innerHTML=IDS.map(id=>'<option value="'+id+'">'+HEROES[id].rarity+' · '+escapeText(HEROES[id].name)+'</option>').join('');
+ $('trialHero').innerHTML=[...IDS,...(studioMode&&studioTrialId==='raid_milim'?['raid_milim']:[])].map(id=>'<option value="'+id+'">'+HEROES[id].rarity+' · '+escapeText(HEROES[id].name)+'</option>').join('');
  $('trialHero').value=id;refreshTrialCostumes(id,costume);$('trialStars').value='1';$('trialModal').hidden=false;resetTrial();$('trialClose').focus();
 }
 function closeTrial(){
@@ -3514,6 +3524,19 @@ $('autoBossBtn').addEventListener('click',()=>{
  state.autoBoss=!state.autoBoss;updateResources();save();
  toast(state.autoBoss?'🔄 เรียกบอสอัตโนมัติ ON':'⏸ เรียกบอสอัตโนมัติ OFF');
 });
+function trialRaidMilimAction(actor,target,cmd,scene){
+ const selected=scene.raidEvent;
+ faceTarget(actor,target);
+ if(cmd==='skill'&&selected==='raidAura'){
+  actor.hp=Math.max(1,Math.floor(actor.maxHp*.30));actor.raidFury=false;raidMilimPhase(actor);scene.note='Ultimate Aura · HP 30%';return;
+ }
+ if(cmd==='skill'&&selected==='shield'){
+  raidMilimAttack(actor,target,'barrier');shieldEffect(actor,actor.id);scene.note='Dragon Barrier · ทดลองโล่รับการโจมตี';return;
+ }
+ const attacks={raidWave:'wave',raidBurst:'burst',raidBarrier:'barrier',raidMeteor:'meteor',projectile:'normal',hit:'normal'};
+ const skill=cmd==='normal'?'normal':attacks[selected]||['wave','burst','barrier','meteor'][actor.raidSkill++%4];
+ raidMilimAttack(actor,target,skill);scene.note='ทดลอง '+(selected&&cmd==='skill'?HEROES[actor.id].visual.fxLabels[selected]:'Raid · '+skill);
+}
 function raidMilimPhase(foe){
  const elapsed=Math.max(0,stageClock-foe.raidStart);
  const furious=foe.hp/foe.maxHp<=.30;
@@ -3521,15 +3544,15 @@ function raidMilimPhase(foe){
  foe.atk=Math.round(foe.raidBaseAtk*(1+.10*Math.floor(elapsed/30)+(foe.raidFury?.35:0)));
  foe.delay=foe.raidBaseDelay/(foe.raidFury?1.25:1);
 }
-function raidMilimAttack(foe,target){
+function raidMilimAttack(foe,target,forcedSkill=null){
  raidMilimPhase(foe);
  foe.attackUntil=stageClock+.65;pose(foe,true);playAttackAnimation(foe);
  foe.attacks=(foe.attacks||0)+1;
  const cadence=foe.raidFury?2:3;
- if(foe.attacks<cadence){tftShot(foe,target,1);return;}
+ if(forcedSkill==='normal'||(!forcedSkill&&foe.attacks<cadence)){tftShot(foe,target,1);return;}
  foe.attacks=0;
  const pool=foe.hp/foe.maxHp<=.70||foe.raidFury?['wave','burst','barrier','meteor']:['wave','burst'];
- const skill=pool[foe.raidSkill++%pool.length],alive=fighters.filter(x=>x.alive&&x.hp>0);
+ const skill=forcedSkill||pool[foe.raidSkill++%pool.length],alive=(foe.side==='ally'?enemies:fighters).filter(x=>x.alive&&x.hp>0);
  if(skill==='barrier'){
   foe.shield=Math.max(foe.shield||0,Math.round(foe.maxHp*.15*(1-TFT.debuffValue(foe,'shieldDown',stageClock))));
   syncShieldBar(foe);visualEffect('raidBarrier',foe);unitFx(foe,'DRAGON BARRIER','buff');return;
@@ -3546,7 +3569,7 @@ function raidMilimAttack(foe,target){
   victims=alive.slice().sort((a,b)=>TFT.pxDist(target,a)-TFT.pxDist(target,b)).slice(0,foe.raidFury?5:3);
   power=2.2;event='raidMeteor';
  }
- for(const u of victims){if(!combat||!foe.alive||foe.hp<=0)break;if(event)visualEffect(event,foe,u.x,u.y);tftDamage(foe,u,foe.atk*power,0,false,false,null,false,true);}
+ for(const u of victims){if((!combat&&!trialContext)||!foe.alive||foe.hp<=0)break;if(event)visualEffect(event,foe,u.x,u.y);tftDamage(foe,u,foe.atk*power,0,false,false,null,false,true);}
 }
 let raidPage=0,raidFilterSlot='all',raidLastOnly=false,raidFilterTier='all';
 function renderRaidStatus(){

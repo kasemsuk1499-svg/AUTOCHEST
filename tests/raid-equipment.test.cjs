@@ -115,3 +115,32 @@ assert.ok(E.raidStats(base7,7).hp>E.raidStats(base6,6).hp);assert.ok(E.raidStats
 ctx.state=tierState;ctx.heroGear('asuna');ctx.picker().slot='weapon';ctx.picker().tier='7';ctx.picker().item=top.id;ctx.picker().page=0;
 const topHtml=ctx.heroGear('asuna');assert.ok(topHtml.includes('T7'));assert.ok(topHtml.includes('โจมตี +25.6%'));assert.ok(topHtml.includes('อัป 4 ครั้ง'));
 console.log('PASS seven gear tiers, 1–5 drops, real bonus scaling, same substat ceiling, tier filters, save migration, stronger final difficulty');
+// Studio has a separate raid roster; trial uses actual attack routines and draft specs.
+const boss=H.raid_milim,studioSource=fs.readFileSync('src/vfx-studio.js','utf8'),studioHtml=fs.readFileSync('studio.html','utf8');
+assert.ok(studioHtml.includes('src/raid-bosses.js'));assert.ok(studioHtml.indexOf('src/raid-bosses.js')<studioHtml.indexOf('src/vfx-studio.js'));
+const studioContext=vm.createContext({window:ctx.window,document:{getElementById:()=>null},URLSearchParams});
+vm.runInContext(fs.readFileSync('src/idle-vfx.js','utf8'),studioContext);
+vm.runInContext(studioSource.slice(studioSource.indexOf('const $='),studioSource.indexOf('const repo='))+'\nthis.studioRoster=studioRoster;this.boss=H.raid_milim;',studioContext);
+assert.ok(studioContext.studioRoster.some(h=>h.id==='raid_milim'));assert.equal(studioContext.boss,boss);
+vm.runInContext(studioSource.slice(studioSource.indexOf('function eventsFor('),studioSource.indexOf('const selectedCostume='))+'\nthis.eventsFor=eventsFor;',studioContext);
+const V=ctx.window.AUTOCHEST_VFX,expected=['projectile','hit','raidWave','raidBurst','raidBarrier','shield','raidMeteor','raidAura'];
+assert.deepEqual(Array.from(studioContext.eventsFor(boss)),expected);
+for(const event of expected){const spec=V.getSpec(boss,event);assert.ok(spec);assert.ok(fs.existsSync(spec.src));assert.ok(spec.frames>=4);assert.equal(spec.mode,event==='raidWave'?'beam':'point');}
+assert.equal(V.modelScale(boss,'attack'),1.4);
+const draftContext=vm.createContext({window:{location:{search:'?studioTrial=raid_milim'}},URLSearchParams,sessionStorage:{getItem:()=>JSON.stringify({hero:'raid_milim',event:'raidWave',model:{attack:1.8},spec:{...V.getSpec(boss,'raidWave'),opacity:45,thickness:120,offsetX:22}})}});
+vm.runInContext(fs.readFileSync('src/idle-vfx.js','utf8'),draftContext);
+const draftV=draftContext.window.AUTOCHEST_VFX,draftSpec=draftV.getSpec(boss,'raidWave');
+assert.equal(draftV.modelScale(boss,'attack'),1.8);assert.equal(draftSpec.opacity,45);assert.equal(draftSpec.thickness,120);assert.equal(draftSpec.offsetX,22);assert.equal(draftSpec.mode,'beam');
+assert.equal(draftV.getSpec(boss,'raidBurst').opacity,100);
+const trialBoss={...foe,side:'ally',hp:10000,maxHp:10000,raidFury:false,raidSkill:0,raidBaseAtk:100,raidBaseDelay:1.65,raidStart:0,attacks:0};
+const dummy={id:'__dummy',side:'enemy',alive:true,hp:10000,x:40,y:60};
+Object.assign(ctx,{combat:null,trialContext:{},enemies:[dummy],fighters:[trialBoss],stageClock:0,faceTarget:()=>{},shieldEffect:()=>events.push('shield')});
+vm.runInContext(slice('trialRaidMilimAction','raidMilimPhase')+'\nthis.raidTrial=trialRaidMilimAction;',ctx);
+for(const event of expected){
+ events.length=0;hits.length=0;ctx.raidTrial(trialBoss,dummy,'skill',{raidEvent:event});
+ const name=event==='projectile'||event==='hit'?'energy':event;
+ assert.ok(events.includes(name),'trial did not invoke '+event);
+ if(['raidWave','raidBurst','raidMeteor'].includes(event))assert.equal(hits.length,1,'trial skill did not damage dummy');
+}
+assert.ok(!Object.keys(H).includes('raid_milim'));
+console.log('PASS raid-only Studio roster, all eight VFX slots, model defaults, private draft overrides and isolated real skill trial');

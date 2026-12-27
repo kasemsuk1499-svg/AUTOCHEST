@@ -35,7 +35,7 @@
  function modelScale(hero,pose,costumeId=''){
   const key=pose==='attack'?'attack':'idle',id=hero?.id;
   const override=studioMode&&draft?.hero===id&&(draft.costume||'')===costumeId?draft.model?.[key]:undefined;
-  const value=override??publishedModels[id]?.[costumeId||'original']?.[key]??publishedModels[id]?.original?.[key]??1;
+  const value=override??publishedModels[id]?.[costumeId||'original']?.[key]??publishedModels[id]?.original?.[key]??hero?.visual?.modelScaleDefaults?.[key]??1;
   return Math.max(.5,Math.min(2,Number.isFinite(Number(value))?Number(value):1));
  }
  // Flip flags are independent from scale, inherited by costumes like model scale.
@@ -204,7 +204,7 @@
  function preloadActor(hero,costumeFx=null,costumeId=''){
   if(!hero)return;
   const urls=new Set([atlas]);
-  for(const event of Object.keys(generic)){const s=getSpec(hero,event,costumeFx,costumeId);if(s)urls.add(s.src);}
+  for(const event of new Set([...Object.keys(generic),...Object.keys(hero.visual?.fx||{})])){const s=getSpec(hero,event,costumeFx,costumeId);if(s)urls.add(s.src);}
   warmAssets(urls);
  }
  function preload(heroes){for(const hero of Object.values(heroes))preloadActor(hero);}
