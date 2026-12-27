@@ -169,7 +169,7 @@ const run=()=>CORE.activeRun(state),night=()=>state.mode==='nightmare';
  }
 
 let dungeon=null,dungeonTierKey='';
-const dungeonName=kind=>kind==='raid'?'เรดบอส · มิลิม':kind==='gold'?'ดันเจี้ยนทอง':'ดันเจี้ยน EXP';
+const dungeonName=kind=>kind==='raid'?'เรดบอส · '+raidBossFor(dungeon).name:kind==='gold'?'ดันเจี้ยนทอง':'ดันเจี้ยน EXP';
 const floorResetGift=!!loaded&&loaded.version===1&&Number(loaded.floorResetEvent||0)<CORE.FLOOR_RESET_EVENT;
 let suppressSave=false;
 if(loaded){
@@ -232,7 +232,7 @@ function renderFarmControls(){
  mode.value=state.farmMode;stage.value=String(CORE.clampFarmStage(state,state.farmStages[state.mode]));goal.value=state.farmGoal;
  mode.disabled=!!dungeon;stage.disabled=!!dungeon||state.farmMode!=='manual';goal.disabled=!!dungeon||state.farmMode!=='smart';
  const s=battleStage(),r=farmRecords[s],rates=CORE.farmRates(r);
- if($('farmQuickSummary'))$('farmQuickSummary').textContent=dungeon?.kind==='raid'?'RAID · มิลิม':dungeon?'ดันเจี้ยน · '+(dungeon.kind==='gold'?'Gold':'EXP'):state.farmMode==='smart'?'Smart Farm · ด่าน '+s:state.farmMode==='manual'?'ล็อกฟาร์ม · ด่าน '+s:'ดันด่าน · AUTO FARM';
+ if($('farmQuickSummary'))$('farmQuickSummary').textContent=dungeon?.kind==='raid'?'RAID · '+raidBossFor(dungeon).name:dungeon?'ดันเจี้ยน · '+(dungeon.kind==='gold'?'Gold':'EXP'):state.farmMode==='smart'?'Smart Farm · ด่าน '+s:state.farmMode==='manual'?'ล็อกฟาร์ม · ด่าน '+s:'ดันด่าน · AUTO FARM';
  $('farmStatus').textContent=(farming()?'ฟาร์มด่าน '+s+' · ด่านหลัก '+run().stage+' · ไม่ท้าบอส':'ดันด่าน '+run().stage)+' · '+(state.farmMode==='smart'?'ประเมินจากเวฟจริง':'ไม่เสียค่าเข้า');
  $('farmRates').textContent=rates?'ต่อชั่วโมง (ประมาณจาก '+r.waves+' เวฟ): '+fmt(Math.round(rates.gold*(1+CORE.blessingFarmBonus(state).gold)))+' G · '+fmt(Math.round(rates.exp*(1+CORE.blessingFarmBonus(state).exp)))+' EXP · '+fmt(rates.rubies)+' 💎 · '+rates.tickets.toFixed(1)+' 🎟':'ยังไม่มีตัวอย่าง · รอจบเวฟแรก';
 }
@@ -523,10 +523,10 @@ const STAGE_BACKGROUNDS=[
 ];
 let stageBackgroundTheme=-1;
 function updateStageBackground(stage){
- const theme=CORE.floorNumber(stage)-1,key=dungeon?'dungeon:'+dungeon.kind:state.mode+':'+theme;
+ const theme=CORE.floorNumber(stage)-1,key=dungeon?'dungeon:'+dungeon.kind+(dungeon.kind==='raid'?':'+raidBossFor(dungeon).id:''):state.mode+':'+theme;
  if(key===stageBackgroundTheme)return;
  stageBackgroundTheme=key;
- const arena=$('stageViewport'),src=dungeon?.kind==='raid'?RAID.milim.arena:dungeon?'./assets/backgrounds/dungeon-'+dungeon.kind+'.png':night()?'./assets/backgrounds/nightmare-floor-'+String(theme+1).padStart(2,'0')+'.png':STAGE_BACKGROUNDS[theme]||('./assets/backgrounds/floor-'+String(theme+1).padStart(2,'0')+'.png');
+ const arena=$('stageViewport'),src=dungeon?.kind==='raid'?raidBossFor(dungeon).arena:dungeon?'./assets/backgrounds/dungeon-'+dungeon.kind+'.png':night()?'./assets/backgrounds/nightmare-floor-'+String(theme+1).padStart(2,'0')+'.png':STAGE_BACKGROUNDS[theme]||('./assets/backgrounds/floor-'+String(theme+1).padStart(2,'0')+'.png');
  arena.classList.toggle('nightmare-arena',!dungeon&&night());
  arena.classList.toggle('gold-dungeon',dungeon?.kind==='gold');arena.classList.toggle('exp-dungeon',dungeon?.kind==='exp');
  // Restore the existing CSS background while the next image is loading or absent.
@@ -618,8 +618,8 @@ function updateResources(){
   $('challengeBtn').disabled=false;$('challengeBtn').textContent='↩ ออกจากดันเจี้ยน';
   setText($('fightLabel'),'DUNGEON');
   if(dungeon.kind==='raid'){
-   setText($('floorProgress'),'RAID BOSS');setText($('floorBossName'),'👑 มิลิม · จอมมารแห่งการทำลายล้าง');
-   setText($('fightLabel'),'RAID BATTLE');setText($('farmGain'),'อุปกรณ์เซ็ตทำลายล้าง ×1');setText($('challengeBtn'),'↩ ออกจากเรด');
+   setText($('floorProgress'),'RAID BOSS');setText($('floorBossName'),'👑 '+raidBossFor(dungeon).name+' · '+HEROES[raidBossFor(dungeon).id].subtitle);
+   setText($('fightLabel'),'RAID BATTLE');setText($('farmGain'),'เซ็ต'+EQ.SETS[raidBossFor(dungeon).set].name+' ×'+EQ.difficulty(dungeon.tier).drops);setText($('challengeBtn'),'↩ ออกจากเรด');
   }else setText($('farmGain'),'+'+fmt(CORE.dungeonReward(dungeon.kind,dungeon.stage))+' '+(dungeon.kind==='gold'?'Gold':'EXP'));
  }
  renderDungeonControls();renderFarmControls();updateSummonWallet();
@@ -1148,6 +1148,15 @@ function starUpgradeHtml(hero,stars=1){
  return '<div class="star-perks"><strong>✦ STAR AWAKENING · โบนัสสะสม</strong>'+[...(hero.starBaseLabel?[{star:1,label:hero.starBaseLabel}]:[]),...hero.starUpgrades].map(step=>'<div class="star-perk '+(stars>=step.star?'unlocked':'locked-perk')+'"><b>'+step.star+'★</b><span>'+escapeText(starPerkLabel(step))+'</span><small>'+(stars>=step.star?'✓':'🔒')+'</small></div>').join('')+'</div>';
 }
 function skillDescription(t,enemy=false){
+ if(t.effect==='raidSaitama')return [
+  'Normal Punch: AOE รอบเป้าหมาย 100% PATK · รัศมี 135 px',
+  'Rapid Punch: AOE แนวหมัด 5 ฮิต × 40% PATK ต่อเป้าหมาย',
+  'Shockwave: AOE แนวตรง 180% PATK · ทะลุหลายเป้าหมาย',
+  'Ground Impact: AOE รอบตัว 200% PATK · ชะงักการโจมตี 0.65 วิ',
+  'Serious Punch: ชาร์จ 2 วิ · AOE แนวตรงกว้าง 300% PATK',
+  'Ultimate Aura: HP ≤30% ระเบิดรอบตัว 150% PATK ครั้งเดียว · ATK +35% · ความเร็วโจมตี +25%',
+  'สกิลสลับทุก 3 การโจมตี (ทุก 2 เมื่อคลั่ง) · ทุก 30 วิ ATK +10% สะสม · จำกัดเวลา 120 วิ'
+ ];
  if(t.effect==='raidMilim')return [
   'Energy Shot: ยิงกระสุนเวท 100% ATK',
   'ทุก 3 จังหวะ: Dragon Wave 180% MATK ทะลุแนวเส้นตรง หรือ Ground Burst 200% MATK รอบเป้าหมาย',
@@ -1330,7 +1339,7 @@ function closeSkill(){
 function renderQuest(){
  if(backgroundSession)return;
  let task;
- if(dungeon)task=dungeon.kind==='raid'?'✦ เรดมิลิม · ชนะเพื่อรับอุปกรณ์ · ไม่กระทบด่านหลัก':'✦ '+dungeonName(dungeon.kind)+' · ชนะผู้พิทักษ์เพื่อรับทรัพยากร · ไม่กระทบด่านหลัก';
+ if(dungeon)task=dungeon.kind==='raid'?'✦ เรด'+raidBossFor(dungeon).name+' · ชนะเพื่อรับอุปกรณ์ · ไม่กระทบด่านหลัก':'✦ '+dungeonName(dungeon.kind)+' · ชนะผู้พิทักษ์เพื่อรับทรัพยากร · ไม่กระทบด่านหลัก';
  else if(farming())task='🪙 ฟาร์มด่าน '+battleStage()+' · ความคืบหน้าด่านหลัก '+run().stage+' ไม่เปลี่ยน';
  else if(night())task='☾ NIGHTMARE · รางวัลฟาร์ม ×2 · บอส '+CORE.nightmareBossCount(run().stage)+' ตัว · ความคืบหน้าแยกจาก Normal';
  else if(state.stage<5)task='ผ่านด่าน <b>5</b> เพื่อปลดล็อกช่องทีมที่ 5';
@@ -2788,6 +2797,7 @@ function tftAttack(attacker,target,forceSkill=false){
  if(hero.passive?.lockTarget){const locked=TFT.lockedTarget(attacker,attacker.side==='ally'?enemies:fighters);if(locked){if((locked.cloakUntil||0)>stageClock)return;target=locked;}}
  faceTarget(attacker,target);
  if(effect==='raidMilim')return raidMilimAttack(attacker,target);
+ if(effect==='raidSaitama')return raidSaitamaAttack(attacker,target);
  if(effect==='fuga')return sukunaAttack(attacker,target,hero,true);
  const ambush=attacker.ambush&&attacker.cloakUntil<=stageClock;
  if(ambush)attacker.ambush=false;
@@ -2943,9 +2953,10 @@ function tick(dt){
  for(const foe of enemies.slice()){
   if(foe.hp<=0)continue;
  if(foe.id==='raid_milim')raidMilimPhase(foe);
+ if(foe.id==='raid_saitama'){raidSaitamaPhase(foe);if(!combat||domainPaused())return;}
  if(foe.id==='madara'){expireMadaraShield(foe);advanceMadaraMeteor(foe);if(!combat||domainPaused())return;}
  if(TFT.isFrozen(foe,stageClock)){foe.walking=false;if(foe.castUntil)foe.castUntil+=t;position(foe);continue;}
-  if(advanceMadara(foe)||advanceTotsuka(foe)||advanceExplosion(foe,true)){if(!combat||domainPaused())return;continue}
+  if(advanceSaitamaCast(foe)||advanceMadara(foe)||advanceTotsuka(foe)||advanceExplosion(foe,true)){if(!combat||domainPaused())return;continue}
   if(!backgroundSession&&foe.attackUntil<stageClock&&foe.sprite!==actorImages(foe).idle){
    pose(foe,false);foe.node.classList.remove('burst');
   }
@@ -3126,7 +3137,7 @@ function resetTrial(){
  $('rinTrialForm').style.display=id==='rin'?'grid':'none';
  $('rinTrialForm').hidden=id!=='rin';
  trial.fighters.push(trial.hero);
- if(id==='raid_milim'){
+ if(['raid_milim','raid_saitama'].includes(id)){
   Object.assign(trial.hero,{raidStart:0,raidBaseAtk:st.atk,raidBaseDelay:1.65,raidSkill:0,delay:1.65});
   const draft=studioMode?safe(()=>JSON.parse(sessionStorage.getItem('AUTOCHEST_VFX_DRAFT')),null):null;
   trial.raidEvent=draft?.hero===id?draft.event:null;
@@ -3150,13 +3161,13 @@ function resetTrial(){
    trial.fighters.push(trialUnit(other,'ally',x,82,Math.round(max*(h.support?ratio:1)),max,HEROES[other].name));
   }
  }
- const cells=h.passive?.tigerFormSeconds?[[50,42],[50,38],[56,42],[44,42],[50,25]]:h.effect==='totsuka'?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.debuff?.healDown?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.normalSpread?[[50,42],[50,35],[55,39],[45,39],[80,20]]:h.cleave?[[50,42],[50,27],[66,37],[25,25],[80,20]]:(h.effect==='pierce'||h.effect==='firetrail')?[[50,42],[50,25],[50,10],[24,30],[76,30]]:[[50,38],[33,32],[67,32],[18,15],[82,15]];
- for(let i=0;i<count;i++){const [x,y]=cells[i];const dummy=trialUnit('__dummy','enemy',x,y,['madara','dragonNova','fuga','raidMilim'].includes(h.effect)?100000:bossTrial?12000:3000,['madara','dragonNova','fuga','raidMilim'].includes(h.effect)?100000:bossTrial?12000:3000,bossTrial?'👑 หุ่นบอส':'หุ่น '+(i+1));dummy.boss=bossTrial;dummy.trialArmor=bossTrial?{physicalDefense:40,magicDefense:36}:{physicalDefense:25,magicDefense:25};trial.enemies.push(dummy)}
+ const cells=h.effect==='raidSaitama'?[[50,42],[44,40],[56,40],[32,31],[70,31]]:h.passive?.tigerFormSeconds?[[50,42],[50,38],[56,42],[44,42],[50,25]]:h.effect==='totsuka'?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.debuff?.healDown?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.normalSpread?[[50,42],[50,35],[55,39],[45,39],[80,20]]:h.cleave?[[50,42],[50,27],[66,37],[25,25],[80,20]]:(h.effect==='pierce'||h.effect==='firetrail')?[[50,42],[50,25],[50,10],[24,30],[76,30]]:[[50,38],[33,32],[67,32],[18,15],[82,15]];
+ for(let i=0;i<count;i++){const [x,y]=cells[i];const dummy=trialUnit('__dummy','enemy',x,y,['madara','dragonNova','fuga','raidMilim','raidSaitama'].includes(h.effect)?100000:bossTrial?12000:3000,['madara','dragonNova','fuga','raidMilim','raidSaitama'].includes(h.effect)?100000:bossTrial?12000:3000,bossTrial?'👑 หุ่นบอส':'หุ่น '+(i+1));dummy.boss=bossTrial;dummy.trialArmor=bossTrial?{physicalDefense:40,magicDefense:36}:{physicalDefense:25,magicDefense:25};trial.enemies.push(dummy)}
  $('trialSkillName').innerHTML=rarityBadge(h)+' '+escapeText(h.skill)+(trial.costume?' <span class="costume-rarity '+(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.rarity==='LEGENDARY'?'legendary':'epic')+'">'+escapeText(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.name||trial.costume)+'</span>':'');
  $('trialStats').textContent='HP '+fmt(st.hp)+' · '+attackTypeLabel(trial.hero)+' '+fmt(trial.hero.atk)+' · '+(h.globalRange?'ทั่วสนาม':h.range+' ช่อง');
  $('trialPassive').disabled=!(h.passive||h.guard||h.fireTrail||h.effect==='cloakshot');
- $('trialNormal').textContent='⚔ โจมตีปกติ';$('trialSkill').textContent=id==='raid_milim'?'✦ ทดลอง VFX ที่เลือก':'✦ ใช้สกิล';
- $('trialPassive').textContent=id==='raid_milim'?'ทดลอง Ultimate Aura':id==='sukuna'?(h.passive.domainCasts?'ทดลองฟูกะ '+h.passive.domainCasts+' ครั้ง → อาณาเขต':h.passive.domainRevive?'ทดลองคืนชีพ → อาณาเขต':'ทดลองคอมโบครบเงื่อนไข → ฟูกะ'):id==='rin'?'ทดลองตรา + เพื่อนโจมตี':h.effect==='madara'?'ทดสอบพลังสงคราม ×20':h.passive?.tigerFormSeconds?'ทดสอบสะสม 2 สกิล / แปลงร่าง':h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบต้านเวท / Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
+ $('trialNormal').textContent='⚔ โจมตีปกติ';$('trialSkill').textContent=['raid_milim','raid_saitama'].includes(id)?'✦ ทดลอง VFX ที่เลือก':'✦ ใช้สกิล';
+ $('trialPassive').textContent=['raid_milim','raid_saitama'].includes(id)?'ทดลอง Ultimate Aura':id==='sukuna'?(h.passive.domainCasts?'ทดลองฟูกะ '+h.passive.domainCasts+' ครั้ง → อาณาเขต':h.passive.domainRevive?'ทดลองคืนชีพ → อาณาเขต':'ทดลองคอมโบครบเงื่อนไข → ฟูกะ'):id==='rin'?'ทดลองตรา + เพื่อนโจมตี':h.effect==='madara'?'ทดสอบพลังสงคราม ×20':h.passive?.tigerFormSeconds?'ทดสอบสะสม 2 สกิล / แปลงร่าง':h.passive?.sharinganMax?'ทดสอบเนตรวงแหวน ×5':h.passive?.dodgeChance?'ทดสอบหลบหลีก ×5':h.fireTrail?'ทดสอบทางไฟซ้อน':h.debuff?.healDown?'ทดสอบตัดฮีล':h.passive?.magicGuard?'ทดสอบรับดาเมจแทน':h.effect==='explosion'?'ทดลองหมดแรง':h.passive?.berserkThreshold?'ทดสอบต้านเวท / Berserk / อมตะ':h.passive?.reviveHp?'ทดสอบคืนชีพตัวเอง':h.support?.reviveHp?'ทดสอบชุบเพื่อน':h.passive?.aquaReviveHp?'ทดสอบคืนชีพ':h.passive?.focusCritStep?'ทดสอบคริต่อเนื่อง':h.passive?.enemyDeathHeal?'ทดสอบฮีลเมื่อศัตรูตาย':h.passive?.healOnAttack?'ทดสอบฮีลปกติ':h.guard?'ทดสอบยั่วยุ':h.effect==='cloakshot'?'ทดสอบซุ่มยิง':h.passive?.damageReduction?'ทดสอบลดดาเมจ':'ทดลองพาสซีฟ';
  withTrial(()=>{applyOpeningCritBuff(fighters);renderTrial();warmActiveActors();});
 }
 // Keep the whole delayed skill sequence visible in Hero Trial.
@@ -3205,7 +3216,7 @@ function queueTrial(mode){
   if(h.passive?.tigerFormSeconds){trial.queue=trial.hero.tigerUntil?['normal','skill','healTest']:Array(Math.max(1,h.passive.humanGuardHits*(h.passive.humanTransformSkills-(trial.hero.meiSkillStacks||0))-(trial.hero.meiCharge||0))).fill('normal');}
  else if(h.effect==='fuga'){const g=TFT.sukunaGauge(trial.hero,h);trial.queue=TFT.sukunaDomainActive(trial.hero,trial.clock)?['normal']:h.passive.domainRevive&&!h.passive.domainCasts&&!trial.hero.sukunaRevived?['lethal','normal']:Array(g.need-g.count).fill('normal').concat('skill',...Array.from({length:Math.max(0,(h.passive.domainCasts||1)-(trial.hero.sukunaCasts||0)-1)},()=>Array(g.need).fill('normal').concat('skill')).flat(),...(h.passive.domainCasts?['normal']:[]));}
  else if(h.effect==='dragonNova')trial.queue=['skill','rinTest'];
- else if(h.effect==='raidMilim')trial.queue=['raidAuraTest'];
+ else if(['raidMilim','raidSaitama'].includes(h.effect))trial.queue=['raidAuraTest'];
  else if(h.effect==='madara')trial.queue=Array(Math.max(1,h.passive.warMax-(trial.hero.warStacks||0))).fill('normal');
  else if(h.effect==='explosion')trial.queue=['skill'];
   else if(h.passive?.reviveHp&&h.support?.reviveHp)trial.queue=['lethal','hit'];
@@ -3247,7 +3258,7 @@ function tickTrial(dt){
   revealUnsupportedCloaks(fighters);revealUnsupportedCloaks(enemies);
  if(actor.id==='madara'){expireMadaraShield(actor);advanceMadaraMeteor(actor);}
  if(TFT.isFrozen(actor,stageClock)){actor.walking=false;if(actor.castUntil)actor.castUntil+=t;renderTrial();return;}
-  if(actor.castUntil){if(!advanceMadara(actor)&&!advanceTotsuka(actor))advanceExplosion(actor,false);renderTrial();return}
+  if(actor.castUntil){if(!advanceSaitamaCast(actor)&&!advanceMadara(actor)&&!advanceTotsuka(actor))advanceExplosion(actor,false);renderTrial();return}
   if(!scene.active&&scene.queue.length&&stageClock>=scene.nextAt&&!shots.length)scene.active=scene.queue.shift();
   if(scene.active){
    const cmd=scene.active,target=h.passive?.approachDash&&!['hit','lethal','taunt','protect','healTest'].includes(cmd)?selectAssassinTarget(actor,enemies,h,cmd==='skill'):(h.passive?.lockTarget||h.passive?.lowestHpTarget)?TFT.selectCombatTarget(actor,enemies,stageClock,h):enemies.find(u=>u.hp>0);
@@ -3258,8 +3269,8 @@ function tickTrial(dt){
     }
     scene.note='เพื่อนโจมตีกายภาพและเวทอย่างละ 1,000 · รอตราระเบิด';
     scene.active=null;scene.nextAt=stageClock+.3;
-   }else if(cmd==='raidAuraTest'&&actor.id==='raid_milim'){
-    actor.hp=Math.max(1,Math.floor(actor.maxHp*.30));actor.raidFury=false;raidMilimPhase(actor);scene.note='Ultimate Aura · HP 30%';scene.active=null;scene.nextAt=stageClock+.8;
+   }else if(cmd==='raidAuraTest'&&['raid_milim','raid_saitama'].includes(actor.id)){
+    actor.hp=Math.max(1,Math.floor(actor.maxHp*.30));actor.raidFury=false;if(actor.id==='raid_saitama'){actor.y=60;position(actor);raidSaitamaPhase(actor);}else raidMilimPhase(actor);scene.note='Ultimate Aura · HP 30%';scene.active=null;scene.nextAt=stageClock+.8;
    }else if(cmd==='killTest'){
     if(target){const source=fighters.find(u=>u!==actor&&u.hp>0&&u.alive!==false)||actor;tftDamage(source,target,target.hp+(target.shield||0)+1,0,false,true,'hit');scene.note='ศัตรูตายจากการโจมตีของเพื่อน · ตรวจ HP สมาชิกทีม';}
     scene.active=null;scene.nextAt=stageClock+.3;
@@ -3288,6 +3299,7 @@ function tickTrial(dt){
      actor.walking=false;
      actor.attacks=0;
      if(h.effect==='raidMilim')trialRaidMilimAction(actor,target,cmd,scene);
+     else if(h.effect==='raidSaitama')trialRaidSaitamaAction(actor,target,cmd,scene);
      else tftAttack(actor,target,cmd==='skill');
      if(actor.madaraCast)scene.note='ซูซาโนะโอะ · ร่าย 1.5 วิ';
      else if(h.effect==='madara')scene.note='พลังสงคราม '+(actor.warStacks||0)+'/'+h.passive.warMax;
@@ -3295,7 +3307,7 @@ function tickTrial(dt){
      else if(h.passive?.sharinganMax)scene.note='เนตรวงแหวน '+(actor.sharinganStacks||0)+'/'+h.passive.sharinganMax+' · PATK +'+Math.round(TFT.sharinganBonus(actor,h).atk*100)+'% · CRIT +'+Math.round(TFT.sharinganBonus(actor,h).crit*100)+' จุด%';
      else if(h.passive?.focusCritStep)scene.note='โอกาสคริติคอลปกติ '+Math.round((actor.crit+Math.min(h.passive.focusCritMax,(actor.focusHits||0)*h.passive.focusCritStep))*100)+'%';
      else if(h.effect==='fuga'){const gauge=TFT.sukunaGauge(actor,h);scene.note=TFT.sukunaDomainActive(actor,stageClock)?'อาณาเขต · '+Math.ceil(actor.sukunaDomainUntil-stageClock)+' วิ':cmd==='skill'&&gauge.count===0?'ใช้ '+h.skill:'คอมโบ '+gauge.count+'/'+gauge.need+(gauge.count===gauge.need?' · ฟูกะพร้อมใช้':'');}
-     else if(h.effect!=='raidMilim')scene.note=cmd==='skill'?'ใช้ '+h.skill:cmd==='ambush'?'โจมตีหลังหมดพรางตัว':'โจมตีปกติ';
+     else if(!['raidMilim','raidSaitama'].includes(h.effect))scene.note=cmd==='skill'?'ใช้ '+h.skill:cmd==='ambush'?'โจมตีหลังหมดพรางตัว':'โจมตีปกติ';
      scene.active=null;scene.nextAt=stageClock+(TFT.meiHumanActive(actor,h)?TFT.meiAttackBase(actor,h,actor.cool):Math.max(.3,h.cool));
      if(h.effect==='cloakshot'&&cmd==='skill'&&scene.queue[0]==='ambush')scene.nextAt=Math.max(scene.nextAt,actor.cloakUntil);
     }
@@ -3328,7 +3340,7 @@ function openTrial(id,costume){
   $('rinForm').value=draft?.event?.match(/^rin(Solar|Lunar|Harmony)/)?.[1]||CORE.rinForm(state,HEROES);
  }
  trialReturnFocus=document.activeElement;
- $('trialHero').innerHTML=[...IDS,...(studioMode&&studioTrialId==='raid_milim'?['raid_milim']:[])].map(id=>'<option value="'+id+'">'+HEROES[id].rarity+' · '+escapeText(HEROES[id].name)+'</option>').join('');
+ $('trialHero').innerHTML=[...IDS,...(studioMode&&Object.values(RAID).some(b=>b.available&&b.id===studioTrialId)?[studioTrialId]:[])].map(id=>'<option value="'+id+'">'+HEROES[id].rarity+' · '+escapeText(HEROES[id].name)+'</option>').join('');
  $('trialHero').value=id;refreshTrialCostumes(id,costume);$('trialStars').value='1';$('trialModal').hidden=false;resetTrial();$('trialClose').focus();
 }
 function closeTrial(){
@@ -3571,15 +3583,84 @@ function raidMilimAttack(foe,target,forcedSkill=null){
  }
  for(const u of victims){if((!combat&&!trialContext)||!foe.alive||foe.hp<=0)break;if(event)visualEffect(event,foe,u.x,u.y);tftDamage(foe,u,foe.atk*power,0,false,false,null,false,true);}
 }
+function raidSaitamaTargets(foe,skill,target){
+ const alive=(foe.side==='ally'?enemies:fighters).filter(u=>u.alive!==false&&u.hp>0);
+ const circle={normal:135,ground:185,aura:230};
+ if(circle[skill]){
+  const center=skill==='normal'?target:foe;
+  return {victims:alive.filter(u=>TFT.pxDist(center,u)<=circle[skill]),end:center};
+ }
+ const [length,width]=skill==='rapid'?[320,100]:skill==='shockwave'?[760,92]:[900,180];
+ const dx=(target.x-foe.x)*TFT.W/100,dy=(target.y-foe.y)*TFT.H/100,len=Math.hypot(dx,dy),ux=len>0?dx/len:(foe.facing||1),uy=len>0?dy/len:0;
+ return {victims:alive.filter(u=>{const x=(u.x-foe.x)*TFT.W/100,y=(u.y-foe.y)*TFT.H/100,p=x*ux+y*uy;return p>=-10&&p<=length&&Math.abs(x*uy-y*ux)<=width;}),end:{x:foe.x+ux*length/TFT.W*100,y:foe.y+uy*length/TFT.H*100}};
+}
+function raidSaitamaHit(foe,skill,target){
+ const {victims,end}=raidSaitamaTargets(foe,skill,target);
+ const [event,power,count]={normal:['hit',1,1],rapid:['saitamaRapid',.4,5],shockwave:['saitamaShockwave',1.8,1],ground:['saitamaGround',2,1],serious:['saitamaSerious',3,1],aura:['saitamaAura',1.5,1]}[skill];
+ visualEffect(event,foe,end.x,end.y);
+ for(let i=0;i<count;i++)for(const u of victims){
+  if((!combat&&!trialContext)||foe.alive===false||foe.hp<=0)return;
+  if(u.alive===false||u.hp<=0)continue;
+  const landed=tftDamage(foe,u,foe.atk*power,0,false,false,null,false,skill!=='normal');
+  if(landed&&skill==='ground'&&u.hp>0&&Number.isFinite(u.remaining))u.remaining=Math.max(0,u.remaining)+.65;
+ }
+}
+function raidSaitamaPhase(foe){
+ const enterFury=foe.hp/foe.maxHp<=.30&&!foe.raidFury;
+ if(enterFury)foe.raidFury=true;
+ foe.atk=Math.round(foe.raidBaseAtk*(1+.10*Math.floor(Math.max(0,stageClock-foe.raidStart)/30)+(foe.raidFury?.35:0)));
+ foe.delay=foe.raidBaseDelay/(foe.raidFury?1.25:1);
+ if(enterFury){unitFx(foe,'ULTIMATE AURA','buff');raidSaitamaHit(foe,'aura',foe);}
+}
+function raidSaitamaAttack(foe,target,forcedSkill=null){
+ if(foe.castUntil)return;
+ raidSaitamaPhase(foe);
+ if((!combat&&!trialContext)||foe.hp<=0)return;
+ foe.attackUntil=stageClock+.55;pose(foe,true);playAttackAnimation(foe);
+ foe.attacks=(foe.attacks||0)+1;
+ const cadence=foe.raidFury?2:3,pool=['rapid','shockwave','ground','serious'];
+ const skill=forcedSkill||(foe.attacks>=cadence?pool[(foe.raidSkill||0)%pool.length]:'normal');
+ if(skill!=='normal'){foe.attacks=0;if(!forcedSkill)foe.raidSkill=(foe.raidSkill||0)+1;}
+ if(skill==='serious'){
+  foe.saitamaCast={x:target.x,y:target.y};foe.castUntil=stageClock+2;
+  foe.walking=false;unitFx(foe,'เตรียมหมัดเอาจริง · 2 วิ','status');return;
+ }
+ raidSaitamaHit(foe,skill,target);
+}
+function advanceSaitamaCast(foe){
+ if(!foe.saitamaCast)return false;
+ foe.walking=false;
+ if(stageClock<foe.castUntil)return true;
+ const target=foe.saitamaCast;foe.saitamaCast=null;foe.castUntil=0;
+ foe.attackUntil=stageClock+.9;pose(foe,true);playAttackAnimation(foe);
+ raidSaitamaHit(foe,'serious',target);return true;
+}
+function trialRaidSaitamaAction(actor,target,cmd,scene){
+ const selected=scene.raidEvent,map={hit:'normal',saitamaRapid:'rapid',saitamaShockwave:'shockwave',saitamaGround:'ground',saitamaSerious:'serious'};
+ faceTarget(actor,target);
+ if(cmd==='skill'&&selected==='saitamaAura'){
+  actor.hp=Math.max(1,Math.floor(actor.maxHp*.30));actor.raidFury=false;raidSaitamaPhase(actor);scene.note='Ultimate Aura · HP 30%';return;
+ }
+ const skill=cmd==='normal'?'normal':map[selected]||['rapid','shockwave','ground','serious'][actor.raidSkill++%4];
+ raidSaitamaAttack(actor,target,skill);scene.note='ทดลอง AOE · '+skill;
+}
+function raidBossFor(d){return RAID[d?.bossKey]?.available?RAID[d.bossKey]:RAID.milim;}
 let raidPage=0,raidFilterSlot='all',raidLastOnly=false,raidFilterTier='all';
 function renderRaidStatus(){
  if(!$('raidCapacity')||!state.equipment)return;
  const e=state.equipment,s=e.summary,active=dungeon?.kind==='raid',full=!EQ.canEnter(e);
  setText($('raidCapacity'),fmt(e.items.length)+' / '+fmt(EQ.CAP));
- setText($('raidSummary'),'รอบ '+s.rounds+' · ชนะ '+s.wins+' · แพ้ '+s.losses+' · ดาบ '+s.weapon+' · เกราะ '+s.armor+' · เก็บ '+s.kept+' · ขาย '+s.sold+' · Gold +'+fmt(s.gold)+(s.skipped?' · พลาดเพราะคลังเต็ม '+s.skipped+' ชิ้น':''));
+ setText($('raidSummary'),'รอบ '+s.rounds+' · ชนะ '+s.wins+' · แพ้ '+s.losses+' · อาวุธ '+s.weapon+' · เกราะ '+s.armor+' · เก็บ '+s.kept+' · ขาย '+s.sold+' · Gold +'+fmt(s.gold)+(s.skipped?' · พลาดเพราะคลังเต็ม '+s.skipped+' ชิ้น':''));
  setText($('raidState'),full?'กระเป๋าเต็ม · ไม่สามารถเริ่มเรด':active?(e.auto?'กำลัง Auto Raid':'กำลังต่อสู้รอบเดียว'):'พร้อมเข้าเรด');
  const start=$('raidStart'),stop=$('raidStop');start.disabled=!!dungeon||full||studioMode||!state.squad.length;stop.disabled=!active;
  $('raidAuto').checked=e.auto; $('raidTier').disabled=!!dungeon;
+ const selector=$('raidBoss');selector.disabled=!!dungeon;
+ if(active)selector.value=dungeon.bossKey||'milim';
+ const boss=raidBossFor({bossKey:selector.value});
+ const img=$('raidBossImage'),src=HEROES[boss.id].images.idle;
+ if(img.getAttribute('src')!==src)img.src=src;
+ img.alt=boss.name;setText($('raidBossName'),'RAID BOSS · '+boss.name);
+ setText($('raidBossSet'),'เซ็ต'+EQ.SETS[boss.set].name+' · ครบ 2 ชิ้น '+(boss.set==='saitama'?'เจาะเกราะกายภาพ/เวท 30%':'เพิ่มความเสียหาย 20%'));
  const d=EQ.difficulty(active?dungeon.tier:Number($('raidTier').value)/20);
  setText($('raidDropPreview'),'T'+d.tier+' · '+d.drops+' ชิ้นต่อชัยชนะ · ออฟหลัก +'+Math.round((d.mainMultiplier-1)*100)+'% จาก T1');
 }
@@ -3597,32 +3678,33 @@ function renderRaidPanel(){
  setText($('raidPageLabel'),(raidPage+1)+' / '+(max+1)+' · '+fmt(filtered.length)+' ชิ้น');
  $('raidPrev').disabled=raidPage===0;$('raidNext').disabled=raidPage>=max;
  $('raidInventory').innerHTML=filtered.slice(raidPage*30,(raidPage+1)*30).map(x=>{
-  const who=EQ.owner(e,x.id),set=EQ.SETS[x.set],label=x.slot==='weapon'?'ดาบ':'เกราะ',asset='./assets/raid/'+x.set+'/'+x.slot+'.webp';
+  const who=EQ.owner(e,x.id),set=EQ.SETS[x.set],label=x.slot==='weapon'?(x.set==='saitama'?'สนับมือ':'ดาบ'):'เกราะ',asset='./assets/raid/'+x.set+'/'+x.slot+'.webp';
   return '<article class="raid-item"><img loading="lazy" alt="'+label+'" src="'+asset+'"><div><strong>'+label+' · '+escapeText(set.name)+' · T'+EQ.gearTier(x)+' +'+x.plus+'</strong><b>'+escapeText(raidStatText(x.main,EQ.mainValue(x)))+'</b><small>'+x.subs.map(([k,n])=>escapeText(raidStatText(k,EQ.value(n,false,k)))).join(' · ')+'</small><small>'+(who?'สวมใส่: '+escapeText(HEROES[who]?.name||who):'ว่าง')+(x.locked?' · 🔒':'')+'</small><div class="raid-actions"><button data-raid-act="enhance" data-id="'+x.id+'"'+(x.plus>=15||state.gold<EQ.upgradeCost(x)||busy?' disabled':'')+'>+1 · '+fmt(EQ.upgradeCost(x))+' G</button><button data-raid-act="lock" data-id="'+x.id+'">'+(x.locked?'ปลดล็อก':'ล็อก')+'</button><button data-raid-act="sell" data-id="'+x.id+'"'+(who||x.locked?' disabled':'')+'>ขาย '+fmt(EQ.saleValue(x))+' G</button></div></div></article>';
  }).join('')||'<p>ยังไม่มีอุปกรณ์ตามตัวกรอง</p>';
 }
 function enterRaid(){
  if(!EQ||studioMode||dungeon||!state.squad.length||!EQ.canEnter(state.equipment))return;
- const stage=Number($('raidTier').value);
+ const stage=Number($('raidTier').value),bossKey=$('raidBoss').value;
+ if(!RAID[bossKey]?.available)return;
  if(![20,40,60,80,100,120,140].includes(stage))return;
- EQ.start(state.equipment);dungeon={kind:'raid',stage,tier:stage/20,wins:0,earned:0,spent:0,paid:false};
+ EQ.start(state.equipment);dungeon={kind:'raid',bossKey,stage,tier:stage/20,wins:0,earned:0,spent:0,paid:false};
  formationMode=false;state.autoBattle=true;beginTravel(.2);spawnRaidBoss();save();closeManagement();
 }
 function spawnRaidBoss(){
  if(!dungeon||dungeon.kind!=='raid'||combat||enemies.length)return;
  if(!EQ.canEnter(state.equipment)){finishRaid(false,true);return;}
- dungeon.paid=true;bossTime=RAID.milim.time;spawnMonster(true,[2,1],true,RAID.milim.id);
+ const boss=raidBossFor(dungeon);dungeon.paid=true;bossTime=boss.time;spawnMonster(true,[2,1],true,boss.id);
  for(const u of fighters)if(u.hp>0&&u.shield>0&&!u.shieldSource)systemEffect('synergy',u);
  openingScopeVfx();applyOpeningCritBuff(fighters);
- setText($('battleMessage'),'👑 RAID · มิลิม · รอบ '+(state.equipment.summary.rounds+1));updateResources();
+ setText($('battleMessage'),'👑 RAID · '+boss.name+' · รอบ '+(state.equipment.summary.rounds+1));updateResources();
 }
 function finishRaid(success,cancel=false){
  const d=dungeon;if(!d||d.kind!=='raid')return;
- const e=state.equipment;dungeon=null;
+ const e=state.equipment,boss=raidBossFor(d);dungeon=null;
  let reward=null;
- if(d.paid&&!cancel){if(success)reward=EQ.rewardBatch(state,'milim',d.tier);else EQ.loss(e);}
+ if(d.paid&&!cancel){if(success)reward=EQ.rewardBatch(state,boss.set,d.tier);else EQ.loss(e);}
  d.paid=false;
- if(reward){d.wins++;log('🏆 เรดมิลิม · T'+reward.tier+' · ได้ '+reward.items.length+' ชิ้น · เก็บ '+reward.kept+' · ขาย '+reward.sold+(reward.skipped?' · คลังเต็ม พลาด '+reward.skipped+' ชิ้น':''));}
+ if(reward){d.wins++;log('🏆 เรด'+boss.name+' · T'+reward.tier+' · ได้ '+reward.items.length+' ชิ้น · เก็บ '+reward.kept+' · ขาย '+reward.sold+(reward.skipped?' · คลังเต็ม พลาด '+reward.skipped+' ชิ้น':''));}
  if(reward&&e.auto&&EQ.canEnter(e)){
   dungeon=d;save();beginTravel(.8);if(!backgroundSession&&!$('panel-raid').hidden)renderRaidPanel();return;
  }
@@ -3640,6 +3722,7 @@ function initRaidUI(){
   f.main=[...$('raidMainFilter').selectedOptions].map(o=>o.value);f.sub=[...$('raidSubFilter').selectedOptions].map(o=>o.value);f.minSub=Number($('raidMinSub').value);f.minTier=Number($('raidMinTier').value);save();
  });
  $('raidTier').addEventListener('change',renderRaidStatus);
+ $('raidBoss').addEventListener('change',renderRaidStatus);
  $('raidItemTier').addEventListener('change',()=>{raidFilterTier=$('raidItemTier').value;raidPage=0;renderRaidPanel();});
  $('raidSlotFilter').addEventListener('change',()=>{raidFilterSlot=$('raidSlotFilter').value;raidPage=0;renderRaidPanel()});
  $('raidLastOnly').addEventListener('change',()=>{raidLastOnly=$('raidLastOnly').checked;raidPage=0;renderRaidPanel()});

@@ -37,7 +37,7 @@ foe.hp=6500;for(let i=0;i<12;i++)ctx.attack(foe,fighter);assert.ok(events.includ
 foe.hp=2900;ctx.stageClock=60;ctx.attack(foe,fighter);assert.ok(events.includes('raidAura'));assert.equal(foe.atk,155);assert.ok(foe.delay<1.65);
 assert.ok(hits.includes(180)&&hits.includes(200)&&hits.includes(220.00000000000003));
 const testState=C.initial();testState.equipment=E.fresh();testState.equipment.auto=true;
-Object.assign(ctx,{EQ:E,state:testState,dungeon:{kind:'raid',paid:true,wins:0,tier:7},backgroundSession:null,$:()=>({hidden:true}),log:()=>{},save:()=>{},beginTravel:()=>{},renderPanels:()=>{},renderRaidPanel:()=>{},toast:()=>{}});
+Object.assign(ctx,{RAID:ctx.window.AUTOCHEST_RAID,EQ:E,state:testState,dungeon:{kind:'raid',paid:true,wins:0,tier:7},backgroundSession:null,$:()=>({hidden:true}),log:()=>{},save:()=>{},beginTravel:()=>{},renderPanels:()=>{},renderRaidPanel:()=>{},toast:()=>{}});
 vm.runInContext(slice('finishRaid','initRaidUI')+'\nthis.finish=finishRaid;',ctx);
 ctx.finish(true);assert.equal(testState.equipment.items.length,5);assert.equal(testState.equipment.summary.wins,1);assert.ok(testState.equipment.items.every(x=>x.tier===7));assert.ok(ctx.dungeon);assert.equal(ctx.dungeon.paid,false);
 ctx.dungeon.paid=true;ctx.finish(false);assert.equal(ctx.dungeon,null);assert.equal(testState.equipment.summary.losses,1);
@@ -146,10 +146,32 @@ assert.ok(!Object.keys(H).includes('raid_milim'));
 console.log('PASS raid-only Studio roster, all eight VFX slots, model defaults, private draft overrides and isolated real skill trial');
 const saitama=H.raid_saitama,raidCatalog=ctx.window.AUTOCHEST_RAID;
 assert.ok(saitama&&!Object.keys(H).includes('raid_saitama'));
-assert.equal(raidCatalog.saitama.available,false);assert.equal(raidCatalog.saitama.studioAvailable,true);
+assert.equal(raidCatalog.saitama.available,true);assert.equal(raidCatalog.saitama.studioAvailable,true);
 assert.ok(studioContext.studioRoster.some(h=>h.id==='raid_saitama'));
 const saiEvents=Array.from(studioContext.eventsFor(saitama));assert.equal(saiEvents.length,6);
 for(const event of saiEvents){const spec=V.getSpec(saitama,event);assert.equal(spec.cols,5);assert.equal(spec.rows,1);assert.equal(spec.frames,5);assert.ok(fs.existsSync(spec.src));}
 for(const path of [saitama.images.idle,saitama.images.attack,raidCatalog.saitama.arena,'assets/raid/saitama/weapon.webp','assets/raid/saitama/armor.webp'])assert.ok(fs.existsSync(path));
 assert.equal(V.modelScale(saitama,'attack'),1);assert.ok(studioSource.includes('if(isSystem()||previewOnly())return'));
-console.log('PASS Saitama preview-only registration, six Studio effect slots, all eleven assets and locked raid');
+console.log('PASS Saitama live registration, six Studio effect slots, all eleven assets');
+
+// Every Saitama attack uses the shared combat damage sink on all eligible victims.
+vm.runInContext('this.saiAttack=raidSaitamaAttack;this.saiPhase=raidSaitamaPhase;this.saiAdvance=advanceSaitamaCast;this.saiTrial=trialRaidSaitamaAction;',ctx);
+const sa={id:'raid_saitama',side:'enemy',alive:true,hp:10000,maxHp:10000,raidStart:0,raidBaseAtk:100,raidBaseDelay:1.65,raidSkill:0,x:50,y:50};
+const targets=[{id:'front',x:50,y:60},{id:'neighbor',x:55,y:57},{id:'far',x:99,y:5},{id:'back',x:50,y:97}].map(u=>({...u,alive:true,hp:10000,remaining:1}));
+const saiHits=[];Object.assign(ctx,{combat:sa,trialContext:null,stageClock:0,fighters:targets,tftDamage:(a,b,p)=>{saiHits.push([b.id,p]);return true;}});
+for(const [skill,event,expected] of [['normal','hit',100],['rapid','saitamaRapid',40],['shockwave','saitamaShockwave',180],['ground','saitamaGround',200],['serious','saitamaSerious',300]]){
+ events.length=0;saiHits.length=0;
+ ctx.saiAttack(sa,targets[0],skill);
+ if(skill==='serious'){assert.equal(saiHits.length,0);ctx.stageClock=1.99;assert.ok(ctx.saiAdvance(sa));assert.equal(saiHits.length,0);ctx.stageClock=2;assert.ok(ctx.saiAdvance(sa));assert.equal(ctx.saiAdvance(sa),false);}
+ assert.ok(events.includes(event));assert.equal(saiHits.filter(h=>h[0]==='front').length,skill==='rapid'?5:1);assert.equal(saiHits.filter(h=>h[0]==='neighbor').length,skill==='rapid'?5:1);
+ assert.ok(saiHits.every(h=>h[0]!=='far'&&h[1]===expected));assert.equal(saiHits.some(h=>h[0]==='back'),['shockwave','serious'].includes(skill));
+}
+assert.equal(targets[0].remaining,1.65);assert.equal(targets[1].remaining,1.65);
+sa.hp=3000;ctx.stageClock=30;saiHits.length=0;events.length=0;ctx.saiPhase(sa);assert.equal(sa.atk,145);assert.ok(Math.abs(sa.delay-1.32)<1e-9);assert.ok(events.includes('saitamaAura'));assert.equal(saiHits.length,2);ctx.saiPhase(sa);assert.equal(saiHits.length,2);
+const saiState=C.initial();saiState.equipment=E.fresh();saiState.equipment.auto=true;
+Object.assign(ctx,{state:saiState,dungeon:{kind:'raid',bossKey:'saitama',paid:true,wins:0,tier:7}});
+ctx.finish(true);assert.ok(saiState.equipment.items.every(x=>x.set==='saitama'&&x.tier===7));assert.equal(saiState.equipment.items.length,5);assert.equal(ctx.dungeon.bossKey,'saitama');
+const sw=E.reward(saiState,'saitama',()=>0).item,ss=E.reward(saiState,'saitama',()=>.99).item;
+assert.ok(E.equip(saiState.equipment,saiState.owned,'asuna',sw.id));assert.ok(E.equip(saiState.equipment,saiState.owned,'asuna',ss.id));assert.equal(E.bonuses(saiState.equipment,'asuna').penetration,.30);
+assert.ok(C.normalized(JSON.parse(JSON.stringify(saiState)),H).equipment.items.every(x=>x.set==='saitama'));
+console.log('PASS Saitama all six AOE patterns, 5-hit rapid, timed serious cast, aura once, stagger, loot routing, shared save and penetration set');
