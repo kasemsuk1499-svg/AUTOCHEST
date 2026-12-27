@@ -1,9 +1,10 @@
 /* Studio: drafts are private to this tab; publishing requires repository write permission. */
 (()=>{'use strict';
-const $=id=>document.getElementById(id),V=window.AUTOCHEST_VFX,roster=window.AUTOCHEST_CHARACTERS.HEROES,raidRoster=Object.values(window.AUTOCHEST_RAID||{}).filter(b=>b.available&&roster[b.id]).map(b=>roster[b.id]),studioRoster=[...Object.values(roster),...raidRoster],previewImages=roster.kirito?.images||Object.values(roster)[0].images,H={system:{...V.systemHero,images:previewImages},...Object.fromEntries(Object.entries(V.scopeHeroes).map(([k,h])=>[k,{...h,images:previewImages}])),...roster,...Object.fromEntries(raidRoster.map(h=>[h.id,h]))};
+const $=id=>document.getElementById(id),V=window.AUTOCHEST_VFX,roster=window.AUTOCHEST_CHARACTERS.HEROES,raidRoster=Object.values(window.AUTOCHEST_RAID||{}).filter(b=>(b.available||b.studioAvailable)&&roster[b.id]).map(b=>roster[b.id]),studioRoster=[...Object.values(roster),...raidRoster],previewImages=roster.kirito?.images||Object.values(roster)[0].images,H={system:{...V.systemHero,images:previewImages},...Object.fromEntries(Object.entries(V.scopeHeroes).map(([k,h])=>[k,{...h,images:previewImages}])),...roster,...Object.fromEntries(raidRoster.map(h=>[h.id,h]))};
 const repo='kasemsuk1499-svg/AUTOCHEST',base='https://api.github.com/repos/'+repo,manifestPath='assets/effects/published.json',draftKey='AUTOCHEST_VFX_DRAFT';
 const labels={madaraFire:'คาถาไฟรูป V',madaraWar:'พลังสงคราม',madaraSlash:'ฟาดดาบรูป V',madaraMeteor:'อุกกาบาตกลางสนาม',madaraImpact:'อุกกาบาตกระทบ',humanPierce:'กรงเล็บ DOT · ทะลุแนว 1.25 ช่อง',execute:'เนตรพิพากษา · สังหารทันที',sharingan:'เนตรวงแหวน · สะสมสแต็ก',tsukuyomi:'อ่านจันทรา · Tsukuyomi',susanoo:'ซูซาโนะโอะ · ติดหลังผู้ร่าย',totsuka:'ดาบโทสึกะ · ฟันโดน',totsukaSeal:'ผนึกวิญญาณ · ห้ามคืนชีพ',rasengan:'กระสุนวงจักร · Rasengan',dash:'แดช · เส้นทางวาร์ป',dodge:'หลบหลีก · เมื่อหลบสำเร็จ',freeze:'แช่แข็ง · เมื่อคำสาปครบ',dot:'คำสาป · ดาเมจต่อเนื่อง',hit:'โจมตีปกติ · ตอนโดน',skillHit:'สกิล · ตอนโดน',projectile:'กระสุนปกติ',skillProjectile:'กระสุนสกิล',area:'กระแทกวงกว้าง',heal:'ฟื้นฟู HP',buff:'บัฟทีม',debuff:'ดีบัฟศัตรู',shield:'โล่',revive:'คืนชีพ',cloak:'พรางตัว',cast:'วงเวทขณะร่าย',aftermath:'ควันหลังระเบิด',cleave:'ฟันหมู่ปกติ',groundFire:'ทางไฟ · พื้นสนาม'};
 Object.assign(labels,...studioRoster.map(h=>h.visual?.fxLabels||{}),V.systemStatuses,V.systemEvents,V.scopeCatalog('tag'),V.scopeCatalog('blessing'));
+const previewOnly=()=>Object.values(window.AUTOCHEST_RAID||{}).some(b=>b.id===$('hero').value&&b.studioAvailable&&!b.available);
 const isSystem=()=>!Object.hasOwn(roster,$('hero').value),isPersistent=()=>$('hero').value==='system'&&Object.hasOwn(V.systemStatuses,$('event').value);
 let file=null,dataURL='',ext='',animatedAsset=false,busy=false,sequence=0,sheet=null,pick='start',loop=false,loopTimer=0;
 const status=(id,msg,error=false)=>{$(id).textContent=msg;$(id).classList.toggle('error',error)};
@@ -51,7 +52,7 @@ function previewImage(node,slot,h,c){
  const img=new Image();img.onload=()=>{if($('hero').value===h.id&&selectedCostume()===c.id)node.src=img.src};img.onerror=()=>{img.onerror=null;img.src=base+'.gif'};img.src=base+'.png';
 }
 function clearAsset(){sequence++;file=null;dataURL='';ext='';animatedAsset=false;sheet=null;$('asset').value='';$('sheetHelper').hidden=true;status('fileInfo','')}
-function selectCostume(){clearAsset();const h=H[$('hero').value],c=costumeDef();previewImage($('portrait'),'art',h,c);previewImage($('previewUnit'),'idle',h,c);$('heroName').textContent=h.rarity+' · '+h.name+(c?' / '+c.name:'');selectEvent();$('modelPanel').hidden=isSystem();$('publishModelBtn').hidden=isSystem();if(!isSystem())loadModelEditor();else $('previewUnit').style.scale='1';}
+function selectCostume(){clearAsset();const h=H[$('hero').value],c=costumeDef();previewImage($('portrait'),'art',h,c);previewImage($('previewUnit'),'idle',h,c);$('heroName').textContent=h.rarity+' · '+h.name+(c?' / '+c.name:'')+(previewOnly()?' · Studio Preview':'');selectEvent();$('modelPanel').hidden=isSystem();$('publishModelBtn').hidden=isSystem();if(!isSystem())loadModelEditor();else $('previewUnit').style.scale='1';}
 function selectHero(){
  const h=H[$('hero').value];$('costume').replaceChildren(new Option('ชุดดั้งเดิม',''),...(h.costumes||[]).map(c=>new Option((c.rarity?c.rarity+' · ':'')+c.name,c.id)));$('costume').disabled=!(h.costumes||[]).length;$('heroSkill').textContent=h.skill;
  const prior=$('event').value;$('event').replaceChildren(...eventsFor(h).map(event=>new Option(event==='hit'&&Object.hasOwn(roster,h.id)&&!window.AUTOCHEST_TFT_COMBAT.isRanged(h)?'โจมตีปกติ · ตีใกล้ (ทิศบนหัว)':labels[event],event)));if(eventsFor(h).includes(prior))$('event').value=prior;
@@ -67,7 +68,7 @@ function selectEvent(){
  $('flipX').checked=spec?.flipX===true;$('flipY').checked=spec?.flipY===true;
  if(isSystem()&&!spec){for(const [key,val] of Object.entries({size:105,ms:800,cols:1,rows:1,frames:1,row:0,col:0,scaleX:1,scaleY:1,rotation:0,spin:0,offsetX:0,offsetY:0,hue:0,saturation:100,brightness:100,delayMs:0,airtimeMs:0}))$(key).value=val;$('colorize').checked=false;$('loopFrames').checked=isPersistent();}
  if(spec){for(const key of ['scaleX','scaleY','rotation','spin','thickness','orientation','delayMs','airtimeMs','offsetX','offsetY'])$(key).value=spec[key];$('loopFrames').checked=spec.loopFrames;for(const key of ['hue','saturation','brightness'])$(key).value=spec[key];$('colorize').checked=spec.colorize;if(!dataURL)for(const key of ['size','ms','cols','rows','frames','row','col'])$(key).value=spec[key]}
- if(!dataURL&&hero.effect==='raidMilim')showExistingRaidSheet(spec);
+ if(!dataURL&&raidRoster.includes(hero))showExistingRaidSheet(spec);
  invalidate();play();
 }
 function num(id,min,max){const n=Number($(id).value);if(!Number.isInteger(n)||n<min||n>max)throw Error(id+' ต้องอยู่ระหว่าง '+min+'–'+max);return n}
@@ -80,7 +81,7 @@ function settings(src){
 }
 function currentSource(){return dataURL||currentSpec()?.src||''}
 function validDraft(){return !!(currentSource()&&!busy)}
-function sync(){let v=validDraft();for(const id of ['trialBtn','exportBtn'])$(id).disabled=!v||(id==='trialBtn'&&isSystem());$('publishBtn').disabled=busy||!v||!$('token').value.trim();$('publishModelBtn').disabled=isSystem()||busy||!$('token').value.trim();}
+function sync(){let v=validDraft();$('modelTrial').disabled=isSystem()||previewOnly();$('trialBtn').title=previewOnly()?'ยังไม่เปิดใช้สกิลจริง · ปรับและพรีวิว VFX ได้':'';for(const id of ['trialBtn','exportBtn'])$(id).disabled=!v||(id==='trialBtn'&&(isSystem()||previewOnly()));$('publishBtn').disabled=busy||!v||!$('token').value.trim();$('publishModelBtn').disabled=isSystem()||busy||!$('token').value.trim();}
 function invalidate(){if(!$('trialPanel').hidden)closeTrial();sync()}
 function updateDyeReadout(){for(const [id,suffix] of [['hue','°'],['saturation','%'],['brightness','%'],['opacity','%']])$(id+'Value').textContent=$(id).value+suffix;}
 function play(){
@@ -203,7 +204,7 @@ function renderModelScales(remember=true){
  $('previewUnit').style.scale=(m.idleFlipX?-m.idle:m.idle)+' '+(m.idleFlipY?-m.idle:m.idle);
 }
 function draft(){if(!validDraft())throw Error('เลือกภาพก่อน');return {hero:$('hero').value,costume:selectedCostume(),event:$('event').value,spec:settings(currentSource()),model:modelValues()}}
-function openTrial(modelOnly=false){if(isSystem())return;try{const d=modelOnly?{hero:$('hero').value,costume:selectedCostume(),model:modelValues()}:draft();sessionStorage.setItem(draftKey,JSON.stringify(d));$('trialPanel').hidden=false;$('trialFrame').src='./index.html?studioTrial='+encodeURIComponent(d.hero)+'&studioCostume='+encodeURIComponent(d.costume)+'&v=0.20.185';$('trialPanel').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){status('previewStatus',e.message,true)}}
+function openTrial(modelOnly=false){if(isSystem()||previewOnly())return;try{const d=modelOnly?{hero:$('hero').value,costume:selectedCostume(),model:modelValues()}:draft();sessionStorage.setItem(draftKey,JSON.stringify(d));$('trialPanel').hidden=false;$('trialFrame').src='./index.html?studioTrial='+encodeURIComponent(d.hero)+'&studioCostume='+encodeURIComponent(d.costume)+'&v=0.20.185';$('trialPanel').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){status('previewStatus',e.message,true)}}
 function closeTrial(){$('trialFrame').src='about:blank';$('trialPanel').hidden=true;try{sessionStorage.removeItem(draftKey)}catch(_){}}
 function exportDraft(){try{const d=draft(),url=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='vfx-'+d.hero+'-'+(d.costume?d.costume+'-':'')+d.event+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){status('publishStatus',e.message,true)}}
 async function api(token,path,method='GET',body){
@@ -265,7 +266,7 @@ async function publish(){
   status('publishStatus','เผยแพร่ commit สำเร็จ! ผู้เล่นจะได้รับภาพใหม่เมื่อ GitHub Pages เผยแพร่และรีเฟรชเกม');
  }catch(e){status('publishStatus',e.message+' — ยังไม่ยืนยันว่าเผยแพร่สำเร็จ',true)}finally{token='';busy=false;$('asset').disabled=false;$('hero').disabled=false;$('event').disabled=false;$('costume').disabled=!(H[$('hero').value].costumes||[]).length;sync()}
 }
-$('hero').replaceChildren(...['system','tag','blessing'].map(id=>new Option(H[id].name,id)),...studioRoster.map(h=>new Option((h.effect==='raidMilim'?'RAID BOSS':h.rarity)+' · '+h.name,h.id)));
+$('hero').replaceChildren(...['system','tag','blessing'].map(id=>new Option(H[id].name,id)),...studioRoster.map(h=>new Option((raidRoster.includes(h)?'RAID BOSS':h.rarity)+' · '+h.name,h.id)));
 $('hero').addEventListener('change',selectHero);$('costume').addEventListener('change',selectCostume);$('event').addEventListener('change',selectEvent);$('asset').addEventListener('change',loadFile);
 for(const id of ['size','ms','cols','rows','frames','row','col','scaleX','scaleY','rotation','spin','thickness','orientation','delayMs','airtimeMs','loopFrames','offsetX','offsetY','flipX','flipY'])$(id).addEventListener('change',()=>{drawGrid();invalidate();play()});
 for(const [id,dc,dr] of [['lessCols',-1,0],['moreCols',1,0],['lessRows',0,-1],['moreRows',0,1]])$(id).onclick=()=>applyGrid(Math.max(1,Math.min(32,Number($('cols').value)+dc)),Math.max(1,Math.min(32,Number($('rows').value)+dr)));
@@ -276,7 +277,7 @@ $('resetDye').onclick=()=>{$('hue').value=0;$('saturation').value=100;$('brightn
 $('resetFlip').onclick=()=>{$('flipX').checked=false;$('flipY').checked=false;invalidate();play()};
 $('resetOffset').onclick=()=>{$('offsetX').value=0;$('offsetY').value=0;invalidate();play()};
 $('playBtn').onclick=play;$('trialBtn').onclick=()=>openTrial(false);$('modelTrial').onclick=()=>openTrial(true);$('closeTrial').onclick=closeTrial;$('exportBtn').onclick=exportDraft;$('token').oninput=sync;$('forgetToken').onclick=()=>{$('token').value='';sync()};$('publishBtn').onclick=publish;$('publishModelBtn').onclick=publishModel;
-$('modelReference').replaceChildren(...studioRoster.map(h=>new Option((h.effect==='raidMilim'?'RAID BOSS':h.rarity)+' · '+h.name,h.id)));$('modelReference').value=H.kirito?'kirito':Object.keys(roster)[0];$('modelReference').onchange=()=>loadModelReference(true);$('modelRefCostume').onchange=()=>loadModelReference();for(const id of ['modelIdleScale','modelAttackScale'])$(id).oninput=()=>renderModelScales();for(const id of ['modelIdleFlipX','modelIdleFlipY','modelAttackFlipX','modelAttackFlipY'])$(id).onchange=()=>{renderModelScales();invalidate()};$('modelReset').onclick=()=>{$('modelIdleScale').value=100;$('modelAttackScale').value=100;for(const id of ['modelIdleFlipX','modelIdleFlipY','modelAttackFlipX','modelAttackFlipY'])$(id).checked=false;renderModelScales();invalidate()};
+$('modelReference').replaceChildren(...studioRoster.map(h=>new Option((raidRoster.includes(h)?'RAID BOSS':h.rarity)+' · '+h.name,h.id)));$('modelReference').value=H.kirito?'kirito':Object.keys(roster)[0];$('modelReference').onchange=()=>loadModelReference(true);$('modelRefCostume').onchange=()=>loadModelReference();for(const id of ['modelIdleScale','modelAttackScale'])$(id).oninput=()=>renderModelScales();for(const id of ['modelIdleFlipX','modelIdleFlipY','modelAttackFlipX','modelAttackFlipY'])$(id).onchange=()=>{renderModelScales();invalidate()};$('modelReset').onclick=()=>{$('modelIdleScale').value=100;$('modelAttackScale').value=100;for(const id of ['modelIdleFlipX','modelIdleFlipY','modelAttackFlipX','modelAttackFlipY'])$(id).checked=false;renderModelScales();invalidate()};
 window.addEventListener('pagehide',()=>{try{sessionStorage.removeItem(draftKey)}catch(_){}});
 V.loadPublished().then(()=>{if(!file)selectEvent();if(!isSystem())loadModelEditor();loadModelReference()});selectHero();loadModelReference(true);sync();
 })();

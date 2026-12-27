@@ -144,3 +144,12 @@ for(const event of expected){
 }
 assert.ok(!Object.keys(H).includes('raid_milim'));
 console.log('PASS raid-only Studio roster, all eight VFX slots, model defaults, private draft overrides and isolated real skill trial');
+const saitama=H.raid_saitama,raidCatalog=ctx.window.AUTOCHEST_RAID;
+assert.ok(saitama&&!Object.keys(H).includes('raid_saitama'));
+assert.equal(raidCatalog.saitama.available,false);assert.equal(raidCatalog.saitama.studioAvailable,true);
+assert.ok(studioContext.studioRoster.some(h=>h.id==='raid_saitama'));
+const saiEvents=Array.from(studioContext.eventsFor(saitama));assert.equal(saiEvents.length,6);
+for(const event of saiEvents){const spec=V.getSpec(saitama,event);assert.equal(spec.cols,5);assert.equal(spec.rows,1);assert.equal(spec.frames,5);assert.ok(fs.existsSync(spec.src));}
+for(const path of [saitama.images.idle,saitama.images.attack,raidCatalog.saitama.arena,'assets/raid/saitama/weapon.webp','assets/raid/saitama/armor.webp'])assert.ok(fs.existsSync(path));
+assert.equal(V.modelScale(saitama,'attack'),1);assert.ok(studioSource.includes('if(isSystem()||previewOnly())return'));
+console.log('PASS Saitama preview-only registration, six Studio effect slots, all eleven assets and locked raid');
