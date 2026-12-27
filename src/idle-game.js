@@ -957,67 +957,90 @@ function studioSkillLines(id,hero,p,stats,tags=CORE.teamSynergies(state,HEROES))
  }
  return lines;
 }
-let heroGearPicker={hero:'',slot:'',main:'all',page:0};
+const HERO_GEAR_PAGE=24;
+let heroGearPicker={hero:'',slot:'',main:'all',availability:'all',page:0,item:''};
 const heroGearSlotName=slot=>slot==='weapon'?'อาวุธ':'เกราะ';
-function heroGearItemHtml(x){
- const label=heroGearSlotName(x.slot);
- return '<img loading="lazy" alt="'+label+'" src="./assets/raid/'+escapeText(x.set)+'/'+x.slot+'.webp"><div class="hero-gear-item-info"><strong>'+label+' · '+escapeText(EQ.SETS[x.set].name)+' +'+x.plus+(x.locked?' · 🔒':'')+'</strong><b>'+escapeText(raidStatText(x.main,EQ.STATS[x.main][1]))+'</b><small>'+x.subs.map(([k,n])=>escapeText(raidStatText(k,EQ.value(n,false,k)))).join(' · ')+'</small></div>';
+const heroGearAsset=x=>'./assets/raid/'+escapeText(x.set)+'/'+x.slot+'.webp';
+function heroGearValue(k,n){return Number(n.toFixed(2))+(k==='range'?' ช่อง':'%');}
+function heroGearSubHtml(x){
+ return x.subs.map(([k,n])=>{
+  const base=EQ.value(1,false,k),total=EQ.value(n,false,k),up=n-1;
+  return '<div class="hero-gear-subrow'+(up?' boosted':'')+'"><div><strong>'+escapeText(EQ.STATS[k][0])+'</strong><small>'+heroGearValue(k,base)+(up?' + '+heroGearValue(k,total-base):' · ค่าพื้นฐาน')+'</small></div><div class="hero-gear-subvalue"><b>+'+heroGearValue(k,total)+'</b><span class="hero-gear-upcount'+(up?' boosted':'')+'">อัป '+up+' ครั้ง</span></div></div>';
+ }).join('');
+}
+function heroGearIcon(x,owner,current){
+ const label=heroGearSlotName(x.slot)+' · '+EQ.SETS[x.set].name+' +'+x.plus+' · '+EQ.STATS[x.main][0];
+ return '<button type="button" class="hero-gear-icon" aria-label="'+escapeText(label)+(owner?' · '+escapeText(HEROES[owner]?.name||owner):'')+'" aria-pressed="'+current+'" data-hero-gear-act="inspect" data-item="'+x.id+'"><img loading="lazy" alt="" src="'+heroGearAsset(x)+'"><span class="hero-gear-icon-level">+'+x.plus+'</span>'+(x.locked?'<span class="hero-gear-icon-lock" title="ล็อก">🔒</span>':'')+(owner?'<span class="hero-gear-icon-owner" title="'+escapeText(HEROES[owner]?.name||owner)+'">ใส่อยู่</span>':'')+'<span class="hero-gear-icon-stat">'+escapeText(EQ.STATS[x.main][0])+'</span></button>';
+}
+function heroGearDetail(x,id,busy){
+ const e=state.equipment,owner=EQ.owner(e,x.id),current=owner===id,dis=busy?' disabled':'';
+ const used=x.subs.reduce((sum,s)=>sum+s[1]-1,0);
+ return '<article class="hero-gear-detail"><div class="hero-gear-detail-title"><img alt="" src="'+heroGearAsset(x)+'"><div><strong>'+heroGearSlotName(x.slot)+' · '+escapeText(EQ.SETS[x.set].name)+' <em>+'+x.plus+'</em></strong><small>'+(owner?'สวมใส่: '+escapeText(HEROES[owner]?.name||owner):'อยู่ในคลังส่วนกลาง')+'</small></div><button type="button" aria-label="'+(x.locked?'ปลดล็อก':'ล็อก')+'" data-hero-gear-act="lock" data-item="'+x.id+'">'+(x.locked?'🔒':'🔓')+'</button></div>'+
+ '<div class="hero-gear-main"><small>ออฟหลัก</small><strong>'+escapeText(raidStatText(x.main,EQ.STATS[x.main][1]))+'</strong></div><div class="hero-gear-subheading"><strong>ออฟรอง</strong><small>อัปแล้ว '+used+' / 5 ครั้ง</small></div><div class="hero-gear-subrows">'+heroGearSubHtml(x)+'</div>'+
+ '<div class="hero-gear-actions"><button type="button" class="hero-gear-primary" data-hero-gear-act="'+(current?'unequip':'equip')+'" data-slot="'+x.slot+'" data-item="'+x.id+'"'+dis+'>'+(current?'ถอดอุปกรณ์':owner?'ย้ายมาใส่':'สวมใส่')+'</button><button type="button" data-hero-gear-act="enhance" data-item="'+x.id+'"'+(busy||x.plus>=15||state.gold<EQ.upgradeCost(x)?' disabled':'')+'>'+(x.plus>=15?'MAX +15':'ตีบวก · '+fmt(EQ.upgradeCost(x))+' G')+'</button><button type="button" data-hero-gear-act="sell" data-item="'+x.id+'"'+(owner||x.locked?' disabled':'')+'>ขาย · '+fmt(EQ.saleValue(x))+' G</button></div></article>';
 }
 function heroEquipmentHtml(id){
  if(!EQ||!state.equipment||!state.owned[id]||studioMode)return '';
- const e=state.equipment,slots=e.equipped[id]||{},busy=dungeon?.kind==='raid',dis=busy?' disabled':'';
- if(heroGearPicker.hero!==id)heroGearPicker={hero:id,slot:'',main:'all',page:0};
+ const e=state.equipment,slots=e.equipped[id]||{},busy=dungeon?.kind==='raid';
+ if(heroGearPicker.hero!==id)heroGearPicker={hero:id,slot:'',main:'all',availability:'all',page:0,item:''};
  const p=heroGearPicker,gear=EQ.bonuses(e,id);
  const setBonus=[gear.damage?'ความเสียหาย +'+Math.round(gear.damage*100)+'%':'',gear.penetration?'เจาะเกราะ '+Math.round(gear.penetration*100)+'%':'',gear.blockBonus?'ลดความเสียหายเพิ่มเมื่อบล็อก '+Math.round(gear.blockBonus*100)+'%':''].filter(Boolean).join(' · ');
  let list='';
  if(p.slot){
-  const filtered=e.items.filter(x=>x.slot===p.slot&&(p.main==='all'||x.main===p.main));
-  const max=Math.max(0,Math.ceil(filtered.length/12)-1);p.page=Math.max(0,Math.min(p.page,max));
-  list='<div class="hero-gear-picker"><div class="hero-gear-head"><strong>เลือก'+heroGearSlotName(p.slot)+'</strong><button type="button" data-hero-gear-act="close">ปิด</button></div>'+
-   '<label>ออฟหลัก <select data-hero-gear-filter><option value="all">ทั้งหมด</option>'+EQ.MAIN[p.slot].map(k=>'<option value="'+k+'"'+(p.main===k?' selected':'')+'>'+escapeText(EQ.STATS[k][0])+'</option>').join('')+'</select></label>'+
-   '<div class="hero-gear-pages"><button type="button" data-hero-gear-act="prev"'+(p.page===0?' disabled':'')+'>ก่อนหน้า</button><span>'+(p.page+1)+' / '+(max+1)+' · '+fmt(filtered.length)+' ชิ้น</span><button type="button" data-hero-gear-act="next"'+(p.page>=max?' disabled':'')+'>ถัดไป</button></div>'+
-   '<div class="hero-gear-list">'+(filtered.slice(p.page*12,(p.page+1)*12).map(x=>{
-    const owner=EQ.owner(e,x.id),current=owner===id;
-    return '<article class="hero-gear-choice"><div class="hero-gear-item">'+heroGearItemHtml(x)+'</div><div class="hero-gear-head"><small>'+(owner?'สวมใส่: '+escapeText(HEROES[owner]?.name||owner):'อยู่ในคลังส่วนกลาง')+'</small><button type="button" data-hero-gear-act="equip" data-item="'+x.id+'"'+(current||busy?' disabled':'')+'>'+(current?'ใส่อยู่แล้ว':owner?'ย้ายมาใส่':'สวมใส่')+'</button></div></article>';
-   }).join('')||'<p>ไม่มีอุปกรณ์ตามตัวกรอง · หาเพิ่มจาก Raid Boss</p>')+'</div></div>';
+  const owners=new Map();for(const [hero,loadout] of Object.entries(e.equipped))for(const item of Object.values(loadout))if(item)owners.set(item,hero);
+  const filtered=e.items.filter(x=>x.slot===p.slot&&(p.main==='all'||x.main===p.main)&&(p.availability==='all'||(p.availability==='free'?!owners.has(x.id):owners.has(x.id))));
+  const max=Math.max(0,Math.ceil(filtered.length/HERO_GEAR_PAGE)-1);p.page=Math.max(0,Math.min(p.page,max));
+  const page=filtered.slice(p.page*HERO_GEAR_PAGE,(p.page+1)*HERO_GEAR_PAGE);
+  const active=page.find(x=>x.id===p.item)||page[0];p.item=active?.id||'';
+  list='<div class="hero-gear-picker"><div class="hero-gear-head"><strong>คลัง'+heroGearSlotName(p.slot)+'</strong><button type="button" data-hero-gear-act="close">ปิด</button></div>'+
+   '<div class="hero-gear-filters"><label>ออฟหลัก <select data-hero-gear-filter><option value="all">ทั้งหมด</option>'+EQ.MAIN[p.slot].map(k=>'<option value="'+k+'"'+(p.main===k?' selected':'')+'>'+escapeText(EQ.STATS[k][0])+'</option>').join('')+'</select></label><label>สถานะ <select data-hero-gear-availability>'+[['all','ทั้งหมด'],['free','ยังไม่ได้ใส่'],['equipped','สวมใส่อยู่']].map(([v,t])=>'<option value="'+v+'"'+(p.availability===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label></div>'+
+   '<div class="hero-gear-workspace"><div class="hero-gear-inventory"><div class="hero-gear-grid">'+(page.map(x=>heroGearIcon(x,owners.get(x.id),x.id===p.item)).join('')||'<p>ไม่มีอุปกรณ์ตามตัวกรอง</p>')+'</div>'+
+   '<div class="hero-gear-pages"><button type="button" data-hero-gear-act="prev"'+(p.page===0?' disabled':'')+'>ก่อนหน้า</button><span>'+(p.page+1)+' / '+(max+1)+' · '+fmt(filtered.length)+' ชิ้น</span><button type="button" data-hero-gear-act="next"'+(p.page>=max?' disabled':'')+'>ถัดไป</button></div></div>'+
+   (active?heroGearDetail(active,id,busy):'<div class="hero-gear-detail hero-gear-empty">เลือกอุปกรณ์จากคลัง</div>')+'</div></div>';
  }
  return '<section class="hero-gear-panel" data-hero-gear-panel><div class="hero-gear-head"><h4>อุปกรณ์สวมใส่</h4><small>คลังส่วนกลาง '+fmt(e.items.length)+' / '+fmt(EQ.CAP)+'</small></div>'+
   '<div class="hero-gear-slots">'+['weapon','armor'].map(slot=>{
    const x=EQ.item(e,slots[slot]);
-   return '<article class="hero-gear-slot"><div class="hero-gear-head"><strong>'+heroGearSlotName(slot)+'</strong><button type="button" data-hero-gear-act="choose" data-slot="'+slot+'">'+(x?'เปลี่ยน':'เลือกใส่')+'</button></div>'+
-    (x?'<div class="hero-gear-item">'+heroGearItemHtml(x)+'</div><div class="hero-gear-actions"><button type="button" data-hero-gear-act="unequip" data-slot="'+slot+'"'+dis+'>ถอด</button><button type="button" data-hero-gear-act="enhance" data-item="'+x.id+'"'+(busy||x.plus>=15||state.gold<EQ.upgradeCost(x)?' disabled':'')+'>'+(x.plus>=15?'MAX +15':'+1 · '+fmt(EQ.upgradeCost(x))+' G')+'</button></div>':'<p class="hero-gear-empty">ช่องว่าง</p>')+'</article>';
+   return '<button type="button" class="hero-gear-slot" aria-pressed="'+(p.slot===slot)+'" data-hero-gear-act="choose" data-slot="'+slot+'"><span class="hero-gear-slot-picture">'+(x?'<img alt="" src="'+heroGearAsset(x)+'"><b>+'+x.plus+'</b>':'<span aria-hidden="true">'+(slot==='weapon'?'⚔':'🛡')+'</span>')+'</span><span class="hero-gear-slot-label"><strong>'+heroGearSlotName(slot)+'</strong><small>'+(x?escapeText(EQ.SETS[x.set].name)+' · '+escapeText(raidStatText(x.main,EQ.STATS[x.main][1])):'ช่องว่าง · เลือกใส่')+'</small></span></button>';
   }).join('')+'</div><p class="hero-gear-bonus">'+(setBonus?'✓ โบนัสเซ็ต: '+escapeText(setBonus):'โบนัสเซ็ต: ต้องใส่อาวุธและเกราะเซ็ตเดียวกัน')+'</p>'+
   (busy?'<small>หยุดเรดก่อนเปลี่ยนอุปกรณ์หรือตีบวก</small>':'')+list+'</section>';
 }
 function performHeroGearAction(id,act,itemId,slot){
- if(!EQ||!state.equipment||!state.owned[id]||studioMode||dungeon?.kind==='raid')return false;
- const e=state.equipment,x=EQ.item(e,itemId);
+ if(!EQ||!state.equipment||!state.owned[id]||studioMode)return false;
+ const e=state.equipment,x=EQ.item(e,itemId),p=heroGearPicker,busy=dungeon?.kind==='raid';
+ if(busy&&['equip','unequip','enhance'].includes(act))return false;
+ if(act==='unequip')return EQ.unequip(e,id,slot);
+ if(!x||p.hero!==id||x.slot!==p.slot)return false;
  if(act==='equip'){
-  if(!x||x.slot!==heroGearPicker.slot||heroGearPicker.hero!==id)return false;
   const owner=EQ.owner(e,itemId);if(owner===id)return false;
   if(owner&&!window.confirm('ย้ายอุปกรณ์จาก '+(HEROES[owner]?.name||owner)+' มาให้ '+(HEROES[id]?.name||id)+'?'))return false;
   return EQ.equip(e,state.owned,id,itemId);
  }
- if(act==='unequip')return EQ.unequip(e,id,slot);
- if(act==='enhance'&&x&&EQ.owner(e,itemId)===id)return EQ.enhance(state,itemId);
+ if(act==='enhance')return EQ.enhance(state,itemId);
+ if(act==='lock'){x.locked=!x.locked;return true;}
+ if(act==='sell'&&!x.locked&&!EQ.owner(e,itemId)&&window.confirm('ขายอุปกรณ์นี้?'))return EQ.sell(state,itemId);
  return false;
 }
 function refreshHeroGear(){
  const n=$('heroDetails').querySelector('[data-hero-gear-panel]');
  if(n)n.outerHTML=heroEquipmentHtml(selected);
+ document.querySelector('.hero-studio-grid')?.classList.toggle('gear-expanded',!!heroGearPicker.slot&&heroGearPicker.hero===selected);
 }
 function handleHeroGearClick(ev){
  const b=ev.target.closest('[data-hero-gear-act]');if(!b||b.disabled)return;
  const act=b.dataset.heroGearAct,p=heroGearPicker;if(p.hero!==selected)return;
  if(act==='choose'&&Object.hasOwn(EQ.MAIN,b.dataset.slot)){
-  p.slot=b.dataset.slot;p.main='all';p.page=0;refreshHeroGear();return;
+  p.slot=b.dataset.slot;p.main='all';p.availability='all';p.page=0;p.item=state.equipment.equipped[selected]?.[p.slot]||'';
+  if(p.item){const index=state.equipment.items.filter(x=>x.slot===p.slot).findIndex(x=>x.id===p.item);p.page=Math.max(0,Math.floor(index/HERO_GEAR_PAGE));}
+  refreshHeroGear();return;
  }
+ if(act==='inspect'){p.item=b.dataset.item;refreshHeroGear();return;}
  if(act==='close'||act==='prev'||act==='next'){
   if(act==='close')p.slot='';else p.page+=act==='prev'?-1:1;
   refreshHeroGear();return;
  }
  if(!performHeroGearAction(selected,act,b.dataset.item,b.dataset.slot)){toast('ไม่สามารถเปลี่ยนอุปกรณ์ได้');return;}
- if(act==='equip')p.slot='';
+ if(act==='sell')p.item='';
  if(blessingRun)stopBlessingRun('',false);
  for(const f of fighters)if(f.alive)applyLiveHeroStats(f.id);
  save();renderPanels();
@@ -1026,6 +1049,7 @@ function renderSelected(){
  const blessingScroll=$('blessingFilter')?.querySelector('.blessing-targets')?.scrollTop||0;
  if($('blessingPanel'))blessingExpanded=$('blessingPanel').open;if($('blessingGuide'))blessingGuideExpanded=$('blessingGuide').open;if($('blessingFilter'))blessingFilterExpanded=$('blessingFilter').open;
  const id=selected,hero=partyHero(id),p=state.owned[id],box=$('heroDetails');
+ document.querySelector('.hero-studio-grid')?.classList.toggle('gear-expanded',!!p&&!!heroGearPicker.slot&&heroGearPicker.hero===id);
  if(blessingRun?.id===id&&box.querySelector('#blessingPanel')){syncBlessingView();return;}
  if(!hero){box.textContent='แตะฮีโร่ในทีมเพื่อดูข้อมูล';return}
  if(!p){
@@ -3372,8 +3396,10 @@ $('studioNext')?.addEventListener('click',()=>{studioPage++;renderStudio()});
 document.querySelector('.studio-filters')?.addEventListener('input',()=>{studioPage=0;renderStudio()});
 $('heroDetails').addEventListener('click',handleHeroGearClick);
 $('heroDetails').addEventListener('change',e=>{
- if(!e.target.matches('[data-hero-gear-filter]')||heroGearPicker.hero!==selected)return;
- heroGearPicker.main=e.target.value;heroGearPicker.page=0;refreshHeroGear();
+ if(heroGearPicker.hero!==selected)return;
+ if(e.target.matches('[data-hero-gear-filter]'))heroGearPicker.main=e.target.value;
+ else if(e.target.matches('[data-hero-gear-availability]'))heroGearPicker.availability=e.target.value;else return;
+ heroGearPicker.page=0;heroGearPicker.item='';refreshHeroGear();
 });
 $('heroDetails').addEventListener('click',e=>{
  if(e.target.closest('[data-studio-portrait]')){studioPortrait=studioPortrait==='idle'?'art':'idle';renderSelected();}
