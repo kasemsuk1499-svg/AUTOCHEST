@@ -3406,7 +3406,7 @@
     "rin": {
       "original": {
         "idle": 1.08,
-        "attack": 1.1,
+        "attack": 1.41,
         "idleFlipX": false,
         "idleFlipY": false,
         "attackFlipX": false,
