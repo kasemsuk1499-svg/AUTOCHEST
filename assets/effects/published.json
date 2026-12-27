@@ -3365,8 +3365,8 @@
     },
     "sarah": {
       "original": {
-        "idle": 0.98,
-        "attack": 1.22,
+        "idle": 1.24,
+        "attack": 1.74,
         "idleFlipX": false,
         "idleFlipY": false,
         "attackFlipX": false,
