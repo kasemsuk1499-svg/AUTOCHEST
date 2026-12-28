@@ -3432,6 +3432,16 @@
         "attackFlipX": false,
         "attackFlipY": false
       }
+    },
+    "raid_imu": {
+      "original": {
+        "idle": 1.78,
+        "attack": 1.92,
+        "idleFlipX": false,
+        "idleFlipY": false,
+        "attackFlipX": false,
+        "attackFlipY": false
+      }
     }
   }
 }
