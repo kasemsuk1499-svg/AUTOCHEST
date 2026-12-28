@@ -3442,6 +3442,16 @@
         "attackFlipX": false,
         "attackFlipY": false
       }
+    },
+    "raid_saitama": {
+      "original": {
+        "idle": 1.56,
+        "attack": 1.58,
+        "idleFlipX": false,
+        "idleFlipY": false,
+        "attackFlipX": false,
+        "attackFlipY": false
+      }
     }
   }
 }
