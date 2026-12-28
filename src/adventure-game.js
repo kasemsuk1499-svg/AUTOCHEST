@@ -527,7 +527,7 @@ function updateStageBackground(stage){
  const theme=CORE.floorNumber(stage)-1,key=dungeon?'dungeon:'+dungeon.kind:state.mode+':'+theme;
  if(key===stageBackgroundTheme)return;
  stageBackgroundTheme=key;
- const arena=$('stageViewport'),src=dungeon?'./assets/backgrounds/dungeon-'+dungeon.kind+'.png':night()?'./assets/backgrounds/nightmare-floor-'+String(theme+1).padStart(2,'0')+'.png':STAGE_BACKGROUNDS[theme]||('./assets/backgrounds/floor-'+String(theme+1).padStart(2,'0')+'.png');
+ const arena=$('stageViewport'),src=dungeon?'./assets/backgrounds/dungeon-'+dungeon.kind+'.png':CORE.floorBossId(stage,HEROES)==='mamon'?'./assets/backgrounds/mamon-remodel.webp':night()?'./assets/backgrounds/nightmare-floor-'+String(theme+1).padStart(2,'0')+'.png':STAGE_BACKGROUNDS[theme]||('./assets/backgrounds/floor-'+String(theme+1).padStart(2,'0')+'.png');
  arena.classList.toggle('nightmare-arena',!dungeon&&night());
  arena.classList.toggle('gold-dungeon',dungeon?.kind==='gold');arena.classList.toggle('exp-dungeon',dungeon?.kind==='exp');
  // Restore the existing CSS background while the next image is loading or absent.

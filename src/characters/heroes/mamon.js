@@ -12,7 +12,7 @@ window.AUTOCHEST_CHARACTERS.registerHero({
   {star:4,label:'ตีหมู่ 75% ATK · ดาเมจต่อเป้าหมายติดลดฮีล +35%',patch:{cleave:{power:.75},passive:{bonusVsHealDown:.35}}},
   {star:5,label:'สกิล 370% ATK · ลดฟื้นฟู 75% · SPD +20% 4 วินาที',patch:{skillPower:3.7,debuff:{healDown:.75},passive:{skillSpeedUp:.20,skillSpeedSeconds:4}}}
  ],
- col:'#78c850',e:'🐿️',portrait:'./assets/heroes/mamon/art.png',
- images:{art:'./assets/heroes/mamon/art.png',idle:'./assets/heroes/mamon/idle.png',attack:'./assets/heroes/mamon/attack.png'},
+ col:'#78c850',e:'🐿️',portrait:'./assets/heroes/mamon/art-remodel.png',
+ images:{art:'./assets/heroes/mamon/art-remodel.png',idle:'./assets/heroes/mamon/idle-remodel.png',attack:'./assets/heroes/mamon/attack-remodel.png'},
  visual:{scale:1,walkBob:6,skillGlow:1,attackMs:360}
 });
