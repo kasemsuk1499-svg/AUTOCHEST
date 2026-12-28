@@ -37,11 +37,11 @@
   const shown=panels.find(panel=>!panel.hidden);
   for(const button of dock.querySelectorAll('[data-open-panel]')){
    const active=shown&&(shown.id==='panel-'+button.dataset.openPanel||
-     (button.dataset.openPanel==='activities'&&['panel-farm','panel-dungeon'].includes(shown.id)));
+     (button.dataset.openPanel==='activities'&&['panel-farm','panel-dungeon','panel-raid','panel-inventory'].includes(shown.id)));
    button.setAttribute('aria-expanded',String(Boolean(active)));
   }
   if(!shown&&lastPanel&&(document.activeElement===document.body||document.activeElement?.closest('.management-modal[hidden]'))){
-   const name=['panel-farm','panel-dungeon','panel-activities'].includes(lastPanel.id)?'activities':lastPanel.id.slice(6);
+   const name=['panel-farm','panel-dungeon','panel-raid','panel-inventory','panel-activities'].includes(lastPanel.id)?'activities':lastPanel.id.slice(6);
    dock.querySelector('[data-open-panel="'+name+'"]')?.focus({preventScroll:true});
   }
   if(shown?.id==='panel-upgrade')setCurrent(collection);else if(!shown&&lastPanel?.id==='panel-upgrade')setCurrent(battle);

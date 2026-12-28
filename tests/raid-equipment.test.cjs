@@ -237,3 +237,67 @@ assert.ok(Math.abs(E.mitigate(1000,{block:1,reduction:0,blockBonus:E.bonuses(imS
 assert.equal(C.normalized(JSON.parse(JSON.stringify(imState)),H).equipment.equipped.asuna.weapon,iw.id);
 assert.ok(html.includes('<option value="imu">อิม</option>'));
 console.log('PASS Imu six Studio effects, AOE, prison, barrier expiry, counter cooldown, actual block damage pipeline, aura, auto raid loot, 70% block and save persistence');
+
+// Inventory filters, cross-page bulk sale, protected gear and global presets.
+const vault=C.initial();vault.equipment=E.fresh();vault.gold=0;
+vault.owned.kirito={level:1,stars:1,shards:0};
+const eq=vault.equipment;
+for(let n=0;n<50;n++)E.rewardBatch(vault,n%2?'imu':'milim',7,()=>n%2?.99:0);
+assert.equal(eq.items.length,250);
+const candidates=E.filterItems(eq,{slot:'weapon',set:'milim',tier:'7',main:'atk',sub:['atk','hp'],minSub:2});
+assert.equal(candidates.length,125);
+const [star,locked,worn,reserved]=candidates;
+star.favorite=true;locked.locked=true;E.equip(eq,vault.owned,'asuna',reserved.id);
+assert.ok(E.savePreset(eq,vault.owned,'Raid'));
+E.equip(eq,vault.owned,'asuna',worn.id);
+assert.equal(E.saleQuote(eq,candidates.map(x=>x.id)).items.length,121);
+assert.equal(E.sell(vault,star.id),false);assert.equal(E.sell(vault,locked.id),false);assert.equal(E.sell(vault,worn.id),false);assert.equal(E.sell(vault,reserved.id),false);
+const before=vault.gold,bulk=E.sellMany(vault,candidates.map(x=>x.id));
+assert.equal(bulk.count,121);assert.equal(bulk.skipped,4);assert.equal(vault.gold-before,121*10000);assert.equal(eq.items.length,129);
+assert.equal(E.item(eq,candidates[4].id),undefined);
+assert.equal(E.filterItems(eq,{status:'favorite'}).length,1);
+assert.equal(E.filterItems(eq,{status:'preset'}).length,1);
+assert.equal(E.filterItems(eq,{sub:['atk','hp'],minSub:3}).length,0);
+assert.equal(E.filterItems(eq,{sub:['atk'],subUp:1}).length,0);
+E.equip(eq,vault.owned,'kirito',reserved.id);assert.equal(E.owner(eq,reserved.id),'kirito');
+assert.ok(E.applyPreset(eq,vault.owned,'Raid'));
+assert.equal(E.owner(eq,reserved.id),'asuna');assert.equal(E.owner(eq,worn.id),null);
+assert.equal(E.owner(eq,reserved.id),'asuna');assert.equal(eq.equipped.kirito.weapon,undefined);
+const restoredVault=C.normalized(JSON.parse(JSON.stringify(vault)),H);
+assert.ok(E.item(restoredVault.equipment,star.id).favorite);
+assert.equal(restoredVault.equipment.presets[0].loadout.asuna.weapon,reserved.id);
+assert.equal(E.saleQuote(restoredVault.equipment,[reserved.id]).items.length,0);
+assert.ok(E.deletePreset(eq,'Raid'));E.unequip(eq,'asuna','weapon');assert.ok(E.sell(vault,reserved.id));
+for(let i=0;i<20;i++)assert.ok(E.savePreset(eq,vault.owned,'Preset '+i));
+assert.equal(E.savePreset(eq,vault.owned,'Extra'),false);assert.ok(E.savePreset(eq,vault.owned,'Preset 0'));
+assert.ok(E.filterItems(restored.equipment,{sort:'new'}).length===5000);
+const filterStart=performance.now(),allIds=E.filterItems(restored.equipment,{sort:'new'}).map(x=>x.id);
+const quote=E.saleQuote(restored.equipment,allIds);assert.equal(quote.items.length,4998);
+console.log('PASS inventory filters, cross-page selection, bulk protection, favorite/preset migration, atomic preset swaps and 20-slot limit; 5,000-item filter + quote (ms):',Math.round(performance.now()-filterStart));
+assert.ok(html.includes('id="panel-inventory"')&&html.includes('data-open-panel="inventory"'));
+for(const match of source.matchAll(/\$\('(inv[A-Za-z]+)'\)/g))assert.ok(ids.includes(match[1]),'missing vault UI '+match[1]);
+
+// Drive real inventory UI handlers against a minimal DOM fixture.
+const uiState=C.initial();uiState.equipment=E.fresh();uiState.gold=0;
+for(let i=0;i<12;i++)E.rewardBatch(uiState,'milim',7,()=>0);
+for(let i=0;i<2;i++)E.rewardBatch(uiState,'imu',7,()=>.99);
+const nodes=new Map();
+function uiNode(id){
+ if(!nodes.has(id))nodes.set(id,{id,value:['invMinSub','invSubUp'].includes(id)?(id==='invMinSub'?'1':'0'):id==='invSort'?'new':'all',checked:false,hidden:false,innerHTML:'',textContent:'',events:{},add(){},setAttribute(){},querySelectorAll(){return [];},addEventListener(type,fn){this.events[type]=fn;}});
+ return nodes.get(id);
+}
+Object.assign(ctx,{state:uiState,dungeon:null,studioMode:false,$:uiNode,Option:function(){},setText:(n,t)=>n.textContent=t,save:()=>{},updateResources:()=>{},toast:()=>{},fighters:[],renderPanels:()=>{},openManagement:()=>{}});
+ctx.window.confirm=()=>true;
+vm.runInContext(source.slice(source.indexOf('const INV_PAGE='),source.indexOf('function enterRaid('))+'\ninitInventoryUI();renderInventory();',ctx);
+const fire=(id,event='click')=>uiNode(id).events[event]();
+assert.equal((uiNode('invGrid').innerHTML.match(/class="inventory-card"/g)||[]).length,24);
+uiNode('invSlot').value='weapon';fire('invSlot','change');
+uiNode('invAll').checked=true;fire('invAll','change');assert.ok(uiNode('invSelected').textContent.includes('60 / 60'));
+fire('invNext');assert.equal((uiNode('invGrid').innerHTML.match(/is-selected/g)||[]).length,24);
+fire('invStar');assert.equal(uiState.equipment.items.filter(x=>x.favorite).length,60);assert.ok(uiNode('invSell').disabled);
+fire('invUnstar');assert.ok(!uiNode('invSell').disabled);
+uiNode('invSet').value='imu';fire('invSet','change');assert.ok(uiNode('invSelected').textContent.includes('0 / 0'));assert.ok(uiNode('invSell').disabled);
+fire('invReset');uiNode('invSlot').value='armor';fire('invSlot','change');uiNode('invAll').checked=true;fire('invAll','change');fire('invSell');
+assert.equal(uiState.equipment.items.length,60);
+fire('invPresetsTab');uiNode('invPresetName').value='Raid';fire('invSavePreset');assert.equal(uiState.equipment.presets.length,1);assert.ok(uiNode('invPresetList').innerHTML.includes('Raid'));
+console.log('PASS inventory UI handlers: filtering, select-all across pages, star/unstar, protected sale, filtered sale, preset tab and save');

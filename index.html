@@ -32,14 +32,14 @@ window.addEventListener('load',function(){
 });
 function idleHardReload(){const u=new URL(location.href);u.searchParams.set('reload',Date.now().toString());location.replace(u.href);}
 </script>
-<link rel="stylesheet" href="./src/raid.css?v=4">
+<link rel="stylesheet" href="./src/raid.css?v=5">
 </head>
 <body class="ui-rework world-nexus-hud pixel-rpg">
 <div class="app-shell">
  <header class="app-header">
   <div class="logo-box" aria-hidden="true"><span class="pixel-icon" data-pixel="logo"></span></div>
   <div class="brand"><h1>ANIME <span>CHEST</span></h1><small>WORLD NEXUS</small></div>
-  <div class="header-badge" title="บันทึกข้อมูลในอุปกรณ์นี้ ยังไม่ใช่เซิร์ฟเวอร์ออนไลน์"><span class="local-save-dot"></span><span>เซฟในเครื่อง</span><b>0.20.179</b></div>
+  <div class="header-badge" title="บันทึกข้อมูลในอุปกรณ์นี้ ยังไม่ใช่เซิร์ฟเวอร์ออนไลน์"><span class="local-save-dot"></span><span>เซฟในเครื่อง</span><b>0.20.188</b></div>
   <button type="button" class="hud-settings" data-open-panel="guide" aria-label="ตั้งค่าเกม"><span class="pixel-icon" data-pixel="settings" aria-hidden="true"></span></button>
  </header>
  <div id="startupError" class="startup-error" role="alert" hidden><b>⚠️ เกมโหลดไม่สำเร็จ</b><span id="startupErrorText"></span><button type="button" onclick="idleHardReload()">🔄 โหลดเวอร์ชันใหม่</button></div>
@@ -123,7 +123,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
    <div class="card-heading"><div><small>WORLD NEXUS</small><h3>กิจกรรม</h3></div></div>
    <div class="activity-tiles">
     <button type="button" data-open-panel="farm" class="activity-tile farm-tile"><span aria-hidden="true">◈</span><div><strong>ล่าทรัพยากร</strong><small>เลือกด่านและตั้งค่าฟาร์มอัตโนมัติ</small></div><b aria-hidden="true">›</b></button>
-    <button type="button" data-open-panel="raid" class="activity-tile dungeon-tile"><span aria-hidden="true">🐉</span><div><strong>Raid &amp; Equipment</strong><small>เรดบอสและคลังอาวุธเกราะ</small></div><b aria-hidden="true">›</b></button><button type="button" data-open-panel="dungeon" class="activity-tile dungeon-tile"><span aria-hidden="true">⚔</span><div><strong>ดันเจี้ยนทรัพยากร</strong><small>ทดสอบทีมเพื่อรับ Gold และ EXP</small></div><b aria-hidden="true">›</b></button>
+    <button type="button" data-open-panel="raid" class="activity-tile dungeon-tile"><span aria-hidden="true">🐉</span><div><strong>Raid Boss</strong><small>ฟาร์มอาวุธและเกราะ</small></div><b aria-hidden="true">›</b></button><button type="button" data-open-panel="inventory" class="activity-tile"><span aria-hidden="true">▣</span><div><strong>คลังไอเท็ม</strong><small>จัดอุปกรณ์ · ขาย · พรีเซ็ต</small></div><b aria-hidden="true">›</b></button><button type="button" data-open-panel="dungeon" class="activity-tile dungeon-tile"><span aria-hidden="true">⚔</span><div><strong>ดันเจี้ยนทรัพยากร</strong><small>ทดสอบทีมเพื่อรับ Gold และ EXP</small></div><b aria-hidden="true">›</b></button>
     <a class="activity-tile" href="./leaderboard.html"><span aria-hidden="true">♜</span><div><strong>อันดับผู้เล่น</strong><small>สถิติสูงสุดแยกตามโหมด</small></div><b aria-hidden="true">›</b></a>
     <a class="activity-tile adventure-tile" href="./adventure.html"><span aria-hidden="true">✦</span><div><strong>Dungeon Adventure</strong><small>ออกผจญภัยและต่อสู้ด้วยตัวเอง</small></div><b aria-hidden="true">›</b></a>
    </div>
@@ -146,10 +146,36 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
     <label>จำนวนออฟรองที่ต้องตรงขั้นต่ำ <select id="raidMinSub"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
     <label>เก็บตั้งแต่ระดับ <select id="raidMinTier"><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option><option value="7">T7</option></select></label>
    </details>
-   <div class="raid-loadout"><h3>คลังส่วนกลาง</h3><p>อุปกรณ์ที่ได้จากเรดเป็นของกลาง ไม่ผูกกับฮีโร่ จัดการสวมใส่หรือถอดได้ที่หน้าข้อมูลฮีโร่แต่ละตัว</p><small>ตีบวกได้สูงสุด +15 · ไม่ขายของที่ล็อกหรือสวมใส่อยู่</small></div>
-   <div class="raid-controls"><label>คลังอุปกรณ์ <select id="raidSlotFilter"><option value="all">ทั้งหมด</option><option value="weapon">อาวุธ</option><option value="armor">เกราะ</option></select></label><label>ระดับของ <select id="raidItemTier"><option value="all">ทั้งหมด</option><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option><option value="7">T7</option></select></label><label><input type="checkbox" id="raidLastOnly"> เฉพาะเรดล่าสุด</label><button id="raidPrev" type="button">ก่อนหน้า</button><span id="raidPageLabel"></span><button id="raidNext" type="button">ถัดไป</button></div>
-   <div id="raidInventory"></div>
+   <button type="button" id="openRaidInventory" class="control-btn">ดูของจากเรดล่าสุดในคลัง</button>
    <button type="button" class="control-btn hub-return" data-close-panel>กลับสนาม</button>
+  </section>
+ </div>
+</div>
+<div class="modal management-modal" id="panel-inventory" hidden>
+ <div class="modal-overlay" data-close-panel></div>
+ <div class="management-dialog hub-dialog inventory-dialog" role="dialog" aria-modal="true" aria-label="คลังไอเท็ม">
+  <button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button>
+  <section class="side-card inventory-hub">
+   <header class="inventory-head"><h3>คลังไอเท็ม</h3><strong id="invCapacity"></strong></header>
+   <div class="inventory-tabs"><button type="button" id="invItemsTab" aria-pressed="true">อุปกรณ์</button><button type="button" id="invPresetsTab" aria-pressed="false">พรีเซ็ตอุปกรณ์</button></div>
+   <div id="invItemsView">
+    <div class="inventory-filters">
+     <label>ประเภท<select id="invSlot"><option value="all">ทั้งหมด</option><option value="weapon">อาวุธ</option><option value="armor">เกราะ</option></select></label>
+     <label>เซ็ต<select id="invSet"><option value="all">ทุกเซ็ต</option></select></label>
+     <label>ระดับ<select id="invTier"><option value="all">ทุกระดับ</option></select></label>
+     <label>ออฟหลัก<select id="invMain"><option value="all">ทุกออฟ</option></select></label>
+     <label>สถานะ<select id="invStatus"><option value="all">ทั้งหมด</option><option value="free">ยังไม่สวมใส่</option><option value="equipped">สวมใส่อยู่</option><option value="favorite">ติดดาว</option><option value="locked">ล็อก</option><option value="preset">อยู่ในพรีเซ็ต</option><option value="sellable">ขายได้</option></select></label>
+     <label>ตีบวกขั้นต่ำ<select id="invPlus"><option value="all">ทุกขั้น</option><option value="3">+3</option><option value="6">+6</option><option value="9">+9</option><option value="12">+12</option><option value="15">+15</option></select></label>
+     <label>เรียงตาม<select id="invSort"><option value="new">ได้รับล่าสุด</option><option value="tier">ระดับสูงสุด</option><option value="plus">ตีบวกสูงสุด</option></select></label>
+     <label class="inv-check"><input id="invLast" type="checkbox"> เรดล่าสุด</label>
+    </div>
+    <details class="inventory-subfilter"><summary>กรองออฟรอง <span id="invSubCount"></span></summary><div id="invSubs" class="inventory-sublist"></div><div class="inventory-filters"><label>ตรงขั้นต่ำ<select id="invMinSub"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label>อัปออฟนั้นอย่างน้อย<select id="invSubUp"><option value="0">ทุกค่า</option><option value="1">1 ครั้ง</option><option value="2">2 ครั้ง</option><option value="3">3 ครั้ง</option><option value="4">4 ครั้ง</option></select></label></div></details>
+    <div class="inventory-toolbar"><label><input type="checkbox" id="invAll"> ติ๊กทั้งหมดตามฟิลเตอร์</label><button type="button" id="invReset">ล้างฟิลเตอร์</button><span id="invSelected"></span></div>
+    <div class="inventory-grid" id="invGrid"></div>
+    <div class="inventory-toolbar"><button type="button" id="invPrev">‹ ก่อนหน้า</button><span id="invPage"></span><button type="button" id="invNext">ถัดไป ›</button></div>
+    <div class="inventory-bulk"><button type="button" id="invStar">★ ติดดาว</button><button type="button" id="invUnstar">☆ ยกเลิกดาว</button><button type="button" id="invSell" class="inventory-danger">ขายที่เลือก</button><small id="invQuote"></small></div>
+   </div>
+   <div id="invPresetsView" hidden><p>บันทึกชุดอุปกรณ์ของฮีโร่ทั้งหมดในขณะนี้ สลับใช้ได้ภายหลังโดยไม่สร้างไอเท็มซ้ำ</p><div class="inventory-toolbar"><label>ชื่อพรีเซ็ต <input id="invPresetName" maxlength="40" placeholder="เช่น ทีมเรด / ทีมฟาร์ม"></label><button type="button" id="invSavePreset">บันทึกชุดปัจจุบัน</button></div><small id="invPresetCount"></small><div id="invPresetList"></div></div>
   </section>
  </div>
 </div>
@@ -293,7 +319,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/characters/heroes/madara.js?v=0.20.158"></script>
 <script defer src="./src/characters/heroes/rin.js?v=0.20.157"></script>
 <script defer src="./src/characters/heroes/sukuna.js?v=0.20.164"></script>
-<script defer src="./src/raid-equipment.js?v=2"></script>
+<script defer src="./src/raid-equipment.js?v=3"></script>
 <script defer src="./src/raid-bosses.js?v=5"></script>
 <script defer src="./src/idle-core.js?v=0.20.181"></script>
 <script defer src="./src/idle-tft-combat.js?v=0.20.164"></script>
@@ -303,7 +329,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/game-audio.js?v=0.20.175"></script>
 <script defer src="./src/hero-stats.js?v=0.20.181"></script>
 <script defer src="./src/leaderboard-core.js?v=1"></script>
-<script defer src="./src/idle-game.js?v=0.20.187"></script>
-<script defer src="./src/game-hud.js?v=0.20.179"></script>
+<script defer src="./src/idle-game.js?v=0.20.188"></script>
+<script defer src="./src/game-hud.js?v=0.20.188"></script>
 <script defer src="./src/summon-lobby.js?v=0.20.177"></script>
 </body></html>
