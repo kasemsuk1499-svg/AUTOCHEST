@@ -8,7 +8,7 @@
   reduction:['ลดความเสียหาย',15,2],block:['อัตราบล็อก',25,4],move:['ความเร็วเคลื่อนที่',20,4],speed:['ความเร็วโจมตี',0,4]
  });
  const SHARED=['atk','hp','pdef','mdef'],MAIN={weapon:[...SHARED,'crit','critDamage','range'],armor:[...SHARED,'reduction','block','move']},KEYS=Object.keys(STATS);
- const DIFFICULTIES=Object.freeze([1,2,2,3,3,4,1].map((drops,i)=>Object.freeze({tier:i+1,stage:(i+1)*20,drops,topRate:i===0?100:i===6?50:40,mainMultiplier:1+i*.10,hpMultiplier:i===6?1.25:1,atkMultiplier:i===6?1.15:1})));
+ const DIFFICULTIES=Object.freeze([1,1,1,1,1,1,1].map((drops,i)=>Object.freeze({tier:i+1,stage:(i+1)*20,drops,topRate:i===0?100:i===6?50:40,mainMultiplier:1+i*.10,hpMultiplier:(i===6?1.25:1)*[1.15,1.25,1.4,1.55,1.7,1.85,2][i],atkMultiplier:(i===6?1.15:1)*[1.15,1.25,1.4,1.55,1.7,1.85,2][i]})));
  const emptySummary=()=>({startId:1,rounds:0,wins:0,losses:0,weapon:0,armor:0,kept:0,sold:0,gold:0,skipped:0});
  const fresh=()=>({v:3,next:1,items:[],equipped:{},presets:[],auto:false,filter:{enabled:false,main:[],sub:[],minSub:1,minTier:1},summary:emptySummary()});
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),int=(x,max=1e9)=>clamp(Math.floor(Number(x)||0),0,max);
