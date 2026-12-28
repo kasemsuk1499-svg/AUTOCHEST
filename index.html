@@ -32,7 +32,7 @@ window.addEventListener('load',function(){
 });
 function idleHardReload(){const u=new URL(location.href);u.searchParams.set('reload',Date.now().toString());location.replace(u.href);}
 </script>
-<link rel="stylesheet" href="./src/raid.css?v=6">
+<link rel="stylesheet" href="./src/raid.css?v=7">
 </head>
 <body class="ui-rework world-nexus-hud pixel-rpg">
 <div class="app-shell">
@@ -57,6 +57,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <button type="button" id="collectionShortcut" aria-controls="panel-upgrade" aria-expanded="false"><span class="pixel-icon" data-pixel="heroes" aria-hidden="true"></span><small>ฮีโร่</small></button>
 <button type="button" data-open-panel="upgrade"><span class="pixel-icon" data-pixel="upgrade" aria-hidden="true"></span><small>เสริมพลัง</small><b id="upgradeShortcutReady" hidden></b></button>
 <button type="button" data-open-panel="summon"><span class="pixel-icon" data-pixel="summon" aria-hidden="true"></span><small>อัญเชิญ</small></button>
+<button type="button" id="inventoryShortcut" data-open-panel="inventory" aria-controls="panel-inventory"><span class="bag-dock-icon" aria-hidden="true">▣</span><small>กระเป๋า</small></button>
 <button type="button" data-open-panel="activities"><span class="pixel-icon" data-pixel="activities" aria-hidden="true"></span><small>กิจกรรม</small></button>
 <button type="button" data-open-panel="guide"><span class="pixel-icon" data-pixel="settings" aria-hidden="true"></span><small>เมนู</small></button>
 </nav>
@@ -156,10 +157,10 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
  <div class="management-dialog hub-dialog inventory-dialog" role="dialog" aria-modal="true" aria-label="คลังไอเท็ม">
   <button type="button" class="panel-close" data-close-panel aria-label="ปิด">✕</button>
   <section class="side-card inventory-hub">
-   <header class="inventory-head"><h3>คลังไอเท็ม</h3><strong id="invCapacity"></strong></header>
-   <div class="inventory-tabs"><button type="button" id="invItemsTab" aria-pressed="true">อุปกรณ์</button><button type="button" id="invPresetsTab" aria-pressed="false">พรีเซ็ตอุปกรณ์</button></div>
+   <header class="inventory-head"><div><h3>กระเป๋า</h3><small>อุปกรณ์ของทีม</small></div><strong id="invCapacity"></strong></header>
+   <div class="inventory-tabs" aria-label="หมวดกระเป๋า"><button type="button" id="invItemsTab" aria-pressed="true">ทั้งหมด</button><button type="button" id="invWeaponsTab" aria-pressed="false">อาวุธ</button><button type="button" id="invArmorTab" aria-pressed="false">เกราะ</button><button type="button" id="invPresetsTab" aria-pressed="false">พรีเซ็ต</button></div>
    <div id="invItemsView">
-    <div class="inventory-filters">
+    <details class="inv-filter-panel"><summary>⌕ ตัวกรองและการเรียงลำดับ</summary><div class="inventory-filters">
      <label>ประเภท<select id="invSlot"><option value="all">ทั้งหมด</option><option value="weapon">อาวุธ</option><option value="armor">เกราะ</option></select></label>
      <label>เซ็ต<select id="invSet"><option value="all">ทุกเซ็ต</option></select></label>
      <label>ระดับ<select id="invTier"><option value="all">ทุกระดับ</option></select></label>
@@ -169,11 +170,11 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
      <label>เรียงตาม<select id="invSort"><option value="new">ได้รับล่าสุด</option><option value="tier">ระดับสูงสุด</option><option value="plus">ตีบวกสูงสุด</option></select></label>
      <label class="inv-check"><input id="invLast" type="checkbox"> เรดล่าสุด</label>
     </div>
-    <details class="inventory-subfilter"><summary>กรองออฟรอง <span id="invSubCount"></span></summary><div id="invSubs" class="inventory-sublist"></div><div class="inventory-filters"><label>ตรงขั้นต่ำ<select id="invMinSub"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label>อัปออฟนั้นอย่างน้อย<select id="invSubUp"><option value="0">ทุกค่า</option><option value="1">1 ครั้ง</option><option value="2">2 ครั้ง</option><option value="3">3 ครั้ง</option><option value="4">4 ครั้ง</option></select></label></div></details>
-    <div class="inventory-toolbar"><label><input type="checkbox" id="invAll"> ติ๊กทั้งหมดตามฟิลเตอร์</label><button type="button" id="invReset">ล้างฟิลเตอร์</button><span id="invSelected"></span></div>
+    <details class="inventory-subfilter"><summary>กรองออฟรอง <span id="invSubCount"></span></summary><div id="invSubs" class="inventory-sublist"></div><div class="inventory-filters"><label>ตรงขั้นต่ำ<select id="invMinSub"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label>อัปออฟนั้นอย่างน้อย<select id="invSubUp"><option value="0">ทุกค่า</option><option value="1">1 ครั้ง</option><option value="2">2 ครั้ง</option><option value="3">3 ครั้ง</option><option value="4">4 ครั้ง</option></select></label></div></details></details>
+    <div class="inventory-workspace"><div class="inventory-list"><div class="inventory-toolbar"><label><input type="checkbox" id="invAll"> ติ๊กทั้งหมดตามฟิลเตอร์</label><button type="button" id="invReset">ล้างฟิลเตอร์</button><span id="invSelected"></span></div>
     <div class="inventory-grid" id="invGrid"></div>
     <div class="inventory-toolbar"><button type="button" id="invPrev">‹ ก่อนหน้า</button><span id="invPage"></span><button type="button" id="invNext">ถัดไป ›</button></div>
-    <div class="inventory-bulk"><button type="button" id="invStar">★ ติดดาว</button><button type="button" id="invUnstar">☆ ยกเลิกดาว</button><button type="button" id="invSell" class="inventory-danger">ขายที่เลือก</button><small id="invQuote"></small></div>
+    <div class="inventory-bulk"><button type="button" id="invStar">★ ติดดาว</button><button type="button" id="invUnstar">☆ ยกเลิกดาว</button><button type="button" id="invSell" class="inventory-danger">ขายที่เลือก</button><small id="invQuote"></small></div></div><aside class="inventory-inspector" id="invInspector" aria-label="รายละเอียดอุปกรณ์"></aside></div>
    </div>
    <div id="invPresetsView" hidden><p>บันทึกชุดอุปกรณ์ของฮีโร่ทั้งหมดในขณะนี้ สลับใช้ได้ภายหลังโดยไม่สร้างไอเท็มซ้ำ</p><div class="inventory-toolbar"><label>ชื่อพรีเซ็ต <input id="invPresetName" maxlength="40" placeholder="เช่น ทีมเรด / ทีมฟาร์ม"></label><button type="button" id="invSavePreset">บันทึกชุดปัจจุบัน</button></div><small id="invPresetCount"></small><div id="invPresetList"></div></div>
   </section>
@@ -329,7 +330,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/game-audio.js?v=0.20.175"></script>
 <script defer src="./src/hero-stats.js?v=0.20.181"></script>
 <script defer src="./src/leaderboard-core.js?v=1"></script>
-<script defer src="./src/idle-game.js?v=0.20.189"></script>
+<script defer src="./src/idle-game.js?v=0.20.190"></script>
 <script defer src="./src/game-hud.js?v=0.20.188"></script>
 <script defer src="./src/summon-lobby.js?v=0.20.177"></script>
 </body></html>

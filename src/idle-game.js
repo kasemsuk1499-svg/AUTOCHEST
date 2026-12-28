@@ -3400,7 +3400,7 @@ function openManagement(name,button){
  managementPanel=next;managementFocus=button;
  if(name==='upgrade'){$('heroDetails').hidden=false;studioView(button===$('collectionShortcut')?'roster':'detail');renderSelected();renderStudio();refreshUpgradePicker();}
  if(name==='raid'){renderRaidPanel();}
- if(name==='inventory'){renderInventory();}
+ if(name==='inventory'){if(button===$('inventoryShortcut')){inventoryReset();invTab='items';}renderInventory();}
  if(name==='summon'){renderSummonPool();if(!summonBusy)showSummonBanner();updateSummonWallet();window.AUTOCHEST_SUMMON_FILM?.prewarm(HEROES)}
  next.hidden=false;document.body.classList.add('management-open');$('collectionShortcut')?.setAttribute('aria-expanded',String(name==='upgrade'));
  next.querySelector('.panel-close').focus();syncMusicScene();
@@ -3764,8 +3764,8 @@ function renderRaidPanel(){
  for(const n of $('raidMainFilter').options)n.selected=filter.main.includes(n.value);
  for(const n of $('raidSubFilter').options)n.selected=filter.sub.includes(n.value);
 }
-const INV_PAGE=24;
-let invPage=0,invSelection=new Set(),invTab='items',invFiltered=[];
+const INV_PAGE=40;
+let invPage=0,invSelection=new Set(),invTab='items',invFiltered=[],invActive='';
 function inventoryFilters(){
  return {slot:$('invSlot').value,set:$('invSet').value,tier:$('invTier').value,main:$('invMain').value,status:$('invStatus').value,plus:$('invPlus').value,sort:$('invSort').value,last:$('invLast').checked,sub:[...$('invSubs').querySelectorAll('input:checked')].map(n=>n.value),minSub:Number($('invMinSub').value),subUp:Number($('invSubUp').value)};
 }
@@ -3773,7 +3773,7 @@ function inventoryReset(last=false){
  for(const id of ['invSlot','invSet','invTier','invMain','invStatus','invPlus'])$(id).value='all';
  $('invSort').value='new';$('invLast').checked=last;$('invMinSub').value='1';$('invSubUp').value='0';
  for(const n of $('invSubs').querySelectorAll('input'))n.checked=false;
- invPage=0;invSelection.clear();
+ invPage=0;invSelection.clear();invActive='';
 }
 function inventorySelection(){
  const e=state.equipment,q=EQ.saleQuote(e,invSelection),n=invSelection.size;
@@ -3784,8 +3784,15 @@ function inventorySelection(){
  setText($('invQuote'),'ขายได้ '+fmt(q.items.length)+' ชิ้น · '+fmt(q.gold)+' G'+(q.skipped?' · ป้องกันขาย '+fmt(q.skipped)+' ชิ้น':''));
 }
 function inventoryCard(x,who,reserved){
- const safe=!!(who||x.locked||x.favorite||reserved),selected=invSelection.has(x.id);
- return '<article class="inventory-card'+(selected?' is-selected':'')+'" data-tier="'+EQ.gearTier(x)+'"><div class="inv-card-top"><label class="inv-item-check"><input type="checkbox" data-inv-select="'+x.id+'"'+(selected?' checked':'')+' aria-label="เลือก '+x.id+'"></label><img loading="lazy" alt="" src="'+heroGearAsset(x)+'"><div><strong>'+heroGearSlotName(x.slot)+' · '+escapeText(EQ.SETS[x.set].name)+'</strong><span class="inv-tier">T'+EQ.gearTier(x)+' <em>+'+x.plus+'</em></span></div><button type="button" class="inv-star'+(x.favorite?' active':'')+'" data-inv-act="favorite" data-id="'+x.id+'" aria-label="'+(x.favorite?'ยกเลิกดาว':'ติดดาว')+'">'+(x.favorite?'★':'☆')+'</button></div><div class="inv-main">'+escapeText(raidStatText(x.main,EQ.mainValue(x)))+'</div><div class="hero-gear-subrows">'+heroGearSubHtml(x)+'</div><div class="inv-protection">'+(who?'ใส่: '+escapeText(HEROES[who]?.name||who):'ยังไม่สวมใส่')+(x.locked?' · 🔒':'')+(reserved?' · พรีเซ็ต':'')+(x.favorite?' · ★':'')+'</div><div class="inventory-card-actions"><button type="button" data-inv-act="lock" data-id="'+x.id+'">'+(x.locked?'ปลดล็อก':'ล็อก')+'</button><button type="button" data-inv-act="enhance" data-id="'+x.id+'"'+(dungeon?.kind==='raid'||x.plus>=15||state.gold<EQ.upgradeCost(x)?' disabled':'')+'> '+(x.plus===15?'MAX +15':'+1 · '+fmt(EQ.upgradeCost(x))+' G')+'</button><button type="button" data-inv-act="sell" data-id="'+x.id+'"'+(safe?' disabled':'')+'>ขาย</button></div></article>';
+ const selected=invSelection.has(x.id),active=invActive===x.id,hero=who?HEROES[who]:null;
+ const label=heroGearSlotName(x.slot)+' '+EQ.SETS[x.set].name+' T'+EQ.gearTier(x)+' +'+x.plus+' · '+EQ.STATS[x.main][0];
+ return '<article class="inventory-card'+(selected?' is-selected':'')+(active?' is-inspected':'')+'" data-tier="'+EQ.gearTier(x)+'"><button class="inv-tile" type="button" data-inv-inspect="'+x.id+'" aria-pressed="'+active+'" aria-label="'+escapeText(label)+'"><img loading="lazy" alt="" src="'+heroGearAsset(x)+'"><span class="inv-tile-tier">T'+EQ.gearTier(x)+'</span><span class="inv-tile-plus">+'+x.plus+'</span><span class="inv-tile-stat">'+escapeText(EQ.STATS[x.main][0])+'</span>'+(who?'<span class="inv-tile-owner" title="'+escapeText(hero?.name||who)+'">'+(hero?.portrait?'<img loading="lazy" alt="" src="'+escapeText(hero.portrait)+'">':'E')+'</span>':'')+'<span class="inv-tile-flags">'+(x.favorite?'★ ':'')+(x.locked?'🔒 ':'')+(reserved?'◆':'')+'</span></button><label class="inv-item-check"><input type="checkbox" data-inv-select="'+x.id+'"'+(selected?' checked':'')+' aria-label="เลือก '+escapeText(label)+'"></label></article>';
+}
+function inventoryDetail(x,who,reserved){
+ if(!x)return '<div class="inv-detail-empty"><strong>เลือกอุปกรณ์</strong><small>แตะช่องไอเท็มเพื่อดูออฟและจัดการ</small></div>';
+ const safe=!!(who||x.locked||x.favorite||reserved),busy=dungeon?.kind==='raid',set=EQ.SETS[x.set];
+ const bonus=set.damage?'ความเสียหาย +'+Math.round(set.damage*100)+'%':set.penetration?'เจาะเกราะกายภาพ/เวท +'+Math.round(set.penetration*100)+'%':'ลดความเสียหายเมื่อบล็อกเพิ่ม '+Math.round(set.blockBonus*100)+' จุดเปอร์เซ็นต์';
+ return '<article class="inv-detail" data-tier="'+EQ.gearTier(x)+'"><header class="inv-detail-title"><img alt="" src="'+heroGearAsset(x)+'"><div><small>'+heroGearSlotName(x.slot)+' · T'+EQ.gearTier(x)+' · +'+x.plus+'</small><strong>เซ็ต'+escapeText(set.name)+'</strong><span>'+ (who?'สวมใส่: '+escapeText(HEROES[who]?.name||who):'ยังไม่สวมใส่')+(reserved?' · อยู่ในพรีเซ็ต':'')+'</span></div></header><div class="inv-main"><small>ออฟหลัก</small><strong>'+escapeText(raidStatText(x.main,EQ.mainValue(x)))+'</strong></div><div class="hero-gear-subheading"><strong>ออฟรอง</strong><small>อัป '+x.subs.reduce((n,s)=>n+s[1]-1,0)+' / 5</small></div><div class="hero-gear-subrows">'+heroGearSubHtml(x)+'</div><div class="inv-set-bonus"><strong>โบนัสเซ็ต 2 ชิ้น</strong><span>'+escapeText(bonus)+'</span></div><div class="inventory-card-actions"><button type="button" data-inv-act="favorite" data-id="'+x.id+'">'+(x.favorite?'★ ยกเลิกดาว':'☆ ติดดาว')+'</button><button type="button" data-inv-act="lock" data-id="'+x.id+'">'+(x.locked?'ปลดล็อก':'ล็อก')+'</button><button type="button" data-inv-act="enhance" data-id="'+x.id+'"'+(busy||x.plus>=15||state.gold<EQ.upgradeCost(x)?' disabled':'')+'>'+(x.plus===15?'MAX +15':'ตีบวก · '+fmt(EQ.upgradeCost(x))+' G')+'</button><button type="button" data-inv-act="sell" data-id="'+x.id+'"'+(safe?' disabled':'')+'>ขาย · '+fmt(EQ.saleValue(x))+' G</button></div></article>';
 }
 function renderInventoryPresets(){
  const e=state.equipment,presets=e.presets||[],busy=dungeon?.kind==='raid';
@@ -3799,7 +3806,7 @@ function renderInventory(){
  if(!EQ||!state.equipment||!$('invGrid'))return;
  const e=state.equipment;
  setText($('invCapacity'),fmt(e.items.length)+' / '+fmt(EQ.CAP));$('invItemsView').hidden=invTab!=='items';$('invPresetsView').hidden=invTab!=='presets';
- $('invItemsTab').setAttribute('aria-pressed',String(invTab==='items'));$('invPresetsTab').setAttribute('aria-pressed',String(invTab==='presets'));
+ for(const [id,slot] of [['invItemsTab','all'],['invWeaponsTab','weapon'],['invArmorTab','armor']])$(id).setAttribute('aria-pressed',String(invTab==='items'&&$('invSlot').value===slot));$('invPresetsTab').setAttribute('aria-pressed',String(invTab==='presets'));
  if(invTab==='presets'){renderInventoryPresets();return;}
  const f=inventoryFilters();setText($('invSubCount'),f.sub.length?'('+f.sub.length+')':'');
  invFiltered=EQ.filterItems(e,f);const matching=new Set(invFiltered.map(x=>x.id));
@@ -3807,7 +3814,9 @@ function renderInventory(){
  const max=Math.max(0,Math.ceil(invFiltered.length/INV_PAGE)-1);invPage=Math.max(0,Math.min(invPage,max));
  setText($('invPage'),(invPage+1)+' / '+(max+1)+' · '+fmt(invFiltered.length)+' ชิ้น');$('invPrev').disabled=invPage===0;$('invNext').disabled=invPage===max;
  const owners=EQ.ownerMap(e),reserved=EQ.presetItems(e);
- $('invGrid').innerHTML=invFiltered.slice(invPage*INV_PAGE,(invPage+1)*INV_PAGE).map(x=>inventoryCard(x,owners.get(x.id),reserved.has(x.id))).join('')||'<p class="inv-empty">ไม่มีอุปกรณ์ตรงฟิลเตอร์</p>';
+ const page=invFiltered.slice(invPage*INV_PAGE,(invPage+1)*INV_PAGE);if(!page.some(x=>x.id===invActive))invActive=page[0]?.id||'';
+ $('invGrid').innerHTML=page.map(x=>inventoryCard(x,owners.get(x.id),reserved.has(x.id))).join('')||'<p class="inv-empty">ไม่มีอุปกรณ์ตรงฟิลเตอร์</p>';
+ const inspected=page.find(x=>x.id===invActive);$('invInspector').innerHTML=inventoryDetail(inspected,owners.get(invActive),reserved.has(invActive));
  inventorySelection();
 }
 function inventoryChanged(combatStats=false){
@@ -3830,12 +3839,13 @@ function initInventoryUI(){
  $('invGrid').addEventListener('change',ev=>{const n=ev.target.closest('[data-inv-select]');if(!n)return;if(n.checked)invSelection.add(n.dataset.invSelect);else invSelection.delete(n.dataset.invSelect);n.closest('.inventory-card').classList.toggle('is-selected',n.checked);inventorySelection();});
  for(const [id,favorite] of [['invStar',true],['invUnstar',false]])$(id).addEventListener('click',()=>{for(const id of invSelection){const x=EQ.item(state.equipment,id);if(x)x.favorite=favorite;}inventoryChanged();});
  $('invSell').addEventListener('click',()=>inventorySell([...invSelection]));
- $('invGrid').addEventListener('click',ev=>{const b=ev.target.closest('[data-inv-act]');if(!b||b.disabled)return;const x=EQ.item(state.equipment,b.dataset.id);if(!x)return;const act=b.dataset.invAct;
+ $('invGrid').addEventListener('click',ev=>{const tile=ev.target.closest('[data-inv-inspect]');if(!tile)return;invActive=tile.dataset.invInspect;renderInventory();$('invGrid').querySelector('[data-inv-inspect="'+invActive+'"]')?.focus({preventScroll:true});if(window.matchMedia?.('(max-width:700px)').matches)$('invInspector').scrollIntoView({block:'nearest',behavior:'instant'});});
+ $('invInspector').addEventListener('click',ev=>{const b=ev.target.closest('[data-inv-act]');if(!b||b.disabled)return;const x=EQ.item(state.equipment,b.dataset.id);if(!x)return;const act=b.dataset.invAct;
   if(act==='sell'){inventorySell([x.id]);return;}
   if(act==='favorite')x.favorite=!x.favorite;else if(act==='lock')x.locked=!x.locked;else if(act==='enhance'){if(dungeon?.kind==='raid'||!EQ.enhance(state,x.id))return;}else return;
   inventoryChanged(act==='enhance'&&!!EQ.owner(state.equipment,x.id));
  });
- $('invItemsTab').addEventListener('click',()=>{invTab='items';renderInventory();});$('invPresetsTab').addEventListener('click',()=>{invTab='presets';renderInventory();});
+ for(const [id,slot] of [['invItemsTab','all'],['invWeaponsTab','weapon'],['invArmorTab','armor']])$(id).addEventListener('click',()=>{invTab='items';$('invSlot').value=slot;invSelection.clear();invPage=0;invActive='';renderInventory();});$('invPresetsTab').addEventListener('click',()=>{invTab='presets';renderInventory();});
  $('invSavePreset').addEventListener('click',()=>{if(studioMode||dungeon?.kind==='raid')return;const e=state.equipment,name=$('invPresetName').value.trim().slice(0,40);if(!name){toast('ตั้งชื่อพรีเซ็ตก่อน');return;}
   if(e.presets?.some(p=>p.name===name)&&!window.confirm('บันทึกทับพรีเซ็ต '+name+'?'))return;
   if(!EQ.savePreset(e,state.owned,name)){toast('พรีเซ็ตเต็ม 20 ชุด');return;}$('invPresetName').value='';inventoryChanged();toast('บันทึกพรีเซ็ตแล้ว');

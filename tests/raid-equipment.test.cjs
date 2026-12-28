@@ -293,17 +293,18 @@ for(let i=0;i<60;i++)E.rewardBatch(uiState,'milim',7,()=>0);
 for(let i=0;i<10;i++)E.rewardBatch(uiState,'imu',7,()=>.99);
 const nodes=new Map();
 function uiNode(id){
- if(!nodes.has(id))nodes.set(id,{id,value:['invMinSub','invSubUp'].includes(id)?(id==='invMinSub'?'1':'0'):id==='invSort'?'new':'all',checked:false,hidden:false,innerHTML:'',textContent:'',events:{},add(){},setAttribute(){},querySelectorAll(){return [];},addEventListener(type,fn){this.events[type]=fn;}});
+ if(!nodes.has(id))nodes.set(id,{id,value:['invMinSub','invSubUp'].includes(id)?(id==='invMinSub'?'1':'0'):id==='invSort'?'new':'all',checked:false,hidden:false,innerHTML:'',textContent:'',events:{},add(){},setAttribute(){},querySelectorAll(){return [];},querySelector(){return null;},addEventListener(type,fn){this.events[type]=fn;}});
  return nodes.get(id);
 }
 Object.assign(ctx,{state:uiState,dungeon:null,studioMode:false,$:uiNode,Option:function(){},setText:(n,t)=>n.textContent=t,save:()=>{},updateResources:()=>{},toast:()=>{},fighters:[],renderPanels:()=>{},openManagement:()=>{}});
 ctx.window.confirm=()=>true;
 vm.runInContext(source.slice(source.indexOf('const INV_PAGE='),source.indexOf('function enterRaid('))+'\ninitInventoryUI();renderInventory();',ctx);
 const fire=(id,event='click')=>uiNode(id).events[event]();
-assert.equal((uiNode('invGrid').innerHTML.match(/class="inventory-card"/g)||[]).length,24);
-uiNode('invSlot').value='weapon';fire('invSlot','change');
+assert.equal((uiNode('invGrid').innerHTML.match(/data-inv-inspect=/g)||[]).length,40);assert.ok(uiNode('invInspector').innerHTML.includes("ออฟรอง"));assert.ok(html.includes('id="inventoryShortcut"'));
+const inspectedId=uiState.equipment.items.at(-2).id;uiNode('invGrid').events.click({target:{closest:()=>({dataset:{invInspect:inspectedId}})}});assert.ok(uiNode('invGrid').innerHTML.includes('data-inv-inspect="'+inspectedId+'" aria-pressed="true"'));assert.ok(uiNode('invInspector').innerHTML.includes('data-id="'+inspectedId+'"'));uiNode('invInspector').events.click({target:{closest:()=>({dataset:{id:inspectedId,invAct:'lock'}})}});assert.ok(E.item(uiState.equipment,inspectedId).locked);uiNode('invInspector').events.click({target:{closest:()=>({dataset:{id:inspectedId,invAct:'lock'}})}});assert.ok(!E.item(uiState.equipment,inspectedId).locked);
+fire('invWeaponsTab');assert.equal(uiNode('invSlot').value,'weapon');
 uiNode('invAll').checked=true;fire('invAll','change');assert.ok(uiNode('invSelected').textContent.includes('60 / 60'));
-fire('invNext');assert.equal((uiNode('invGrid').innerHTML.match(/is-selected/g)||[]).length,24);
+fire('invNext');assert.equal((uiNode('invGrid').innerHTML.match(/is-selected/g)||[]).length,20);
 fire('invStar');assert.equal(uiState.equipment.items.filter(x=>x.favorite).length,60);assert.ok(uiNode('invSell').disabled);
 fire('invUnstar');assert.ok(!uiNode('invSell').disabled);
 uiNode('invSet').value='imu';fire('invSet','change');assert.ok(uiNode('invSelected').textContent.includes('0 / 0'));assert.ok(uiNode('invSell').disabled);
