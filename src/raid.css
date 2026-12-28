@@ -101,3 +101,24 @@
 .hero-gear-icon-favorite{position:absolute;right:3px;bottom:15px;color:#ffce6b;text-shadow:0 1px 3px #000}
 @media(max-width:850px){.inventory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.inventory-grid{grid-template-columns:1fr;max-height:48vh}.inventory-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-dialog{width:98vw!important}.inventory-head{padding-right:2rem}}
+
+/* Tier colors are static gradients: no timers, filters or repeated animation. */
+[data-tier="1"]{--gear-color:#a6afb9}
+[data-tier="2"]{--gear-color:#58d687}
+[data-tier="3"]{--gear-color:#56aeff}
+[data-tier="4"]{--gear-color:#bf83ff}
+[data-tier="5"]{--gear-color:#ffd064}
+[data-tier="6"]{--gear-color:#ff596e}
+[data-tier="7"]{--gear-color:#f3d1ff;--gear-frame:conic-gradient(from 45deg,#ff646e,#ffd65e,#63efa1,#5ac7ff,#b78aff,#ff646e)}
+.hero-gear-panel .hero-gear-icon[data-tier],.hero-gear-slot-picture[data-tier],.hero-gear-detail[data-tier],.inventory-card[data-tier]{
+ border:2px solid transparent;
+ background:linear-gradient(#172c40,#172c40) padding-box,var(--gear-frame,linear-gradient(var(--gear-color),var(--gear-color))) border-box;
+}
+.hero-gear-panel .hero-gear-icon[data-tier][aria-pressed=true],.inventory-card[data-tier].is-selected{
+ outline:2px solid #9be5cf;outline-offset:-4px;box-shadow:none;
+}
+.hero-gear-icon[data-tier] .gear-tier-badge{background:#142338;color:var(--gear-color);border:1px solid var(--gear-color);}
+.inventory-card[data-tier] .inv-tier{color:var(--gear-color);font-weight:800}
+.hero-gear-detail[data-tier] .hero-gear-detail-title>img,.inventory-card[data-tier] .inv-card-top img,.inv-preset-rows span[data-tier]>img{
+ border:2px solid transparent;background:linear-gradient(#132438,#132438) padding-box,var(--gear-frame,linear-gradient(var(--gear-color),var(--gear-color))) border-box;
+}

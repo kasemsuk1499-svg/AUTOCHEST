@@ -8,12 +8,14 @@
   reduction:['ลดความเสียหาย',15,2],block:['อัตราบล็อก',25,4],move:['ความเร็วเคลื่อนที่',20,4],speed:['ความเร็วโจมตี',0,4]
  });
  const SHARED=['atk','hp','pdef','mdef'],MAIN={weapon:[...SHARED,'crit','critDamage','range'],armor:[...SHARED,'reduction','block','move']},KEYS=Object.keys(STATS);
- const DIFFICULTIES=Object.freeze([1,2,2,3,3,4,5].map((drops,i)=>Object.freeze({tier:i+1,stage:(i+1)*20,drops,mainMultiplier:1+i*.10,hpMultiplier:i===6?1.25:1,atkMultiplier:i===6?1.15:1})));
+ const DIFFICULTIES=Object.freeze([1,2,2,3,3,4,1].map((drops,i)=>Object.freeze({tier:i+1,stage:(i+1)*20,drops,topRate:i===0?100:i===6?50:40,mainMultiplier:1+i*.10,hpMultiplier:i===6?1.25:1,atkMultiplier:i===6?1.15:1})));
  const emptySummary=()=>({startId:1,rounds:0,wins:0,losses:0,weapon:0,armor:0,kept:0,sold:0,gold:0,skipped:0});
  const fresh=()=>({v:3,next:1,items:[],equipped:{},presets:[],auto:false,filter:{enabled:false,main:[],sub:[],minSub:1,minTier:1},summary:emptySummary()});
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),int=(x,max=1e9)=>clamp(Math.floor(Number(x)||0),0,max);
  const gearTier=x=>clamp(int(x?.tier,7),1,7);
  const difficulty=tier=>DIFFICULTIES[clamp(int(tier,7),1,7)-1];
+ const dropTable=tier=>{const d=difficulty(tier);return d.tier===1?[{tier:1,rate:100}]:[{tier:d.tier-1,rate:100-d.topRate},{tier:d.tier,rate:d.topRate}];};
+ const rollTier=(d,rng)=>d.tier===1||rng()*100<d.topRate?d.tier:d.tier-1;
  const MAIN_VALUES=DIFFICULTIES.map(d=>Object.fromEntries(KEYS.map(k=>[k,Math.round(STATS[k][1]*d.mainMultiplier*100)/100])));
  const mainValue=x=>(MAIN_VALUES[x.tier-1]||MAIN_VALUES[0])[x.main];
  function raidStats(base,tier){const d=difficulty(tier);return {...base,hp:Math.round(base.hp*3*d.hpMultiplier),atk:Math.round(base.atk*.85*d.atkMultiplier),stars:1,delay:1.65};}
@@ -131,7 +133,7 @@
  function rewardBatch(state,set='milim',tier=1,rng=Math.random){
   const e=state.equipment;if(!canEnter(e)||!Object.hasOwn(SETS,set))return null;
   const d=difficulty(tier),s=e.summary,items=[];s.rounds++;s.wins++;
-  for(let i=0;i<d.drops&&canEnter(e);i++)items.push(grant(e,state,roll(e,set,rng,d.tier)));
+  for(let i=0;i<d.drops&&canEnter(e);i++)items.push(grant(e,state,roll(e,set,rng,rollTier(d,rng))));
   const skipped=d.drops-items.length;s.skipped=(s.skipped||0)+skipped;
   return {items,tier:d.tier,skipped,kept:items.filter(x=>!x.sold).length,sold:items.filter(x=>x.sold).length};
  }
@@ -151,5 +153,5 @@
   physicalPenetration:1-(1-h.physicalPenetration)*(1-g.penetration),magicPenetration:1-(1-h.magicPenetration)*(1-g.penetration)};}
  function applyStats(s,g){return {...applyDefense(s,g),hp:Math.round(s.hp*(1+g.hp)),atk:Math.round(s.atk*(1+g.atk)),crit:Math.min(1,s.crit+g.crit),critDamage:s.critDamage+g.critDamage,cool:Math.max(.28,s.cool/(1+g.speed)),range:s.range+g.range,gearMove:g.move};}
  function mitigate(raw,g,rng=Math.random){if(!g||raw<=0)return {raw,blocked:false};const blocked=g.block>0&&rng()<Math.min(1,g.block);return {raw:raw*(1-clamp(g.reduction,0,.90))*(blocked?1-clamp(.5+g.blockBonus,0,.95):1),blocked};}
- root.AUTOCHEST_EQUIPMENT=Object.freeze({CAP,SETS,STATS,MAIN,KEYS,DIFFICULTIES,difficulty,gearTier,mainValue,raidStats,fresh,normalize,item,owner,ownerMap,presetItems,canSell,filterItems,saleQuote,sellMany,savePreset,applyPreset,deletePreset,equip,unequip,sell,saleValue,upgradeCost,enhance,roll,shouldSell,canEnter,start,reward,rewardBatch,loss,value,bonuses,applyDefense,applyStats,mitigate,EMPTY});
+ root.AUTOCHEST_EQUIPMENT=Object.freeze({CAP,SETS,STATS,MAIN,KEYS,DIFFICULTIES,difficulty,dropTable,gearTier,mainValue,raidStats,fresh,normalize,item,owner,ownerMap,presetItems,canSell,filterItems,saleQuote,sellMany,savePreset,applyPreset,deletePreset,equip,unequip,sell,saleValue,upgradeCost,enhance,roll,shouldSell,canEnter,start,reward,rewardBatch,loss,value,bonuses,applyDefense,applyStats,mitigate,EMPTY});
 })(typeof window!=='undefined'?window:globalThis);

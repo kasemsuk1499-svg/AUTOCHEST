@@ -39,10 +39,10 @@ assert.ok(hits.includes(180)&&hits.includes(200)&&hits.includes(220.000000000000
 const testState=C.initial();testState.equipment=E.fresh();testState.equipment.auto=true;
 Object.assign(ctx,{RAID:ctx.window.AUTOCHEST_RAID,EQ:E,state:testState,dungeon:{kind:'raid',paid:true,wins:0,tier:7},backgroundSession:null,$:()=>({hidden:true}),log:()=>{},save:()=>{},beginTravel:()=>{},renderPanels:()=>{},renderRaidPanel:()=>{},toast:()=>{}});
 vm.runInContext(slice('finishRaid','initRaidUI')+'\nthis.finish=finishRaid;',ctx);
-ctx.finish(true);assert.equal(testState.equipment.items.length,5);assert.equal(testState.equipment.summary.wins,1);assert.ok(testState.equipment.items.every(x=>x.tier===7));assert.ok(ctx.dungeon);assert.equal(ctx.dungeon.paid,false);
+ctx.finish(true);assert.equal(testState.equipment.items.length,1);assert.equal(testState.equipment.summary.wins,1);assert.ok(testState.equipment.items.every(x=>x.tier===6||x.tier===7));assert.ok(ctx.dungeon);assert.equal(ctx.dungeon.paid,false);
 ctx.dungeon.paid=true;ctx.finish(false);assert.equal(ctx.dungeon,null);assert.equal(testState.equipment.summary.losses,1);
 while(testState.equipment.items.length<4998)E.reward(testState);
-ctx.dungeon={kind:'raid',paid:true,wins:0,tier:7};ctx.finish(true);assert.equal(testState.equipment.items.length,5000);assert.equal(ctx.dungeon,null);assert.equal(testState.equipment.summary.skipped,3);
+ctx.dungeon={kind:'raid',paid:true,wins:0,tier:6};ctx.finish(true);assert.equal(testState.equipment.items.length,5000);assert.equal(ctx.dungeon,null);assert.equal(testState.equipment.summary.skipped,2);
 console.log('PASS actual raid skill cycle, fury, timed scaling, repeat, loss and full-bag stop');
 const timer=performance.now();for(let i=0;i<100000;i++)E.bonuses(restored.equipment,'asuna');console.log('100k equipped bonus lookups with full inventory (ms):',Math.round(performance.now()-timer));
 const html=fs.readFileSync('index.html','utf8'),ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
@@ -90,21 +90,30 @@ assert.ok(source.includes("heroEquipmentHtml(id)+"));
 console.log('PASS hero gear slots, shared drops, pagination, main filter, equip, transfer confirmation, unequip, enhancement, raid guard and save persistence');
 
 // Raid quality, quantity, auto-sale, caps and migration.
+for(let t=1;t<=7;t++){
+ const d=E.difficulty(t), freshState={equipment:E.fresh(),gold:0};
+ const table=E.dropTable(t);assert.equal(table.reduce((n,r)=>n+r.rate,0),100);
+ for(const q of [0,.3999,.4,.4999,.5,.9999]){
+  const batch=E.rewardBatch(freshState,'milim',t,()=>q);
+  const expected=t===1?1:q*100<d.topRate?t:t-1;
+  assert.equal(batch.items.length,d.drops);assert.ok(batch.items.every(r=>r.item.tier===expected));
+ }
+}
 const tierState=C.initial();tierState.equipment=E.fresh();tierState.gold=1e9;
 for(let t=1;t<=7;t++){
  const batch=E.rewardBatch(tierState,'milim',t,()=>0);
- assert.equal(batch.items.length,[1,2,2,3,3,4,5][t-1]);
+ assert.equal(batch.items.length,[1,2,2,3,3,4,1][t-1]);
  assert.ok(batch.items.every(r=>r.item.tier===t&&r.item.subs.length===4&&r.item.plus===0));
  assert.equal(E.mainValue(batch.items[0].item),Math.round(16*(1+(t-1)*.1)*100)/100);
 }
-assert.equal(tierState.equipment.summary.wins,7);assert.equal(tierState.equipment.summary.weapon,20);
+assert.equal(tierState.equipment.summary.wins,7);assert.equal(tierState.equipment.summary.weapon,16);
 const top=tierState.equipment.items.at(-1);assert.ok(E.equip(tierState.equipment,tierState.owned,'asuna',top.id));
 assert.ok(Math.abs(E.bonuses(tierState.equipment,'asuna').atk-.296)<1e-9);
 for(let i=0;i<15;i++)assert.ok(E.enhance(tierState,top.id,()=>0));
 assert.equal(E.value(top.subs[0][1],false,top.subs[0][0]),20);
 tierState.equipment.filter={enabled:true,main:[],sub:[],minSub:1,minTier:7};
 const filteredBatch=E.rewardBatch(tierState,'milim',6,()=>0);assert.equal(filteredBatch.sold,4);assert.equal(filteredBatch.kept,0);
-assert.equal(E.rewardBatch(tierState,'milim',7,()=>0).kept,5);
+assert.equal(E.rewardBatch(tierState,'milim',7,()=>0).kept,1);
 const persisted=C.normalized(JSON.parse(JSON.stringify(tierState)),H);
 assert.equal(E.item(persisted.equipment,top.id).tier,7);assert.equal(persisted.equipment.filter.minTier,7);
 const legacyGear=JSON.parse(JSON.stringify(tierState));delete legacyGear.equipment.items[0].tier;delete legacyGear.equipment.filter.minTier;
@@ -114,7 +123,7 @@ const base6=C.enemyStats(H.raid_milim,120,true,'normal',1),base7=C.enemyStats(H.
 assert.ok(E.raidStats(base7,7).hp>E.raidStats(base6,6).hp);assert.ok(E.raidStats(base7,7).atk>E.raidStats(base6,6).atk);
 ctx.state=tierState;ctx.heroGear('asuna');ctx.picker().slot='weapon';ctx.picker().tier='7';ctx.picker().item=top.id;ctx.picker().page=0;
 const topHtml=ctx.heroGear('asuna');assert.ok(topHtml.includes('T7'));assert.ok(topHtml.includes('โจมตี +25.6%'));assert.ok(topHtml.includes('อัป 4 ครั้ง'));
-console.log('PASS seven gear tiers, 1–5 drops, real bonus scaling, same substat ceiling, tier filters, save migration, stronger final difficulty');
+console.log('PASS seven gear tiers, 1–4 drops, real bonus scaling, same substat ceiling, tier filters, save migration, stronger final difficulty');
 // Studio has a separate raid roster; trial uses actual attack routines and draft specs.
 const boss=H.raid_milim,studioSource=fs.readFileSync('src/vfx-studio.js','utf8'),studioHtml=fs.readFileSync('studio.html','utf8');
 assert.ok(studioHtml.includes('src/raid-bosses.js'));assert.ok(studioHtml.indexOf('src/raid-bosses.js')<studioHtml.indexOf('src/vfx-studio.js'));
@@ -170,7 +179,7 @@ assert.equal(targets[0].remaining,1.65);assert.equal(targets[1].remaining,1.65);
 sa.hp=3000;ctx.stageClock=30;saiHits.length=0;events.length=0;ctx.saiPhase(sa);assert.equal(sa.atk,145);assert.ok(Math.abs(sa.delay-1.32)<1e-9);assert.ok(events.includes('saitamaAura'));assert.equal(saiHits.length,2);ctx.saiPhase(sa);assert.equal(saiHits.length,2);
 const saiState=C.initial();saiState.equipment=E.fresh();saiState.equipment.auto=true;
 Object.assign(ctx,{state:saiState,dungeon:{kind:'raid',bossKey:'saitama',paid:true,wins:0,tier:7}});
-ctx.finish(true);assert.ok(saiState.equipment.items.every(x=>x.set==='saitama'&&x.tier===7));assert.equal(saiState.equipment.items.length,5);assert.equal(ctx.dungeon.bossKey,'saitama');
+ctx.finish(true);assert.ok(saiState.equipment.items.every(x=>x.set==='saitama'&&(x.tier===6||x.tier===7)));assert.equal(saiState.equipment.items.length,1);assert.equal(ctx.dungeon.bossKey,'saitama');
 const sw=E.reward(saiState,'saitama',()=>0).item,ss=E.reward(saiState,'saitama',()=>.99).item;
 assert.ok(E.equip(saiState.equipment,saiState.owned,'asuna',sw.id));assert.ok(E.equip(saiState.equipment,saiState.owned,'asuna',ss.id));assert.equal(E.bonuses(saiState.equipment,'asuna').penetration,.30);
 assert.ok(C.normalized(JSON.parse(JSON.stringify(saiState)),H).equipment.items.every(x=>x.set==='saitama'));
@@ -229,7 +238,7 @@ assert.ok(Math.abs((10000-blocked.hp)*2-(10000-unblocked.hp))<=2);
 vm.runInContext('Math.random=this.originalRng;',ctx);
 const imState=C.initial();imState.equipment=E.fresh();imState.equipment.auto=true;
 Object.assign(ctx,{state:imState,dungeon:{kind:'raid',bossKey:'imu',paid:true,wins:0,tier:7}});
-ctx.finish(true);assert.equal(imState.equipment.items.length,5);assert.ok(imState.equipment.items.every(x=>x.set==='imu'&&x.tier===7));assert.equal(ctx.dungeon.bossKey,'imu');
+ctx.finish(true);assert.equal(imState.equipment.items.length,1);assert.ok(imState.equipment.items.every(x=>x.set==='imu'&&(x.tier===6||x.tier===7)));assert.equal(ctx.dungeon.bossKey,'imu');
 const iw=E.reward(imState,'imu',()=>0).item,ia=E.reward(imState,'imu',()=>.99).item;
 assert.ok(E.equip(imState.equipment,imState.owned,'asuna',iw.id));assert.ok(E.equip(imState.equipment,imState.owned,'asuna',ia.id));
 assert.equal(E.bonuses(imState.equipment,'asuna').blockBonus,.20);
@@ -242,7 +251,7 @@ console.log('PASS Imu six Studio effects, AOE, prison, barrier expiry, counter c
 const vault=C.initial();vault.equipment=E.fresh();vault.gold=0;
 vault.owned.kirito={level:1,stars:1,shards:0};
 const eq=vault.equipment;
-for(let n=0;n<50;n++)E.rewardBatch(vault,n%2?'imu':'milim',7,()=>n%2?.99:0);
+for(let n=0;n<250;n++)E.rewardBatch(vault,n%2?'imu':'milim',7,()=>n%2?.99:0);
 assert.equal(eq.items.length,250);
 const candidates=E.filterItems(eq,{slot:'weapon',set:'milim',tier:'7',main:'atk',sub:['atk','hp'],minSub:2});
 assert.equal(candidates.length,125);
@@ -279,8 +288,8 @@ for(const match of source.matchAll(/\$\('(inv[A-Za-z]+)'\)/g))assert.ok(ids.incl
 
 // Drive real inventory UI handlers against a minimal DOM fixture.
 const uiState=C.initial();uiState.equipment=E.fresh();uiState.gold=0;
-for(let i=0;i<12;i++)E.rewardBatch(uiState,'milim',7,()=>0);
-for(let i=0;i<2;i++)E.rewardBatch(uiState,'imu',7,()=>.99);
+for(let i=0;i<60;i++)E.rewardBatch(uiState,'milim',7,()=>0);
+for(let i=0;i<10;i++)E.rewardBatch(uiState,'imu',7,()=>.99);
 const nodes=new Map();
 function uiNode(id){
  if(!nodes.has(id))nodes.set(id,{id,value:['invMinSub','invSubUp'].includes(id)?(id==='invMinSub'?'1':'0'):id==='invSort'?'new':'all',checked:false,hidden:false,innerHTML:'',textContent:'',events:{},add(){},setAttribute(){},querySelectorAll(){return [];},addEventListener(type,fn){this.events[type]=fn;}});
