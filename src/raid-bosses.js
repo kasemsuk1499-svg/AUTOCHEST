@@ -29,6 +29,18 @@
   }
  });
  Object.defineProperty(window.AUTOCHEST_CHARACTERS.HEROES,saitama.id,{value:saitama,enumerable:false,configurable:false});
- const b={milim:{id:milim.id,set:'milim',name:milim.name,arena:asset+'arena.webp',time:120,available:true},saitama:{id:saitama.id,name:'ไซตามะ',set:'saitama',arena:saitamaAsset+'arena.webp',time:120,available:true,studioAvailable:true},imu:{name:'อิม',set:'imu',available:false}};
+ const imuAsset='./assets/raid/imu/',imuFx='./assets/effects/imu/';
+ const imf=(name,size,ms,extra={})=>({src:imuFx+name+'.webp',cols:5,rows:1,frames:5,size,ms,...extra});
+ const imu=Object.freeze({id:'raid_imu',name:'อิม',subtitle:'ผู้ปกครองแห่งเงา',team:'เวท',role:'RAID BOSS',rarity:'UR',cost:4,damageType:'magic',
+  hp:22000,dmg:350,range:3.2,cool:1.65,move:100,critChance:.10,critDamage:1.5,physicalDefense:36,magicDefense:36,physicalPenetration:.08,magicPenetration:.08,
+  effect:'raidImu',skill:'Sovereign Aura',passive:{},col:'#bb335f',e:'👁',
+  portrait:imuAsset+'idle.webp',images:{idle:imuAsset+'idle.webp',attack:imuAsset+'attack.webp',art:imuAsset+'idle.webp'},
+  visual:{scale:1,attackMs:650,modelScaleDefaults:{idle:1,attack:1},layout:{imuSpear:'beam',imuAura:'field'},
+   fxLabels:{hit:'Shadow Impact · พลังเงา',imuSpear:'Void Spear · หอกเงา',imuPrison:'Shadow Prison · วงจองจำ',imuBarrier:'Royal Barrier · ม่านบล็อก',imuCounter:'Retaliation · สวนกลับ',imuAura:'Sovereign Aura · อาณาเขต'},
+   fx:{hit:imf('shadow_impact',156,520),imuSpear:imf('void_spear',220,650,{thickness:105,orientation:'horizontal'}),imuPrison:imf('shadow_prison',215,850),imuBarrier:imf('barrier',235,900),imuCounter:imf('retaliation',215,650),imuAura:imf('sovereign_aura',350,1150,{mode:'field'})}
+  }
+ });
+ Object.defineProperty(window.AUTOCHEST_CHARACTERS.HEROES,imu.id,{value:imu,enumerable:false,configurable:false});
+ const b={milim:{id:milim.id,set:'milim',name:milim.name,arena:asset+'arena.webp',time:120,available:true},saitama:{id:saitama.id,name:'ไซตามะ',set:'saitama',arena:saitamaAsset+'arena.webp',time:120,available:true,studioAvailable:true},imu:{id:imu.id,name:imu.name,set:'imu',arena:imuAsset+'arena.webp',time:120,available:true,studioAvailable:true}};
  window.AUTOCHEST_RAID=Object.freeze(b);
 })();

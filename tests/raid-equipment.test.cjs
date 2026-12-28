@@ -175,3 +175,65 @@ const sw=E.reward(saiState,'saitama',()=>0).item,ss=E.reward(saiState,'saitama',
 assert.ok(E.equip(saiState.equipment,saiState.owned,'asuna',sw.id));assert.ok(E.equip(saiState.equipment,saiState.owned,'asuna',ss.id));assert.equal(E.bonuses(saiState.equipment,'asuna').penetration,.30);
 assert.ok(C.normalized(JSON.parse(JSON.stringify(saiState)),H).equipment.items.every(x=>x.set==='saitama'));
 console.log('PASS Saitama all six AOE patterns, 5-hit rapid, timed serious cast, aura once, stagger, loot routing, shared save and penetration set');
+
+// Imu uses the same shared equipment, actual damage pipeline, and six studio slots.
+const imu=H.raid_imu;
+assert.ok(imu&&!Object.keys(H).includes('raid_imu'));
+assert.ok(!C.summonOdds(1,H).some(x=>x.id==='raid_imu'));
+assert.equal(raidCatalog.imu.available,true);
+assert.ok(studioContext.studioRoster.some(h=>h.id==='raid_imu'));
+const imuEvents=Array.from(studioContext.eventsFor(imu));
+assert.deepEqual(imuEvents,['hit','imuSpear','imuPrison','imuBarrier','imuCounter','imuAura']);
+for(const event of imuEvents){const spec=V.getSpec(imu,event);assert.equal(spec.cols,5);assert.equal(spec.rows,1);assert.equal(spec.frames,5);assert.ok(fs.existsSync(spec.src));assert.equal(spec.mode,event==='imuSpear'?'beam':event==='imuAura'?'field':'point');}
+for(const path of [imu.images.idle,imu.images.attack,raidCatalog.imu.arena,'assets/raid/imu/weapon.webp','assets/raid/imu/armor.webp'])assert.ok(fs.existsSync(path));
+vm.runInContext('this.imuAttack=raidImuAttack;this.imuPhase=raidImuPhase;this.imuDefense=raidImuDefense;this.imuQueue=raidImuQueueCounter;this.imuTrial=trialRaidImuAction;',ctx);
+const im={id:'raid_imu',side:'enemy',damageType:'magic',alive:true,hp:10000,maxHp:10000,raidStart:0,raidBaseAtk:100,raidBaseDelay:1.65,raidSkill:0,x:50,y:50,crit:0};
+const itargets=[{id:'front',x:50,y:60},{id:'neighbor',x:55,y:57},{id:'far',x:99,y:5},{id:'back',x:50,y:97}].map(u=>({...u,side:'ally',alive:true,hp:10000,maxHp:10000}));
+const ihits=[];
+Object.assign(ctx,{combat:im,trialContext:null,stageClock:0,fighters:itargets,enemies:[im],statusFx:()=>{},tftDamage:(a,b,p)=>{ihits.push([b.id,p]);return true;}});
+assert.equal(ctx.imuDefense(im).block,.25);
+const ordinary={id:'asuna',gear:{block:.1}};assert.equal(ctx.imuDefense(ordinary),ordinary.gear);
+for(const [skill,event,power] of [['normal','hit',100],['spear','imuSpear',180],['prison','imuPrison',140]]){
+ events.length=0;ihits.length=0;ctx.imuAttack(im,itargets[0],skill);
+ assert.ok(events.includes(event));assert.ok(ihits.some(([id])=>id==='front')&&ihits.some(([id])=>id==='neighbor'));
+ assert.ok(ihits.every(([id,p])=>id!=='far'&&Math.abs(p-power)<1e-8));
+ assert.equal(ihits.some(([id])=>id==='back'),skill==='spear');
+}
+assert.equal(itargets[0].freezeUntil,1.25);
+ctx.imuAttack(im,itargets[0],'barrier');assert.equal(im.shield,1000);assert.equal(im.imuBarrierUntil,5);assert.equal(ctx.imuDefense(im).block,.60);
+assert.equal(E.mitigate(1000,ctx.imuDefense(im),()=>.5).raw,500);
+assert.equal(E.mitigate(1000,ctx.imuDefense(im),()=>.7).raw,1000);
+ctx.stageClock=5;assert.equal(ctx.imuDefense(im).block,.25);
+assert.ok(ctx.imuQueue(im,itargets[0]));assert.equal(ctx.imuQueue(im,itargets[1]),false);
+ihits.length=0;ctx.imuPhase(im);assert.equal(ihits.length,2);assert.ok(ihits.every(h=>h[1]===125));assert.equal(ctx.imuQueue(im,itargets[0]),false);
+ctx.stageClock=8;assert.ok(ctx.imuQueue(im,itargets[0]));im.freezeUntil=10;ctx.imuPhase(im);assert.ok(im.imuCounterPending);ctx.stageClock=10;ctx.imuPhase(im);assert.equal(im.imuCounterPending,null);assert.equal(im.imuCounterReady,13);
+im.hp=3000;ctx.stageClock=30;ihits.length=0;ctx.imuPhase(im);assert.equal(im.atk,140);assert.equal(ctx.imuDefense(im).block,.40);assert.equal(ihits.length,4);assert.ok(ihits.every(h=>Math.abs(h[1]-238)<1e-8));ctx.imuPhase(im);assert.equal(ihits.length,4);
+ctx.imuAttack(im,itargets[0],'barrier');assert.equal(ctx.imuDefense(im).block,.75);
+
+// Run actual shared tftDamage; a block queues a retaliation, a miss and damage-over-time do not.
+const realDamageCtx=ctx;
+Object.assign(realDamageCtx,{combatHero:a=>a.id==='raid_imu'?imu:{physicalDefense:0,magicDefense:0,passive:{}},blessingFx:()=>({}),bearRage:()=>false,teamTagsEnabled:()=>false,chargeNova:()=>{},position:()=>{},systemEffect:()=>{},blessingVfx:()=>{},finishDamage:()=>{},shieldEffect:()=>{},statusFx:()=>{},unitFx:()=>{},backgroundSession:null});
+vm.runInContext(slice('tftDamage','healOnEnemyDeath')+'\nthis.realDamage=tftDamage;',ctx);
+const incoming={...itargets[0],id:'attacker',damageType:'physical',crit:0};
+const freshIm=()=>({...im,hp:10000,shield:0,raidFury:false,imuBarrierUntil:0,imuCounterReady:0,imuCounterPending:null});
+const blocked=freshIm(),unblocked=freshIm(),dotted=freshIm();ctx.stageClock=0;
+vm.runInContext('this.originalRng=Math.random;Math.random=()=>0;',ctx);
+ctx.realDamage(incoming,blocked,1000,0,false,false,null);
+assert.ok(blocked.imuCounterPending);
+ctx.realDamage(incoming,dotted,1000,0,false,false,null,true);
+assert.equal(dotted.imuCounterPending,null);
+vm.runInContext('Math.random=()=>.99;',ctx);
+ctx.realDamage(incoming,unblocked,1000,0,false,false,null);
+assert.equal(unblocked.imuCounterPending,null);
+assert.ok(Math.abs((10000-blocked.hp)*2-(10000-unblocked.hp))<=2);
+vm.runInContext('Math.random=this.originalRng;',ctx);
+const imState=C.initial();imState.equipment=E.fresh();imState.equipment.auto=true;
+Object.assign(ctx,{state:imState,dungeon:{kind:'raid',bossKey:'imu',paid:true,wins:0,tier:7}});
+ctx.finish(true);assert.equal(imState.equipment.items.length,5);assert.ok(imState.equipment.items.every(x=>x.set==='imu'&&x.tier===7));assert.equal(ctx.dungeon.bossKey,'imu');
+const iw=E.reward(imState,'imu',()=>0).item,ia=E.reward(imState,'imu',()=>.99).item;
+assert.ok(E.equip(imState.equipment,imState.owned,'asuna',iw.id));assert.ok(E.equip(imState.equipment,imState.owned,'asuna',ia.id));
+assert.equal(E.bonuses(imState.equipment,'asuna').blockBonus,.20);
+assert.ok(Math.abs(E.mitigate(1000,{block:1,reduction:0,blockBonus:E.bonuses(imState.equipment,'asuna').blockBonus},()=>0).raw-300)<1e-8);
+assert.equal(C.normalized(JSON.parse(JSON.stringify(imState)),H).equipment.equipped.asuna.weapon,iw.id);
+assert.ok(html.includes('<option value="imu">อิม</option>'));
+console.log('PASS Imu six Studio effects, AOE, prison, barrier expiry, counter cooldown, actual block damage pipeline, aura, auto raid loot, 70% block and save persistence');
