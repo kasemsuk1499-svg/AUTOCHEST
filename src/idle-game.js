@@ -79,6 +79,7 @@ if(!IDS.length)throw Error('No SAO heroes registered');
 const safe=(fn,alternative)=>{try{return fn()}catch(_){return alternative}};
 const fmt=v=>Math.floor(v).toLocaleString('en-US');
 const escapeText=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const NAV=window.AUTOCHEST_NAV;
 const studioTrialId=new URLSearchParams(location.search).get('studioTrial');
 const studioMode=!!studioTrialId&&!!HEROES[studioTrialId];
 let loaded=studioMode?null:safe(()=>JSON.parse(localStorage.getItem(CORE.KEY)),null);
@@ -232,7 +233,8 @@ function renderFarmControls(){
  mode.value=state.farmMode;stage.value=String(CORE.clampFarmStage(state,state.farmStages[state.mode]));goal.value=state.farmGoal;
  mode.disabled=!!dungeon;stage.disabled=!!dungeon||state.farmMode!=='manual';goal.disabled=!!dungeon||state.farmMode!=='smart';
  const s=battleStage(),r=farmRecords[s],rates=CORE.farmRates(r);
- if($('farmQuickSummary'))$('farmQuickSummary').textContent=dungeon?.kind==='raid'?'RAID · '+raidBossFor(dungeon).name:dungeon?'ดันเจี้ยน · '+(dungeon.kind==='gold'?'Gold':'EXP'):state.farmMode==='smart'?'Smart Farm · ด่าน '+s:state.farmMode==='manual'?'ล็อกฟาร์ม · ด่าน '+s:'ดันด่าน · AUTO FARM';
+ if($('farmQuickSummary'))setText($('farmQuickSummary'),NAV?(state.farmMode==='smart'?'Smart Farm':state.farmMode==='manual'?'ล็อกด่าน '+CORE.clampFarmStage(state,state.farmStages[state.mode]):'เลือกด่าน / Smart'):dungeon?.kind==='raid'?'RAID · '+raidBossFor(dungeon).name:dungeon?'ดันเจี้ยน · '+(dungeon.kind==='gold'?'Gold':'EXP'):state.farmMode==='smart'?'Smart Farm · ด่าน '+s:state.farmMode==='manual'?'ล็อกฟาร์ม · ด่าน '+s:'ดันด่าน · AUTO FARM');
+ const leave=$('farmLeaveActivity');if(leave){leave.hidden=!dungeon;leave.disabled=!dungeon;setText(leave,dungeon?.kind==='raid'?'หยุดเรดเพื่อตั้งค่าฟาร์ม':'หยุดดันเจี้ยนเพื่อตั้งค่าฟาร์ม');}
  $('farmStatus').textContent=(farming()?'ฟาร์มด่าน '+s+' · ด่านหลัก '+run().stage+' · ไม่ท้าบอส':'ดันด่าน '+run().stage)+' · '+(state.farmMode==='smart'?'ประเมินจากเวฟจริง':'ไม่เสียค่าเข้า');
  $('farmRates').textContent=rates?'ต่อชั่วโมง (ประมาณจาก '+r.waves+' เวฟ): '+fmt(Math.round(rates.gold*(1+CORE.blessingFarmBonus(state).gold)))+' G · '+fmt(Math.round(rates.exp*(1+CORE.blessingFarmBonus(state).exp)))+' EXP · '+fmt(rates.rubies)+' 💎 · '+rates.tickets.toFixed(1)+' 🎟':'ยังไม่มีตัวอย่าง · รอจบเวฟแรก';
 }
@@ -577,9 +579,13 @@ function renderDungeonControls(){
  $('dungeonRemaining').textContent='💎 '+fmt(CORE.DUNGEON_ENTRY_COST)+' / รอบ';
  $('dungeonRepeat').checked=state.dungeonRepeat;
  $('dungeonReward').textContent='ชนะรับ '+fmt(CORE.dungeonReward(kind,stage))+' '+(kind==='gold'?'Gold':'EXP')+' · ค่าเข้า '+fmt(CORE.DUNGEON_ENTRY_COST)+' 💎'+(state.rubies<CORE.DUNGEON_ENTRY_COST?' · รูบี้ไม่พอ':'');
- $('enterDungeonBtn').disabled=!!dungeon||!CORE.canEnterDungeon(state,kind,stage,HEROES);
- type.disabled=tier.disabled=!!dungeon;
- $('dungeonReward').textContent=dungeon?.kind==='raid'?'กำลังต่อสู้ RAID BOSS':dungeon?'ชนะ '+dungeon.wins+' รอบ · รับสะสม '+fmt(dungeon.earned)+' '+(dungeon.kind==='gold'?'Gold':'EXP')+' · จ่าย '+fmt(dungeon.spent)+' 💎 · '+(state.dungeonRepeat?'AUTO REPEAT ON':'จบแล้วกลับด่านหลัก'):$('dungeonReward').textContent;
+ const active=!!dungeon&&dungeon.kind!=='raid';
+ const canSwitch=!!NAV&&!active;
+ $('enterDungeonBtn').disabled=studioMode||(canSwitch?false:!!dungeon)||!CORE.canEnterDungeon(state,kind,stage,HEROES);
+ setText($('enterDungeonBtn'),active?'กำลังเล่นดันเจี้ยน':dungeon?.kind==='raid'&&canSwitch?'เปลี่ยนเป็นดันเจี้ยน':'⚔ เข้าดันเจี้ยน');
+ type.disabled=tier.disabled=canSwitch?false:!!dungeon;
+ const stop=$('dungeonStopBtn');if(stop){stop.hidden=!active;stop.disabled=!active;}
+ $('dungeonReward').textContent=dungeon?.kind==='raid'?(NAV?'กำลังเล่น Raid · '+$('dungeonReward').textContent+' · ต้องยืนยันหยุดเรดก่อนเริ่ม':'กำลังต่อสู้ RAID BOSS'):dungeon?'ชนะ '+dungeon.wins+' รอบ · รับสะสม '+fmt(dungeon.earned)+' '+(dungeon.kind==='gold'?'Gold':'EXP')+' · จ่าย '+fmt(dungeon.spent)+' 💎 · '+(state.dungeonRepeat?'AUTO REPEAT ON':'จบแล้วกลับด่านหลัก'):$('dungeonReward').textContent;
 }
 function syncMusicScene(){
  // A wave's travel/respawn remains battle music; resource farming has its own theme.
@@ -603,10 +609,12 @@ function updateResources(){
  const floorBoss=HEROES[CORE.floorBossId(stage,HEROES)];
  if($('floorBossName'))setText($('floorBossName'),floorBoss?'👑 '+floorBoss.name+' · '+'★'.repeat(CORE.bossStars(stage))+(night()?' · บอส '+bossCount+' ตัว':''):'ยังไม่มีบอสประจำชั้น');
  setText($('bestStage'),String(p.stage).padStart(2,'0'));
- setText($('normalModeBtn'),'NORMAL · '+state.stage);
- setText($('nightmareModeBtn'),CORE.nightmareUnlocked(state)?'☾ NIGHTMARE · '+state.nightmare.stage:'🔒 NIGHTMARE · ผ่าน Normal 5');
- $('normalModeBtn').classList.toggle('selected',!dungeon&&!night());$('nightmareModeBtn').classList.toggle('selected',!dungeon&&night());
- $('nightmareModeBtn').disabled=!CORE.nightmareUnlocked(state);
+ if(!NAV){
+  setText($('normalModeBtn'),'NORMAL · '+state.stage);
+  setText($('nightmareModeBtn'),CORE.nightmareUnlocked(state)?'☾ NIGHTMARE · '+state.nightmare.stage:'🔒 NIGHTMARE · ผ่าน Normal 5');
+  $('normalModeBtn').classList.toggle('selected',!dungeon&&!night());$('nightmareModeBtn').classList.toggle('selected',!dungeon&&night());
+  $('nightmareModeBtn').disabled=!CORE.nightmareUnlocked(state);
+ }else renderModeNavigation();
  const need=CORE.killsNeeded(p.stage);
  setText($('killCounter'),p.kills+' / '+need);
  $('killFill').style.width=Math.min(100,p.kills/need*100)+'%';
@@ -645,6 +653,24 @@ function updateResources(){
  renderDungeonControls();renderFarmControls();updateSummonWallet();
  refreshUpgradeAvailability();
 }
+let navigationKey='';
+function renderModeNavigation(){
+ if(!NAV||!$('modeCurrent')||backgroundSession)return;
+ const m=NAV.describe(state,dungeon,{stage:battleStage(),formation:formationMode,nightmareUnlocked:CORE.nightmareUnlocked(state),bossName:dungeon?.kind==='raid'?raidBossFor(dungeon).name:''});
+ const key=JSON.stringify([m,state.stage,state.nightmare.stage]);
+ if(key===navigationKey)return;navigationKey=key;
+ const banner=$('modeCurrent');banner.dataset.mode=m.active;banner.dataset.paused=String(formationMode||!state.autoBattle);
+ setText($('modeCurrentName'),m.title);setText($('modeCurrentDetail'),m.detail);setText($('modeCurrentStatus'),m.status);
+ setText($('normalModeLabel'),'ด่าน '+state.stage);setText($('nightmareModeLabel'),m.nightmareUnlocked?'ด่าน '+state.nightmare.stage:'🔒 ผ่านด่าน 5');
+ $('nightmareModeBtn').disabled=!m.nightmareUnlocked;
+ const directoryNightmare=document.querySelector('[data-mode-switch="nightmare"]');
+ if(directoryNightmare)directoryNightmare.disabled=!m.nightmareUnlocked;
+ const directoryLabel=$('directoryNightmareLabel');if(directoryLabel)setText(directoryLabel,m.nightmareUnlocked?'ดันด่าน Nightmare · ด่าน '+state.nightmare.stage:'🔒 ผ่าน Normal 5 ก่อน');
+ for(const tile of document.querySelectorAll('[data-mode-tile]')){
+  const active=tile.dataset.modeTile===m.active;tile.dataset.active=String(active);
+  if(tile.tagName==='BUTTON')tile.setAttribute('aria-pressed',String(active));
+ }
+}
 function refreshFormationControls(){
  const form=$('formationBtn'),auto=$('autoBattleBtn'),label=$('formationStatus');
  if(!form||!auto||!label)return;
@@ -665,6 +691,7 @@ function refreshFormationControls(){
  }
  auto.classList.toggle('off',!state.autoBattle);
  auto.setAttribute('aria-pressed',String(state.autoBattle));
+ renderModeNavigation();
  const editing=formationMode||!!boardGesture?.active;
  label.textContent=editing?'♟️ พักต่อสู้ชั่วคราว · ปล่อยฮีโร่เพื่อจัดทีม':state.autoBattle?'⚔️ TFT Auto กำลังต่อสู้ · ลากจัดทีมได้เลย':'⏸ ปิด Auto · ยังลากจัดทีมได้';
  label.classList.toggle('editing',editing);
@@ -3464,19 +3491,50 @@ function closeManagement(){
  if(managementPanel.id==='panel-summon'&&summonBusy)showSummonOutcome();
  managementPanel.hidden=true;managementPanel=null;$('collectionShortcut')?.setAttribute('aria-expanded','false');
  document.body.classList.remove('management-open');
- if(managementFocus?.isConnected)managementFocus.focus();managementFocus=null;syncMusicScene();
+ const restore=managementFocus?.isConnected&&!managementFocus.closest('[hidden]')?managementFocus:$('battleShortcut');
+ restore?.focus({preventScroll:true});managementFocus=null;syncMusicScene();
 }
 function openManagement(name,button){
  if(name!=='upgrade'&&blessingRun)stopBlessingRun('หยุดสุ่มแล้ว',false);
  const next=$('panel-'+name);if(!next)return;
+ if(!managementPanel||button&&!button.closest('.management-modal'))managementFocus=button||$('battleShortcut');
  if(managementPanel)managementPanel.hidden=true;
- managementPanel=next;managementFocus=button;
- if(name==='upgrade'){$('heroDetails').hidden=false;studioView(button===$('collectionShortcut')?'roster':'detail');renderSelected();renderStudio();refreshUpgradePicker();}
+ managementPanel=next;
+ if(name==='tutorial')renderTutorial();
+ if(name==='upgrade'){$('heroDetails').hidden=false;studioView(button===$('collectionShortcut')||button===$('tutorialAction')?'roster':'detail');renderSelected();renderStudio();refreshUpgradePicker();}
  if(name==='raid'){renderRaidPanel();}
  if(name==='inventory'){if(button===$('inventoryShortcut')){inventoryReset();invTab='items';}renderInventory();}
  if(name==='summon'){renderSummonPool();if(!summonBusy)showSummonBanner();updateSummonWallet();window.AUTOCHEST_SUMMON_FILM?.prewarm(HEROES)}
  next.hidden=false;document.body.classList.add('management-open');$('collectionShortcut')?.setAttribute('aria-expanded',String(name==='upgrade'));
  next.querySelector('.panel-close').focus();syncMusicScene();
+}
+let tutorialStep=0;
+function renderTutorial(){
+ if(!NAV||!$('panel-tutorial'))return;
+ const total=NAV.lessons.length,lesson=NAV.lessons[tutorialStep];
+ setText($('tutorialProgress'),(tutorialStep+1)+' / '+total);
+ const progress=$('tutorialProgressFill');progress.style.width=((tutorialStep+1)/total*100)+'%';
+ progress.parentElement.setAttribute('aria-valuemax',String(total));progress.parentElement.setAttribute('aria-valuenow',String(tutorialStep+1));
+ setText($('tutorialIcon'),lesson.icon);setText($('tutorialTitle'),lesson.title);setText($('tutorialTip'),lesson.tip);
+ $('tutorialLines').replaceChildren(...lesson.lines.map(line=>{const li=document.createElement('li');li.textContent=line;return li;}));
+ $('tutorialPrev').disabled=tutorialStep===0;
+ setText($('tutorialNext'),tutorialStep===total-1?'เสร็จสิ้น ✓':'ถัดไป ›');
+ const action=$('tutorialAction');action.hidden=lesson.action==='done';setText(action,lesson.button);
+}
+function initNavigationUI(){
+ if(!NAV)return;
+ $('tutorialPrev')?.addEventListener('click',()=>{tutorialStep=Math.max(0,tutorialStep-1);renderTutorial();});
+ $('tutorialNext')?.addEventListener('click',()=>{if(tutorialStep===NAV.lessons.length-1){tutorialStep=0;closeManagement();}else{tutorialStep++;renderTutorial();}});
+ $('tutorialAction')?.addEventListener('click',()=>{
+  const action=NAV.lessons[tutorialStep].action;
+  if(action==='battle'){closeManagement();$('battleShortcut')?.click();return;}
+  if(action==='heroes'){openManagement('upgrade',$('tutorialAction'));return;}
+  if(['summon','farm','activities'].includes(action))openManagement(action,$('tutorialAction'));
+ });
+ for(const button of document.querySelectorAll('[data-mode-switch]'))button.addEventListener('click',()=>{if(switchMode(button.dataset.modeSwitch,true))closeManagement();});
+ for(const link of document.querySelectorAll('[data-exit-combat-page]'))link.addEventListener('click',e=>{if(!leaveCurrentActivity())e.preventDefault();});
+ $('farmLeaveActivity')?.addEventListener('click',()=>{if(leaveCurrentActivity())renderFarmControls();});
+ $('dungeonStopBtn')?.addEventListener('click',()=>{if(dungeon&&dungeon.kind!=='raid')leaveCurrentActivity();});
 }
 const picker=el('select',{id:'upgradePicker','aria-label':'เลือกฮีโร่ที่จะเสริมแกร่ง'});
 $('heroDetails').before(picker);
@@ -3814,10 +3872,12 @@ function renderRaidStatus(){
  const e=state.equipment,s=e.summary,active=dungeon?.kind==='raid',full=!EQ.canEnter(e);
  setText($('raidCapacity'),fmt(e.items.length)+' / '+fmt(EQ.CAP));
  setText($('raidSummary'),'รอบ '+s.rounds+' · ชนะ '+s.wins+' · แพ้ '+s.losses+' · อาวุธ '+s.weapon+' · เกราะ '+s.armor+' · เก็บ '+s.kept+' · ขาย '+s.sold+' · Gold +'+fmt(s.gold)+(s.skipped?' · พลาดเพราะคลังเต็ม '+s.skipped+' ชิ้น':''));
- setText($('raidState'),full?'กระเป๋าเต็ม · ไม่สามารถเริ่มเรด':active?(e.auto?'กำลัง Auto Raid':'กำลังต่อสู้รอบเดียว'):'พร้อมเข้าเรด');
- const start=$('raidStart'),stop=$('raidStop');start.disabled=!!dungeon||full||studioMode||!state.squad.length;stop.disabled=!active;
- $('raidAuto').checked=e.auto; $('raidTier').disabled=!!dungeon;
- const selector=$('raidBoss');selector.disabled=!!dungeon;
+ setText($('raidState'),full?'กระเป๋าเต็ม · ไม่สามารถเริ่มเรด':active?(e.auto?'กำลัง Auto Raid':'กำลังต่อสู้รอบเดียว'):dungeon&&NAV?'กำลังเล่นดันเจี้ยน · เลือกเรดแล้วกดเปลี่ยนโหมดได้':'พร้อมเข้าเรด');
+ const blocked=active||(!NAV&&!!dungeon);
+ const start=$('raidStart'),stop=$('raidStop');start.disabled=blocked||full||studioMode||!state.squad.length;stop.disabled=!active;
+ setText(start,active?'กำลังเล่นเรด':dungeon&&NAV?'เปลี่ยนเป็นเรด':'เริ่มเรด');
+ $('raidAuto').checked=e.auto; $('raidTier').disabled=blocked;
+ const selector=$('raidBoss');selector.disabled=blocked;
  if(active)selector.value=dungeon.bossKey||'milim';
  const boss=raidBossFor({bossKey:selector.value});
  const img=$('raidBossImage'),src=HEROES[boss.id].images.idle;
@@ -3930,10 +3990,11 @@ function initInventoryUI(){
  $('openRaidInventory').addEventListener('click',()=>{inventoryReset(true);invTab='items';openManagement('inventory',$('openRaidInventory'));});
 }
 function enterRaid(){
- if(!EQ||studioMode||dungeon||!state.squad.length||!EQ.canEnter(state.equipment))return;
+ if(!EQ||studioMode||dungeon?.kind==='raid'||(!NAV&&dungeon)||!state.squad.length||!EQ.canEnter(state.equipment))return;
  const stage=Number($('raidTier').value),bossKey=$('raidBoss').value;
  if(!RAID[bossKey]?.available)return;
  if(![20,40,60,80,100,120,140].includes(stage))return;
+ if(!leaveCurrentActivity())return;
  EQ.start(state.equipment);dungeon={kind:'raid',bossKey,stage,tier:stage/20,wins:0,earned:0,spent:0,paid:false};
  formationMode=false;state.autoBattle=true;beginTravel(.2);spawnRaidBoss();save();closeManagement();
 }
@@ -3973,10 +4034,11 @@ function initRaidUI(){
 
 }
 function enterDungeon(){
- if(studioMode||dungeon)return;
+ if(studioMode||dungeon&&(dungeon.kind!=='raid'||!NAV))return;
  const kind=$('dungeonType').value,stage=Number($('dungeonTier').value);
  if(!CORE.canEnterDungeon(state,kind,stage,HEROES))return;
  const tier=CORE.dungeonTiers(state,HEROES).find(t=>t.stage===stage).tier;
+ if(!leaveCurrentActivity())return;
  dungeon={kind,stage,tier,wins:0,earned:0,spent:0,paid:false};formationMode=false;state.autoBattle=true;
  beginTravel(.2);spawnDungeonBoss();save();if(managementPanel?.id==='panel-dungeon')closeManagement();
 }
@@ -4007,15 +4069,23 @@ $('dungeonType').addEventListener('change',renderDungeonControls);
 $('dungeonTier').addEventListener('change',renderDungeonControls);
 $('enterDungeonBtn').addEventListener('click',enterDungeon);
 initRaidUI();initInventoryUI();
-function switchMode(mode){
- if(studioMode||mode==='nightmare'&&!CORE.nightmareUnlocked(state))return;
- if(dungeon){if(!confirm(dungeon.kind==='raid'?'ออกจากเรด?':'ออกจากดันเจี้ยน? ไม่คืนค่าเข้ารอบที่เริ่มแล้ว'))return;finishDungeon(false,true);}
- if(state.mode===mode)return;
+function leaveCurrentActivity(){
+ if(!dungeon)return true;
+ const warning=NAV?.switchWarning(dungeon)||(dungeon.kind==='raid'?'ออกจากเรด?':'ออกจากดันเจี้ยน? ไม่คืนค่าเข้ารอบที่เริ่มแล้ว');
+ if(!window.confirm(warning))return false;
+ finishDungeon(false,true);return true;
+}
+function switchMode(mode,push=!!NAV){
+ if(studioMode||!['normal','nightmare'].includes(mode)||mode==='nightmare'&&!CORE.nightmareUnlocked(state))return false;
+ if(!leaveCurrentActivity())return false;
+ if(state.mode===mode&&(!push||!farming()))return true;
+ if(push)state.farmMode='push';
  state.mode=mode;syncFarmRecords();if(state.farmMode==='smart')state.farmStages[state.mode]=CORE.farmMaxStage(state);waveCount=0;beginTravel(.8);renderPanels();save();
- toast(mode==='nightmare'?'☾ Nightmare · ฟาร์ม ×2':'กลับสู่ Normal');
+ toast(mode==='nightmare'?'☾ Nightmare · ดันด่าน':'Normal · ดันด่าน');return true;
 }
 $('normalModeBtn').addEventListener('click',()=>switchMode('normal'));
 $('nightmareModeBtn').addEventListener('click',()=>switchMode('nightmare'));
+initNavigationUI();
 $('challengeBtn').addEventListener('click',()=>{
  if(dungeon){if(confirm(dungeon.kind==='raid'?'ออกจากเรด? อุปกรณ์ที่ได้รับแล้วจะคงอยู่':'ออกจากดันเจี้ยน? รางวัลที่รับแล้วไม่หาย แต่ไม่คืนค่าเข้ารอบที่เริ่มแล้ว'))finishDungeon(false,true);return;}
  const p=run();if(farming()||!CORE.canChallengeStage(p,HEROES)||p.kills<CORE.killsNeeded(p.stage)||combat?.boss)return;
@@ -4146,6 +4216,7 @@ beginTravel(1.8);save();
 if(floorResetGift&&!studioMode){log('🎁 อัปเดตชั้นใหม่: กลับด่าน 1 · ตั๋วสุ่ม +100 ใบ');toast('🎁 ตั๋วสุ่ม +100 ใบ! ตัวละครและทรัพยากรเดิมยังอยู่ครบ');}
 window.__AUTOCHEST_IDLE_READY__=true;
 if(pending.minutes>0)openOffline();
+else if(NAV&&!loaded&&!studioMode&&$('panel-tutorial'))openManagement('tutorial',$('tutorialShortcut'));
 refreshArenaSize();
 if(typeof ResizeObserver==='function')new ResizeObserver(refreshArenaSize).observe($('stageViewport'));
 else window.addEventListener('resize',refreshArenaSize);

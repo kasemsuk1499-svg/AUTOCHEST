@@ -12,7 +12,7 @@ for(const [,name] of html.matchAll(/data-open-panel="([^"]+)"/g))assert(ids.incl
 for(const id of ['stageViewport','boardGrid','heroLayer','monsterLayer','fxLayer','challengeBtn','autoQuickBtn','formationQuickBtn','teamSlots','heroList','collectionDisclosure','summonHundredBtn','farmMode','enterDungeonBtn','offlineBtn','resetAccountBtn'])assert(ids.includes(id),id);
 assert.match(html,/class="game-nav hub-nav game-dock"/);
 assert.match(html,/href="\.\/adventure\.html"/);
-assert.match(html,/src\/game-hud\.js\?v=0\.20\.173/);
+assert.match(html,/src\/game-hud\.js\?v=0\.20\.195/);
 assert.match(css,/aspect-ratio:1520\/1550/);
 assert.match(css,/#stageViewport:not\(\.formation-active\)/);
 assert(!html.match(/id="formationQuickBtn"[^>]*hidden/));
@@ -33,10 +33,10 @@ class Node {
 const nodes=Object.fromEntries(ids.map(id=>[id,new Node(id)]));
 const body=new Node('body');body.classes.add('world-nexus-hud');
 const dock=new Node('dock'),sidebar=new Node('sidebar');
-const panelButtons=['upgrade','summon','activities','guide'].map(name=>{const n=new Node(name);n.dataset.openPanel=name;return n;});
+const panelButtons=['summon','inventory','activities','guide'].map(name=>{const n=new Node(name);n.dataset.openPanel=name;return n;});
 dock.querySelectorAll=sel=>sel==='button'?[nodes.battleShortcut,nodes.collectionShortcut,...panelButtons]:panelButtons;
 dock.querySelector=sel=>panelButtons.find(n=>sel.includes('"'+n.dataset.openPanel+'"'));
-const panels=['farm','dungeon','activities','guide','upgrade','summon'].map(n=>nodes['panel-'+n]);
+const panels=['farm','dungeon','raid','inventory','activities','guide','upgrade','summon','tutorial'].map(n=>nodes['panel-'+n]);
 for(const panel of panels)panel.hidden=true;
 const store=new Map([['AUTOCHEST_SAO_IDLE_V1','{"version":1,"gold":42}']]);
 const document={body,activeElement:body,fullscreenEnabled:false,getElementById:id=>nodes[id],querySelector:s=>s==='.game-dock'?dock:sidebar,querySelectorAll:s=>s==='.management-modal'?panels:[],createElement:()=>new Node('download')};
