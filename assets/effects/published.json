@@ -3459,6 +3459,16 @@
         "attackFlipX": false,
         "attackFlipY": false
       }
+    },
+    "subaru": {
+      "original": {
+        "idle": 1,
+        "attack": 1.44,
+        "idleFlipX": false,
+        "idleFlipY": false,
+        "attackFlipX": false,
+        "attackFlipY": false
+      }
     }
   }
 }
