@@ -1029,8 +1029,9 @@ function starPerkLabel(step){
  return label;
 }
 function starUpgradeHtml(hero,stars=1){
- if(!hero.starUpgrades?.length)return '';
- return '<div class="star-perks"><strong>✦ STAR AWAKENING · โบนัสสะสม</strong>'+[...(hero.starBaseLabel?[{star:1,label:hero.starBaseLabel}]:[]),...hero.starUpgrades].map(step=>'<div class="star-perk '+(stars>=step.star?'unlocked':'locked-perk')+'"><b>'+step.star+'★</b><span>'+escapeText(starPerkLabel(step))+'</span><small>'+(stars>=step.star?'✓':'🔒')+'</small></div>').join('')+'</div>';
+ const upgrades=(hero.starUpgrades||[]).filter(step=>step.star>=2);
+ if(!upgrades.length)return '';
+ return '<div class="star-perks"><strong>✦ STAR AWAKENING · โบนัสสะสม</strong>'+upgrades.map(step=>'<div class="star-perk '+(stars>=step.star?'unlocked':'locked-perk')+'"><b>'+step.star+'★</b><span>'+escapeText(starPerkLabel(step))+'</span><small>'+(stars>=step.star?'✓':'🔒')+'</small></div>').join('')+'</div>';
 }
 function skillDescription(t,enemy=false){
  if(t.passive?.returnByDeath)return [
