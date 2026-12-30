@@ -151,7 +151,42 @@
   return rest>0?{rest}:null;
  }
  const blocksExplosion=(attackerHero,targetHero)=>attackerHero?.effect==='explosion'&&targetHero?.passive?.explosionImmune===true;
- const isImmortal=(actor,clock)=>(actor?.immortalUntil||0)>clock;
+ // RBD's once-per-encounter token is separate from ordinary ally/self revival.
+ function subaruStart(actor,hero,team){
+  const p=hero?.passive;
+  if(!p?.returnByDeath||actor.subaruStarted)return false;
+  actor.subaruStarted=true;
+  const need=p.returnByDeathImmortal||0;
+  actor.subaruImmortalNeed=need;
+  const friends=team.filter(u=>u!==actor&&u.side===actor.side);
+  // Solo PvE bosses must remain beatable: their team cannot meet the release condition.
+  actor.subaruImmortal=!!(need&&actor.hp>0&&actor.alive!==false&&!actor.subaruReturnUsed&&(actor.side==='ally'||friends.length>=need)&&friends.filter(u=>u.hp<=0&&u.alive===false).length<need);
+  return actor.subaruImmortal;
+ }
+ function subaruRelease(team){
+  const released=[];
+  for(const u of team){
+   if(!u.subaruImmortal)continue;
+   if(u.hp<=0||u.alive===false){u.subaruImmortal=false;continue;}
+   if(team.filter(v=>v!==u&&v.side===u.side&&v.hp<=0&&v.alive===false).length>=u.subaruImmortalNeed){
+    u.subaruImmortal=false;released.push(u);
+   }
+  }
+  return released;
+ }
+ function subaruReturn(actor,hero,team){
+  if(!hero?.passive?.returnByDeath||actor.hp>0||actor.alive!==false||actor.subaruReturnUsed)return null;
+  actor.subaruReturnUsed=true;actor.subaruImmortal=false;
+  const revived=[];
+  for(const u of new Set(team)){
+   // Hard resurrection locks still apply; ordinary prior revive limits do not block this passive.
+   if(u===actor||u.side!==actor.side||u.hp>0||u.alive!==false||u.sealed||u.finalFlameSpent||!(u.maxHp>0))continue;
+   Object.assign(u,{hp:u.maxHp,alive:true,revivedByAlly:true,immortalUntil:0,shield:0,shieldSource:null,castUntil:0,attackUntil:0,cloakUntil:0,ambush:false,walking:false,attackDown:null,vulnerability:null,healDown:null,healLockUntil:0,shieldDown:null,freezeUntil:0,tsukuyomiUntil:0,dots:[],remaining:.5});
+   revived.push(u);
+  }
+  return revived;
+ }
+ const isImmortal=(actor,clock)=>!!(actor?.subaruImmortal&&actor.hp>0&&actor.alive!==false)||(actor?.immortalUntil||0)>clock;
  // Focus stacks are tied to the actual target object, not its character ID.
  function focusCritBonus(actor,target,hero){
   const p=hero?.passive;
@@ -500,5 +535,5 @@ function resolveDamage(target,raw,pierceShield=false){
    return Math.abs(dx*c+dy*s)<=region.width*.37&&Math.abs(-dx*s+dy*c)<=region.height*.30;
   });
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({sukunaDomainActive,sukunaStartDomain,sukunaRegisterFuga,sukunaTryRevive,advanceFugaShot,sukunaGauge,sukunaAction,sukunaDomainAction,sukunaDomainHeal,sukunaSlaughterRegion,sukunaSlaughterTargets,defenseMultiplier,armorPenetration,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({subaruStart,subaruRelease,subaruReturn,sukunaDomainActive,sukunaStartDomain,sukunaRegisterFuga,sukunaTryRevive,advanceFugaShot,sukunaGauge,sukunaAction,sukunaDomainAction,sukunaDomainHeal,sukunaSlaughterRegion,sukunaSlaughterTargets,defenseMultiplier,armorPenetration,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
 })();

@@ -6,7 +6,7 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 for(const m of html.matchAll(/src="\.\/(src\/characters\/heroes\/[^?"]+)\?/g))run(m[1]);
 run('src/idle-core.js');run('src/idle-tft-combat.js');run('src/idle-vfx.js');
 const H=ctx.window.AUTOCHEST_CHARACTERS.HEROES,C=ctx.window.AUTOCHEST_IDLE_CORE,T=ctx.window.AUTOCHEST_TFT_COMBAT,V=ctx.window.AUTOCHEST_VFX,h=H.sukuna;
-assert.equal(h.rarity,'LR');assert.equal(C.floorBossId(111,H),'sukuna');assert.equal(C.maxStage(H),115);
+assert.equal(h.rarity,'LR');assert.equal(C.floorBossId(111,H),'sukuna');assert.equal(C.maxStage(H),120);
 assert(C.summonOdds(H).some(x=>x.id==='sukuna'&&x.rate>0));
 const state=C.initial();state.owned.sukuna={level:1,stars:1};state.owned.artoria={level:1,stars:1};state.squad=['sukuna','asuna','kirito','artoria'];
 const tags=C.teamSynergies(state,H);assert.equal(tags.find(x=>x.id==='curse_king').active.crit,.2);

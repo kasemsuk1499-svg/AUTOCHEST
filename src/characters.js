@@ -26,6 +26,7 @@
   mei:         [22,23,0,.04], // human guard reduces physical damage by up to 90%
   rin:         [24,30,.04,.04], // dragon dual affinity, affinity adjustments below
   madara:      [29,24,0,.06], // war stacks already grant up to 40% reduction
+  subaru:      [5,5,0,0],      // R support; passive is his main value
   sukuna:      [30,34,0,0]    // cursed reinforcement; Cleave has its own penetration
  });
 
@@ -34,10 +35,10 @@
   if(!unit||typeof unit.id!=='string'||!/^[a-z0-9_]+$/.test(unit.id))throw Error('Invalid character id');
   if(list[unit.id])throw Error('Duplicate character id '+unit.id);
   if(!unit.name||!unit.portrait)throw Error('Missing character art/name: '+unit.id);
-  // Every asset slot accepts PNG or animated GIF. Allow local project paths only.
-  const validAsset=p=>typeof p==='string'&&/^\.\/assets\/heroes\/[a-z0-9_-]+\/[a-zA-Z0-9_-]+\.(?:png|gif)$/i.test(p);
+  // Every asset slot accepts PNG, WebP or animated GIF. Allow local project paths only.
+  const validAsset=p=>typeof p==='string'&&/^\.\/assets\/heroes\/[a-z0-9_-]+\/[a-zA-Z0-9_-]+\.(?:png|gif|webp)$/i.test(p);
   const images={art:unit.images?.art||unit.portrait,idle:unit.images?.idle||unit.portrait,attack:unit.images?.attack||unit.images?.idle||unit.portrait};
-  if(!validAsset(unit.portrait)||Object.values(images).some(p=>!validAsset(p))||(unit.formImages&&(!validAsset(unit.formImages.idle)||!validAsset(unit.formImages.attack))))throw Error('Use local PNG/GIF images for '+unit.id);
+  if(!validAsset(unit.portrait)||Object.values(images).some(p=>!validAsset(p))||(unit.formImages&&(!validAsset(unit.formImages.idle)||!validAsset(unit.formImages.attack))))throw Error('Use local PNG/GIF/WebP images for '+unit.id);
   if(unit.visual?.attackMs!==undefined && !(Number.isFinite(unit.visual.attackMs)&&unit.visual.attackMs>=100&&unit.visual.attackMs<=5000))throw Error('attackMs must be 100-5000ms');
   if(unit.critChance!==undefined&&(!Number.isFinite(unit.critChance)||unit.critChance<0||unit.critChance>1))throw Error('Invalid critChance for '+unit.id);
   if(unit.critDamage!==undefined&&(!Number.isFinite(unit.critDamage)||unit.critDamage<1||unit.critDamage>5))throw Error('Invalid critDamage for '+unit.id);
@@ -50,7 +51,7 @@
        unit.executeMultiplier<1||unit.executeMultiplier>3)throw Error('Invalid cloakshot effect configuration for '+unit.id);
   }
   for(const key of ['hp','dmg','range','cool','move'])if(!(Number.isFinite(unit[key])&&unit[key]>0))throw Error('Invalid '+key+' for '+unit.id);
-  if(!['นักรบ','เวท','ยิงไกล','ป้องกัน'].includes(unit.team)||!['slash','chain','triple','shield','blink','slam','cloakshot','pierce','heal','explosion','dot','firetrail','dash','totsuka','madara','dragonNova','fuga'].includes(unit.effect)||!Number.isInteger(unit.triggerEvery)||unit.triggerEvery<=0)throw Error('Invalid hero class/skill: '+unit.id);
+  if(!['นักรบ','เวท','ยิงไกล','ป้องกัน'].includes(unit.team)||!['slash','chain','triple','shield','blink','slam','cloakshot','pierce','heal','explosion','dot','firetrail','dash','totsuka','madara','dragonNova','fuga','passive'].includes(unit.effect)||!Number.isInteger(unit.triggerEvery)||unit.triggerEvery<=0)throw Error('Invalid hero class/skill: '+unit.id);
   if(unit.effect==='dash'&&(!(unit.skillPower>0&&unit.skillPower<=10)||!(unit.passive?.dodgeChance>=0&&unit.passive.dodgeChance<=.75)||!(unit.melee===true)))throw Error('Invalid dash configuration');
   if(unit.effect==='explosion'&&(!(unit.castSeconds>=1&&unit.castSeconds<=10)||!(unit.skillPower>0&&unit.skillPower<=20)))throw Error('Invalid explosion configuration');
   if(unit.effect==='firetrail'&&(!(unit.fireTrail?.hpRate>0&&unit.fireTrail.hpRate<=.1)||!(unit.fireTrail.duration>0&&unit.fireTrail.duration<=15)||!(unit.fireTrail.widthCells>0&&unit.fireTrail.widthCells<=6)))throw Error('Invalid fire trail');
