@@ -501,7 +501,7 @@ function moveHeroToCell(id,col,row){
   }
  }
  for(const unit of fighters)applyLiveHeroStats(unit.id);
- selected=id;renderGrid();renderTeam();renderHeroes();renderSelected();updateResources();save();
+ selected=id;renderGrid();renderTeam();renderHeroes();renderSelected();updateResources();save('placement');
  toast('♟️ วาง '+HEROES[id].name+' ที่ช่อง '+(col+1)+' / '+(row-3));
  return true;
 }
@@ -511,7 +511,7 @@ const el=(tag,attrs={},inner='')=>{
  if(inner)node.innerHTML=inner;
  return node;
 };
-function save(){
+function save(signal=''){
  if(backgroundSession?.batch){backgroundSession.savePending=true;return;}
  if(studioMode||suppressSave){lastSave=performance.now();return}
  // Do not let an already open tab overwrite a newly rerolled account.
@@ -519,8 +519,11 @@ function save(){
  if(stored?.version===1&&(stored.accountEpoch||'')!==state.accountEpoch){
   suppressSave=true;location.reload();return;
  }
+ if(stored?.tutorial&&state.tutorial){const prior=CORE.tutorialState(stored.tutorial,true);if(prior.step>state.tutorial.step)state.tutorial={...prior};else state.tutorial.paid|=prior.paid;}
+ const tutorialResult=window.AUTOCHEST_TUTORIAL_UI?CORE.tutorialAdvance?.(state,HEROES,signal,stored?.tutorial):null;
  state.lastSaved=Date.now();
  safe(()=>localStorage.setItem(CORE.KEY,JSON.stringify(state)),null);
+ if(tutorialResult&&!document.hidden)window.AUTOCHEST_TUTORIAL_UI?.earned(tutorialResult);
  lastSave=performance.now();
 }
 function log(msg){
@@ -652,6 +655,7 @@ function updateResources(){
  }
  renderDungeonControls();renderFarmControls();updateSummonWallet();
  refreshUpgradeAvailability();
+ window.AUTOCHEST_TUTORIAL_UI?.refresh();
 }
 let navigationKey='';
 function renderModeNavigation(){
@@ -712,8 +716,8 @@ function setFormationMode(value){
  }else toast(state.autoBattle?'⚔️ TFT Auto ต่อสู้ต่อแล้ว':'⏸ Auto ยังปิดอยู่');
  refreshFormationControls();renderTeam();syncMusicScene();
 }
-function syncFormationRoster(){
- buildFighters(true);renderPanels();save();
+function syncFormationRoster(signal=''){
+ buildFighters(true);renderPanels();save(signal);
 }
 function swapSquadMember(oldId,newId){
  if(!state.owned[newId]||state.squad.includes(newId)||!state.squad.includes(oldId))return false;
@@ -723,7 +727,7 @@ function swapSquadMember(oldId,newId){
  if(slot)state.placements[newId]={...slot};
  delete state.placements[oldId];
  CORE.fillPlacements(state,state.placements);
- syncFormationRoster();
+ syncFormationRoster('team');
  toast('↔️ สลับ '+HEROES[oldId].name+' → '+HEROES[newId].name);
  return true;
 }
@@ -1499,7 +1503,7 @@ function upgrade(count=1){
  let n=0;for(let i=0;i<count;i++)if(CORE.spendLevel(state,selected))n++;else break;
  if(!n){toast('🪙 Gold หรือ Hero EXP ยังไม่พอ');return}
  applyLiveHeroStats(selected);
- window.AUTOCHEST_AUDIO?.play('upgrade');renderPanels();save();
+ window.AUTOCHEST_AUDIO?.play('upgrade');renderPanels();save('level');
  toast('⬆ '+HEROES[selected].name+' Lv.'+state.owned[selected].level+
   ' • พลังทีม +'+fmt(Math.max(0,CORE.power(state,HEROES)-before)));
  movePastMax();
@@ -1531,7 +1535,7 @@ function addToSquad(id,cell=null){
  state.squad.push(id);selected=id;
  if(cell)state.placements[id]={...cell};
  CORE.fillPlacements(state,state.placements);
- syncFormationRoster();toast('⚔️ เพิ่ม '+HEROES[id].name+' ลงทีมแล้ว');return true;
+ syncFormationRoster('team');toast('⚔️ เพิ่ม '+HEROES[id].name+' ลงทีมแล้ว');return true;
 }
 function removeFromSquad(id){
  if(!state.squad.includes(id))return false;
@@ -1545,6 +1549,7 @@ function toggleHero(){
  return state.squad.includes(selected)?removeFromSquad(selected):addToSquad(selected);
 }
 function autoTeam(){
+ const previous=new Set(state.squad);
  const owned=Object.keys(state.owned);
  const ranked=owned.sort((a,b)=>{
   const aTeam=HEROES[a].team==='ป้องกัน'?1:0,bTeam=HEROES[b].team==='ป้องกัน'?1:0;
@@ -1568,7 +1573,7 @@ function autoTeam(){
   if(c){state.placements[id]={col:c[0],row:c[1]};occupied.add(c.join(':'))}
  }
  CORE.fillPlacements(state,state.placements);
- syncFormationRoster();toast('♟️ จัดทีม TFT · แทงก์หน้า / ตัวประชิดกลาง / สไนเปอร์หลัง!');
+ syncFormationRoster(state.squad.some(id=>!previous.has(id))?'team':'');toast('♟️ จัดทีม TFT · แทงก์หน้า / ตัวประชิดกลาง / สไนเปอร์หลัง!');
 }
 function summonCostLabel(cost){
  return [cost.tickets?'🎟 '+fmt(cost.tickets):'',cost.rubies?'💎 '+fmt(cost.rubies):''].filter(Boolean).join(' + ');
@@ -3508,28 +3513,16 @@ function openManagement(name,button){
  next.hidden=false;document.body.classList.add('management-open');$('collectionShortcut')?.setAttribute('aria-expanded',String(name==='upgrade'));
  next.querySelector('.panel-close').focus();syncMusicScene();
 }
-let tutorialStep=0;
-function renderTutorial(){
- if(!NAV||!$('panel-tutorial'))return;
- const total=NAV.lessons.length,lesson=NAV.lessons[tutorialStep];
- setText($('tutorialProgress'),(tutorialStep+1)+' / '+total);
- const progress=$('tutorialProgressFill');progress.style.width=((tutorialStep+1)/total*100)+'%';
- progress.parentElement.setAttribute('aria-valuemax',String(total));progress.parentElement.setAttribute('aria-valuenow',String(tutorialStep+1));
- setText($('tutorialIcon'),lesson.icon);setText($('tutorialTitle'),lesson.title);setText($('tutorialTip'),lesson.tip);
- $('tutorialLines').replaceChildren(...lesson.lines.map(line=>{const li=document.createElement('li');li.textContent=line;return li;}));
- $('tutorialPrev').disabled=tutorialStep===0;
- setText($('tutorialNext'),tutorialStep===total-1?'เสร็จสิ้น ✓':'ถัดไป ›');
- const action=$('tutorialAction');action.hidden=lesson.action==='done';setText(action,lesson.button);
-}
+function renderTutorial(){window.AUTOCHEST_TUTORIAL_UI?.welcome();}
 function initNavigationUI(){
  if(!NAV)return;
- $('tutorialPrev')?.addEventListener('click',()=>{tutorialStep=Math.max(0,tutorialStep-1);renderTutorial();});
- $('tutorialNext')?.addEventListener('click',()=>{if(tutorialStep===NAV.lessons.length-1){tutorialStep=0;closeManagement();}else{tutorialStep++;renderTutorial();}});
- $('tutorialAction')?.addEventListener('click',()=>{
-  const action=NAV.lessons[tutorialStep].action;
-  if(action==='battle'){closeManagement();$('battleShortcut')?.click();return;}
-  if(action==='heroes'){openManagement('upgrade',$('tutorialAction'));return;}
-  if(['summon','farm','activities'].includes(action))openManagement(action,$('tutorialAction'));
+ window.AUTOCHEST_TUTORIAL_UI?.init({
+  state:()=>state,core:CORE,roster:HEROES,save,close:closeManagement,
+  formation:()=>formationMode,activity:()=>dungeon,studio:()=>studioMode,
+  selected:()=>selected,update:updateResources
+ });
+ document.querySelector('.team-synergy-panel')?.addEventListener('toggle',e=>{
+  if(e.target.open)save('synergy');
  });
  for(const button of document.querySelectorAll('[data-mode-switch]'))button.addEventListener('click',()=>{if(switchMode(button.dataset.modeSwitch,true))closeManagement();});
  for(const link of document.querySelectorAll('[data-exit-combat-page]'))link.addEventListener('click',e=>{if(!leaveCurrentActivity())e.preventDefault();});
@@ -3666,7 +3659,7 @@ $('farmMode').addEventListener('change',()=>{
  state.farmMode=$('farmMode').value;
  if(farming())state.farmStages[state.mode]=CORE.farmMaxStage(state);
  syncFarmRecords();if(state.farmMode==='smart')state.farmStages[state.mode]=CORE.smartFarmStage(state,farmRecords);
- waveCount=0;beginTravel(.8);renderPanels();save();
+ waveCount=0;beginTravel(.8);renderPanels();save('farm');
 });
 $('farmStage').addEventListener('change',()=>{
  if(dungeon||state.farmMode!=='manual')return;
@@ -4216,7 +4209,7 @@ beginTravel(1.8);save();
 if(floorResetGift&&!studioMode){log('🎁 อัปเดตชั้นใหม่: กลับด่าน 1 · ตั๋วสุ่ม +100 ใบ');toast('🎁 ตั๋วสุ่ม +100 ใบ! ตัวละครและทรัพยากรเดิมยังอยู่ครบ');}
 window.__AUTOCHEST_IDLE_READY__=true;
 if(pending.minutes>0)openOffline();
-else if(NAV&&!loaded&&!studioMode&&$('panel-tutorial'))openManagement('tutorial',$('tutorialShortcut'));
+else if(!studioMode&&state.tutorial?.status==='new'&&$('panel-tutorial'))openManagement('tutorial',$('tutorialShortcut'));
 refreshArenaSize();
 if(typeof ResizeObserver==='function')new ResizeObserver(refreshArenaSize).observe($('stageViewport'));
 else window.addEventListener('resize',refreshArenaSize);

@@ -1,0 +1,23 @@
+/* In-game coach follows the original ANIME CHEST blue/gold visual language. */
+.tutorial-spotlight,.tutorial-arrow,.tutorial-mission,.tutorial-completion{position:fixed;z-index:10030}
+.tutorial-spotlight{pointer-events:none;border:2px solid #ffe19a;border-radius:7px;box-shadow:0 0 0 200vmax #050a16a8,0 0 17px 3px #ffdb8d;box-sizing:border-box}
+.tutorial-arrow{z-index:10031;pointer-events:none;font-size:28px;line-height:30px;color:#ffe6a1;text-shadow:0 2px 3px #111,0 0 10px #f8c96f;animation:tutorial-bob .8s ease-in-out infinite alternate}
+.tutorial-arrow.below{animation-name:tutorial-bob-up;transform:rotate(180deg)}
+@keyframes tutorial-bob{from{transform:translateY(-6px)}to{transform:translateY(3px)}}
+@keyframes tutorial-bob-up{from{transform:translateY(6px) rotate(180deg)}to{transform:translateY(-3px) rotate(180deg)}}
+.tutorial-mission{z-index:10032;width:min(320px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px;background:linear-gradient(145deg,#223853,#101d33);color:#eaf4ff;border:1px solid #bca06a;border-radius:8px;box-shadow:0 6px 20px #0009;font-size:13px;pointer-events:none}
+.tutorial-mission header,.tutorial-mission-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tutorial-mission header span{color:#f1cd80;font-size:11px;font-weight:800;letter-spacing:.04em}
+.tutorial-mission strong{display:block;font-size:15px;margin:4px 0;color:white}
+.tutorial-mission p{margin:3px 0 7px;color:#cbdef3;line-height:1.45}
+.tutorial-mission small{color:#abedc8;font-size:11px}
+.tutorial-mission button{pointer-events:auto;background:#294864;border:1px solid #7798b6;color:#fff;border-radius:5px;padding:6px 9px;font:inherit;font-size:11px;min-height:30px;white-space:nowrap;cursor:pointer}
+.tutorial-mission button:disabled{opacity:.55;cursor:default}
+#tutorialEarned:not(:empty){color:#b4f1be;font-size:11px;margin-top:5px}
+.tutorial-completion{z-index:10032;pointer-events:none;top:12px;left:50%;transform:translateX(-50%);background:#203f38;border:1px solid #9fddb7;color:#d7ffe4;padding:12px 16px;border-radius:8px;max-width:90vw;text-align:center;font-size:14px}
+.tutorial-checklist{margin:12px 0 16px;padding-left:22px;display:grid;gap:7px;color:#d4e5f6;font-size:13px}
+.tutorial-checklist .done{color:#a9efbc}
+#tutorialWelcomeText{font-size:14px;color:#d6e5f9;line-height:1.5}
+.tutorial-spotlight[hidden],.tutorial-arrow[hidden],.tutorial-mission[hidden],.tutorial-completion[hidden]{display:none!important}
+@media(max-width:600px){.tutorial-mission{width:min(290px,calc(100vw - 20px));padding:8px 10px;font-size:12px}.tutorial-mission strong{font-size:14px}.tutorial-mission button{min-height:36px}.tutorial-mission p{margin:2px 0 5px}}
+@media(prefers-reduced-motion:reduce){.tutorial-arrow{animation:none}}.hud-reduced-motion .tutorial-arrow{animation:none}

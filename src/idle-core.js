@@ -41,8 +41,44 @@
   if(h.guard&&b.shield)out.guard={...h.guard,selfShield:h.guard.selfShield*(1+b.shield),allyShield:h.guard.allyShield*(1+b.shield)};
   return out;
  }
+ // Tutorial progress and awards live in the same account snapshot as currency.
+ const TUTORIAL_REWARDS=Object.freeze([
+  {gold:300,exp:0,tickets:0},{gold:400,exp:0,tickets:0},{gold:0,exp:300,tickets:0},
+  {gold:500,exp:300,tickets:0},{gold:400,exp:300,tickets:0},{gold:800,exp:500,tickets:0},{gold:0,exp:300,tickets:4}
+ ].map(Object.freeze));
+ function tutorialState(raw,legacy=false){
+  const step=Math.floor(clamp(number(raw?.step,0),0,TUTORIAL_REWARDS.length));
+  const status=step===7?'complete':['new','available','active','paused'].includes(raw?.status)?raw.status:legacy?'available':'new';
+  return {version:1,status,step,paid:Math.floor(clamp(number(raw?.paid,0),0,127))|((1<<step)-1),summons:Math.floor(clamp(number(raw?.summons,0),0,1e12))};
+ }
+ function tutorialStart(state){
+  const t=state.tutorial;if(!t||t.status==='complete'||t.status==='active')return false;
+  if(t.status==='new'||t.status==='available')t.summons=state.totalSummons;
+  t.status='active';return true;
+ }
+ function tutorialPause(state){if(!state.tutorial||state.tutorial.status==='complete')return false;if(['new','available'].includes(state.tutorial.status))state.tutorial.summons=state.totalSummons;state.tutorial.status='paused';return true;}
+ function tutorialAdvance(state,roster,signal='',storedTutorial=null){
+  const t=state.tutorial;if(!t||t.status!=='active')return null;
+  // A second open tab cannot reissue a reward already recorded in this account.
+  if(storedTutorial)t.paid|=tutorialState(storedTutorial,true).paid;
+  const passed=[
+   ()=>state.totalSummons>=t.summons+10,
+   ()=>signal==='team',
+   ()=>signal==='placement',
+   ()=>signal==='level',
+   ()=>signal==='synergy'&&teamSynergies(state,roster).some(x=>x.active),
+   ()=>state.clearedStage>=1,
+   ()=>signal==='farm'&&farming(state)
+  ][t.step]?.();
+  if(!passed)return null;
+  const index=t.step++,reward=(t.paid&(1<<index))?null:TUTORIAL_REWARDS[index];
+  t.paid|=1<<index;
+  if(reward){state.gold+=reward.gold;state.heroExp+=reward.exp;state.tickets+=reward.tickets;}
+  if(t.step===7)t.status='complete';
+  return {index,reward,complete:t.status==='complete'};
+ }
  const initial=()=>({
-  version:1,floorResetEvent:FLOOR_RESET_EVENT,accountEpoch:'',adventureReceipts:[],mode:'normal',nightmare:{stage:1,clearedStage:0,kills:0,bossRetryWaves:0,bossWins:0},stage:1,clearedStage:0,kills:0,bossRetryWaves:0,gold:3000,heroExp:1800,rubies:1200,tickets:START_TICKETS,universalShards:0,
+  version:1,tutorial:tutorialState(),floorResetEvent:FLOOR_RESET_EVENT,accountEpoch:'',adventureReceipts:[],mode:'normal',nightmare:{stage:1,clearedStage:0,kills:0,bossRetryWaves:0,bossWins:0},stage:1,clearedStage:0,kills:0,bossRetryWaves:0,gold:3000,heroExp:1800,rubies:1200,tickets:START_TICKETS,universalShards:0,
   costumes:{},farmMode:'push',farmGoal:'gold',farmStages:{normal:1,nightmare:1},dungeonRepeat:true,favorites:[],squad:['asuna','kirito','silica'],owned:{
    asuna:{level:1,stars:1,shards:0},
    kirito:{level:1,stars:1,shards:0},
@@ -231,6 +267,7 @@
  function normalized(raw,roster){
   if(!raw||typeof raw!=='object'||raw.version!==1)return initial();
   const state=initial(),ids=Object.keys(roster);
+  state.tutorial=tutorialState(raw.tutorial,true);
   state.accountEpoch=typeof raw.accountEpoch==='string'?raw.accountEpoch:'';
   state.adventureReceipts=Array.isArray(raw.adventureReceipts)?[...new Set(raw.adventureReceipts.filter(id=>typeof id==='string'&&id.length<=100))].slice(-64):[];
   for(const key of ['stage','kills','gold','heroExp','rubies','tickets','bossWins','totalSummons','universalShards'])
@@ -652,6 +689,6 @@
   return drawDetailed(state,roster,count,rng)?.rewards.map(u=>u.id)||null;
  }
  window.AUTOCHEST_IDLE_CORE=Object.freeze({tagVfxCatalog,blessingVfxCatalog,tagVfxTriggers,blessingVfxTriggers,BLESSINGS,BLESSING_COST,BLESSING_ODDS,blessingSlots,blessingFor,protectedBlessing,blessingRollStop,setBlessingTarget,rollBlessing,equipBlessing,blessingFarmBonus,blessingRewards,blessedHero,KEY,MAX_LEVEL,ENEMY_LEVEL_CAP,MAX_STARS,MAX_LIMIT_STARS,LIMIT_LEVEL_STEP,limitStars,limitBonusPct,levelCap,limitCost,canLimitBreak,limitBreak,OFFLINE_CAP_MS,FLOOR_RESET_EVENT,START_TICKETS,ECONOMY,DUNGEON_REWARD_MULT,DUNGEON_ENTRY_COST,dungeonTiers,dungeonReward,canEnterDungeon,payDungeonEntry,claimDungeon,
-  initial,maxSquad,defaultCells,fillPlacements,killsNeeded,waveSize,nextEncounter,bossDefeated,waveCleared,stageName,STAGES_PER_FLOOR,floorNumber,bossStars,floorCount,maxStage,floorBossId,nightmareUnlocked,activeRun,nightmareBossCount,nightmareStars,nightmareBossIds,enemySpawnRates,pickEnemyId,canChallengeStage,clearStage,levelCost,shardsNeeded,shardsToMax,ascendCost,
+  initial,TUTORIAL_REWARDS,tutorialState,tutorialStart,tutorialPause,tutorialAdvance,maxSquad,defaultCells,fillPlacements,killsNeeded,waveSize,nextEncounter,bossDefeated,waveCleared,stageName,STAGES_PER_FLOOR,floorNumber,bossStars,floorCount,maxStage,floorBossId,nightmareUnlocked,activeRun,nightmareBossCount,nightmareStars,nightmareBossIds,enemySpawnRates,pickEnemyId,canChallengeStage,clearStage,levelCost,shardsNeeded,shardsToMax,ascendCost,
   normalized,costumeDefs,ownsCostume,grantCostume,buyCostume,equipCostume,farmMaxStage,clampFarmStage,farming,battleStage,FARM_GOALS,farmRates,recordFarmWave,smartFarmStage,heroAtStars,defenseStats,defenseEncounterScale,damageType,SKILL_MIN_INTERVAL,skillAttackCount,openingSkillStacks,consumeSkillAttack,explosionCastSeconds,explosionRestSeconds,stats,rinForm,partyHero,teamTagsAllowed,teamSynergies,synergyBonus,isTankHero,isSupportHero,teamHeroStats,power,monster,enemyHero,enemyStats,farmReward,awardFarmKill,bossReward,offlineLoot,spendLevel,ascend,isMaxHero,convertMaxShards,universalShardYield,shardExchangeRate,heroExchangeCost,exchangeOffer,exchangeHero,draw,summonCost,summonOdds,drawDetailed});
 })();

@@ -34,6 +34,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 </script>
 <link rel="stylesheet" href="./src/raid.css?v=7">
 <link rel="stylesheet" href="./src/mode-navigation.css?v=1">
+<link rel="stylesheet" href="./src/interactive-tutorial.css?v=1">
 </head>
 <body class="ui-rework world-nexus-hud pixel-rpg">
 <div class="app-shell">
@@ -276,15 +277,22 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
  <div class="modal-overlay" data-close-panel></div>
  <section class="management-dialog tutorial-dialog" role="dialog" aria-modal="true" aria-labelledby="tutorialHeading">
   <button type="button" class="panel-close" data-close-panel aria-label="ปิดคู่มือ">✕</button>
-  <header class="tutorial-header"><div><small>คู่มือผู้เล่นใหม่</small><h2 id="tutorialHeading">เริ่มเล่น ANIME CHEST</h2></div><span id="tutorialProgress">1 / 7</span></header>
-  <div class="tutorial-progress" role="progressbar" aria-label="ความคืบหน้าคู่มือ" aria-valuemin="1" aria-valuemax="7" aria-valuenow="1"><i id="tutorialProgressFill"></i></div>
-  <div class="tutorial-content" aria-live="polite">
-   <div id="tutorialIcon" class="tutorial-icon" aria-hidden="true">⚔</div>
-   <h3 id="tutorialTitle"></h3><ul id="tutorialLines"></ul><p class="tutorial-tip" id="tutorialTip"></p>
-  </div>
-  <div class="tutorial-actions"><button type="button" id="tutorialAction" class="control-btn"></button><div class="tutorial-pagination"><button type="button" id="tutorialPrev" class="control-btn">‹ ย้อนกลับ</button><button type="button" id="tutorialNext" class="primary-btn">ถัดไป ›</button></div><button type="button" class="text-btn tutorial-skip" data-close-panel>ข้ามไว้ก่อน</button></div>
+  <header class="tutorial-header"><div><small>คู่มือผู้เล่นใหม่</small><h2 id="tutorialHeading">เริ่มเล่น ANIME CHEST</h2></div><span id="tutorialProgress">0 / 7</span></header>
+  <div class="tutorial-progress" role="progressbar" aria-label="ความคืบหน้าคู่มือ" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><i id="tutorialProgressFill"></i></div>
+  <p id="tutorialWelcomeText">เรียนรู้จากการเล่นจริง 7 ภารกิจ รับรางวัลครั้งเดียวต่อบัญชี</p>
+  <ol id="tutorialChecklist" class="tutorial-checklist"></ol>
+  <div class="tutorial-actions"><button type="button" id="tutorialAction" class="primary-btn">เริ่มสอนเล่น</button><button type="button" id="tutorialPauseWelcome" class="text-btn tutorial-skip">ไว้ทีหลัง</button></div>
  </section>
 </div>
+<div id="tutorialSpotlight" class="tutorial-spotlight" hidden aria-hidden="true"></div>
+<div id="tutorialArrow" class="tutorial-arrow" hidden aria-hidden="true">▼</div>
+<aside id="tutorialMission" class="tutorial-mission" hidden aria-label="ภารกิจสอนเล่น">
+ <header><span id="tutorialMissionStep"></span><button type="button" id="tutorialPause" aria-label="พักคู่มือ">พัก</button></header>
+ <strong id="tutorialMissionTitle"></strong><p id="tutorialMissionHint"></p>
+ <div class="tutorial-mission-bottom"><small id="tutorialMissionReward"></small><button type="button" id="tutorialLocate">ชี้ตำแหน่ง</button></div>
+ <div id="tutorialEarned" role="status" aria-live="polite"></div>
+</aside>
+<div id="tutorialCompletion" class="tutorial-completion" role="status" hidden>✓ ผ่านการสอนเล่นครบ 7 ภารกิจ!</div>
 <div id="rewardModal" class="modal" hidden>
  <div class="modal-overlay"></div>
  <section class="reward-dialog" role="dialog" aria-modal="true" aria-labelledby="rewardTitle">
@@ -345,7 +353,7 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/characters/heroes/subaru.js?v=0.20.193"></script>
 <script defer src="./src/raid-equipment.js?v=5"></script>
 <script defer src="./src/raid-bosses.js?v=5"></script>
-<script defer src="./src/idle-core.js?v=0.20.192"></script>
+<script defer src="./src/idle-core.js?v=0.20.196"></script>
 <script defer src="./src/idle-tft-combat.js?v=0.20.192"></script>
 <script defer src="./src/sukuna-domain-vfx.js?v=0.20.164"></script>
 <script defer src="./src/idle-vfx.js?v=0.20.185"></script>
@@ -354,7 +362,8 @@ function idleHardReload(){const u=new URL(location.href);u.searchParams.set('rel
 <script defer src="./src/hero-stats.js?v=0.20.181"></script>
 <script defer src="./src/leaderboard-core.js?v=1"></script>
 <script defer src="./src/mode-navigation.js?v=1"></script>
-<script defer src="./src/idle-game.js?v=0.20.195"></script>
+<script defer src="./src/interactive-tutorial.js?v=1"></script>
+<script defer src="./src/idle-game.js?v=0.20.196"></script>
 <script defer src="./src/game-hud.js?v=0.20.195"></script>
 <script defer src="./src/summon-lobby.js?v=0.20.177"></script>
 </body></html>

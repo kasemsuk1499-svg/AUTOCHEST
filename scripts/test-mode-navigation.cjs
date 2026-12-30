@@ -44,16 +44,7 @@ state.rubies=0;const beforeConfirm=confirmations;ctx.enterDungeon();assert.equal
 state.rubies=2500;allow=false;ctx.enterDungeon();assert.equal(ctx.dungeon.kind,'raid');assert.equal(state.rubies,2500);
 allow=true;ctx.enterDungeon();assert.equal(ctx.dungeon.kind,'gold');assert.equal(state.rubies,1500);assert.deepEqual(spawns,['raid','dungeon']);
 assert.equal(ctx.switchMode('nightmare',true),true);assert.equal(state.mode,'nightmare');assert.equal(ctx.dungeon,null);
-// Exercise real tutorial rendering and event handlers without game state, timers, or payment.
-class Node{constructor(){this.events={};this.style={};this.attrs={};this.parentElement={setAttribute:(k,v)=>this.attrs[k]=v};}addEventListener(k,f){this.events[k]=f;}replaceChildren(...kids){this.kids=kids;}click(){this.events.click?.({preventDefault(){}});}}
-const nodes=Object.fromEntries(ids.map(id=>[id,new Node()]));let closed=0,opened=[];
-const lessonCtx=vm.createContext({NAV,$:id=>nodes[id],setText:(n,v)=>n.textContent=String(v),document:{createElement:()=>new Node(),querySelectorAll:()=>[]},
- openManagement:(p)=>opened.push(p),closeManagement:()=>closed++,leaveCurrentActivity:()=>true,renderFarmControls:()=>{}});
-vm.runInContext('let tutorialStep=0;'+take('function renderTutorial()','const picker=')+';initNavigationUI();renderTutorial()',lessonCtx);
-assert.equal(nodes.tutorialProgress.textContent,'1 / 7');assert(nodes.tutorialPrev.disabled);assert(nodes.tutorialLines.kids.length>1);
-nodes.tutorialNext.click();assert.equal(nodes.tutorialProgress.textContent,'2 / 7');nodes.tutorialAction.click();assert.deepEqual(opened,['upgrade']);
-nodes.tutorialPrev.click();assert.equal(nodes.tutorialProgress.textContent,'1 / 7');
-for(let i=0;i<6;i++)nodes.tutorialNext.click();assert.equal(nodes.tutorialProgress.textContent,'7 / 7');assert(nodes.tutorialAction.hidden);
-nodes.tutorialNext.click();assert.equal(closed,1);
-assert(source.includes("else if(NAV&&!loaded&&!studioMode&&$('panel-tutorial'))"));
-console.log('Mode navigation: all direct entrances, locked Nightmare, pause, safe cross-mode confirmation, rejected payments, saved farm stages, six dock slots and seven tutorial steps passed.');
+// The interactive coach is exercised in test-interactive-tutorial.cjs.
+assert(html.includes('id="tutorialMission"'));assert(html.includes('interactive-tutorial.js'));
+assert(source.includes("state.tutorial?.status==='new'"));
+console.log('Mode navigation: direct entrances, locked Nightmare, pause, safe cross-mode confirmation, rejected payments, saved farm stages and six dock slots passed.');
