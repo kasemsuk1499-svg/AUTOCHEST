@@ -3469,6 +3469,16 @@
         "attackFlipX": false,
         "attackFlipY": false
       }
+    },
+    "klein": {
+      "original": {
+        "idle": 1,
+        "attack": 1.49,
+        "idleFlipX": false,
+        "idleFlipY": false,
+        "attackFlipX": false,
+        "attackFlipY": false
+      }
     }
   }
 }
