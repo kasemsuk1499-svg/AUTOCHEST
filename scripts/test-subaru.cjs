@@ -5,7 +5,7 @@ for(const m of fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').matc
 require('../src/idle-core.js');require('../src/idle-tft-combat.js');
 const H=AUTOCHEST_CHARACTERS.HEROES,C=AUTOCHEST_IDLE_CORE,T=AUTOCHEST_TFT_COMBAT,h=H.subaru;
 assert.equal(h.rarity,'R');assert.equal(h.damageType,'physical');assert.equal(h.effect,'passive');assert.deepEqual(h.starUpgrades.map(s=>s.star),[2,3,4,5]);
-assert.equal(C.maxStage(H),120);assert.equal(C.floorBossId(116,H),'subaru');assert.equal(C.summonOdds(H).find(x=>x.id==='subaru').rate,.55/Object.values(H).filter(u=>u.cost===1).length);
+assert.equal(C.maxStage(H),125);assert.equal(C.floorBossId(116,H),'subaru');assert.equal(C.summonOdds(H).find(x=>x.id==='subaru').rate,.55/Object.values(H).filter(u=>u.cost===1).length);
 const actor=(id,side='ally',hp=100)=>({id,side,hp,maxHp:100,alive:hp>0});
 const kill=u=>{u.hp=0;u.alive=false;};
 for(let stars=1;stars<=5;stars++){

@@ -267,6 +267,25 @@
   shot.x=(p.x+p.dx*end)*100/W;shot.y=(p.y+p.dy*end)*100/H;
   return {hits:hits.map(h=>h.u),expired:end>=p.limit};
  }
+  // Finite, forward-only dash in logical arena pixels. The same segment drives movement and hit detection.
+ function forwardDashPath(actor,target,hero,targets,fraction=1,bounds={left:5.5,right:94.5,top:8,bottom:92}){
+  const from={x:actor.x,y:actor.y},cfg=hero.forwardDash;
+  const deltaX=(target.x-from.x)*W/100,deltaY=(target.y-from.y)*H/100,d=Math.hypot(deltaX,deltaY);
+  const dx=d>1e-6?deltaX/d:(actor.facing<0?-1:1),dy=d>1e-6?deltaY/d:0;
+  const x=from.x*W/100,y=from.y*H/100;
+  const left=bounds.left*W/100,right=bounds.right*W/100,top=bounds.top*H/100,bottom=bounds.bottom*H/100;
+  const edge=Math.min(dx>1e-9?(right-x)/dx:dx< -1e-9?(left-x)/dx:Infinity,dy>1e-9?(bottom-y)/dy:dy< -1e-9?(top-y)/dy:Infinity);
+  const distance=Math.max(0,Math.min(cfg.distanceCells*SX,edge))*clamp(Number.isFinite(fraction)?fraction:1,0,1);
+  const end={x:from.x+dx*distance*100/W,y:from.y+dy*distance*100/H};
+  const hits=[];
+  if(distance>1e-8)for(const u of new Set(targets)){
+   if(!u||u===actor||u.hp<=0||u.alive===false||u.side===actor.side)continue;
+   const ux=(u.x-from.x)*W/100,uy=(u.y-from.y)*H/100,along=ux*dx+uy*dy,across=Math.abs(ux*dy-uy*dx);
+   if(along>=-1e-8&&along<=distance+1e-8&&across<=cfg.halfWidth+1e-8)hits.push({u,along});
+  }
+  hits.sort((a,b)=>a.along-b.along);
+  return {from,end,distance,hits:hits.map(h=>h.u)};
+ }
  // Independent timed ground trail per cast; physical board coordinates.
  function makeFireTrail(ray,config,speed,clock,dotBonus=0){
   return {x:ray.x,y:ray.y,dx:ray.dx,dy:ray.dy,limit:ray.limit,head:0,speed,started:clock,nextTick:clock+1,
@@ -535,5 +554,5 @@ function resolveDamage(target,raw,pierceShield=false){
    return Math.abs(dx*c+dy*s)<=region.width*.37&&Math.abs(-dx*s+dy*c)<=region.height*.30;
   });
  }
- window.AUTOCHEST_TFT_COMBAT=Object.freeze({subaruStart,subaruRelease,subaruReturn,sukunaDomainActive,sukunaStartDomain,sukunaRegisterFuga,sukunaTryRevive,advanceFugaShot,sukunaGauge,sukunaAction,sukunaDomainAction,sukunaDomainHeal,sukunaSlaughterRegion,sukunaSlaughterTargets,defenseMultiplier,armorPenetration,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
+ window.AUTOCHEST_TFT_COMBAT=Object.freeze({subaruStart,subaruRelease,subaruReturn,sukunaDomainActive,sukunaStartDomain,sukunaRegisterFuga,sukunaTryRevive,advanceFugaShot,sukunaGauge,sukunaAction,sukunaDomainAction,sukunaDomainHeal,sukunaSlaughterRegion,sukunaSlaughterTargets,defenseMultiplier,armorPenetration,W,H,SX,pxDist,attackRange,isRanged,berserkActive,movementMultiplier,pursue,findTarget,lockedTarget,selectCombatTarget,lowestHpTarget,judgmentReady,cloakDamageMultiplier,releaseUnsupportedCloaks,dashVictim,advanceShot,tryRevive,expireFinalFlame,reviveAlly,livingHero,linkedRevive,explosionParty,blocksExplosion,isImmortal,focusCritBonus,addSharingan,sharinganBonus,applyTsukuyomi,markTotsukaSeal,makePierce,makePierceSpread,makePierceSpreadFill,normalSpreadTargets,advancePierce,forwardDashPath,makeFireTrail,fireBounds,fireContains,fireTicks,applyGuard,incomingDamage,bossDamageMultiplier,cleaveTargets,applyDebuff,debuffValue,attackBuff,outgoingMultiplier,vulnerabilityMultiplier,healDownDamageMultiplier,boostedDebuff,attackInterval,healWeakest,applySupport,applyDot,dueDots,isFrozen,applyFreeze,splitMagicDamage,meiPierceLine,meiHumanActive,meiAttackBase,meiDotPower,meiGuardActive,meiPhysicalMultiplier,meiHumanHit,resetMeiHuman,beginTigerForm,endTigerForm,prepareTigerBite,resolveDamage});
 })();

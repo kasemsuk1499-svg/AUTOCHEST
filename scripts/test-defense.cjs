@@ -6,7 +6,7 @@ const H=AUTOCHEST_CHARACTERS.HEROES;
 for(const f of fs.readdirSync(path.join(__dirname,'../src/characters/heroes')).filter(f=>f.endsWith('.js')))require('../src/characters/heroes/'+f);
 require('../src/idle-core.js');require('../src/idle-tft-combat.js');
 const C=AUTOCHEST_IDLE_CORE,T=AUTOCHEST_TFT_COMBAT;
-assert.equal(Object.keys(H).length,24);
+assert.equal(Object.keys(H).length,25);
 const profiles=new Set();
 for(const h of Object.values(H)){
  const low=C.stats(h,{level:1,stars:1});
@@ -33,7 +33,7 @@ for(const h of Object.values(H)){
   assert.equal(boss.physicalDefense,night.physicalDefense);
  }
 }
-assert.equal(profiles.size,24);
+assert.equal(profiles.size,25);
 assert(H.sarah.physicalDefense>H.sarah.magicDefense);
 assert(H.aqua.magicDefense>H.aqua.physicalDefense);
 assert(H.megumin.physicalDefense<H.heathcliff.physicalDefense);
@@ -73,4 +73,4 @@ assert.equal(H.daisy.passive.pierceImmortal,true);
 assert.equal(H.sukuna.passive.cleavePenetration,.30);
 assert.equal(C.heroAtStars(H.sukuna,5).passive.cleavePenetration,1);
 assert.equal(C.heroAtStars(H.mei,5).passive.meiPermanentPhysicalReduction,.5);
-console.log('24 unique defense profiles; growth, forms, typed mitigation, penetration, shields, passive pass; encounter mixed EHP ratio',Math.min(...ratios).toFixed(3),Math.max(...ratios).toFixed(3));
+console.log('25 unique defense profiles; growth, forms, typed mitigation, penetration, shields, passive pass; encounter mixed EHP ratio',Math.min(...ratios).toFixed(3),Math.max(...ratios).toFixed(3));

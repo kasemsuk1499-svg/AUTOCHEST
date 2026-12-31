@@ -1091,6 +1091,9 @@ function skillDescription(t,enemy=false){
   case 'slash':
    lines.push('ทุก '+n+' การโจมตี: โจมตีเป้าหมายเดียว '+Math.round((t.skillPower||2)*100)+'% ATK'+(t.skillGuaranteedCrit?' · ติดคริติคอลแน่นอน':' พร้อมเอฟเฟกต์วงพลัง'));
    break;
+  case 'forwardDash':
+   lines.push('เมื่อโจมตีปกติครบ '+n+' ครั้ง: แดชตามทิศเป้าหมายสูงสุด '+t.forwardDash.distanceCells+' ช่อง · ทำความเสียหายกายภาพ '+Math.round(t.skillPower*100)+'% PATK ต่อศัตรูทุกตัวตลอดแนว ครั้งเดียวต่อตัว · ไม่ล็อกแนวหลัง · โล่และอมตะป้องกันได้ตามปกติ');
+   break;
   case 'dash':
    lines.push('กระสุนวงจักร (Rasengan): เมื่อสะสมครบ '+n+' การโจมตี จะวาร์ปไปด้านหลังเหยื่อที่ล็อกไว้แล้วโจมตี '+Math.round(t.skillPower*100)+'% PATK · ใช้ได้จากทุกระยะ · ไม่ทะลุโล่ตามปกติ');
    if(t.passive?.openingDash)lines.push('★ 3 ดาวขึ้นไป: เริ่มทุกเวฟ/บอสด้วยสแต็กกระสุนวงจักรเต็ม จึงพุ่งล็อกและใช้กระสุนวงจักรทันทีในการโจมตีเปิดฉาก · ครั้งต่อไปใช้จำนวนสะสมตามปกติ');
@@ -1930,7 +1933,7 @@ function healingBonus(actor,includeSupport=false){
  }
  if(!dot&&(damage>0||absorbed>0))window.AUTOCHEST_AUDIO?.play('hit');
  if(damage>0){unitFx(target,(dot?'DOT ':critical?'CRIT ':'')+'−'+fmt(damage),'damage',critical);if(visual&&!meleeHit)visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
- if(absorbed>0){unitFx(target,'โล่ −'+fmt(absorbed),'shield',false);shieldEffect(target,shieldSource);if(!damage&&['rasengan','totsuka'].includes(visual))visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
+ if(absorbed>0){unitFx(target,'โล่ −'+fmt(absorbed),'shield',false);shieldEffect(target,shieldSource);if(!damage&&(['rasengan','totsuka'].includes(visual)||(hero.effect==='forwardDash'&&visual==='skillHit')))visualEffect(visual,attacker,target.x,target.y,critical?1.18:1)}
  if(!damage&&!absorbed)statusFx(target,'zero','0');
  if(critical&&(damage||absorbed)){systemEffect('critical',target);if(dot&&b.dotCrit)blessingVfx(attacker,'dotCrit',target);}
  if(transferred)finishDamage(split.guard);
@@ -2448,6 +2451,28 @@ function advanceNova(units){
   if(!marks.length)target.rinMarks=null;
  }
 }
+// Klein's motion and beam use the identical finite segment; animation is purely visual.
+function performForwardDash(attacker,target,hero,targets){
+ const bounds={left:6,right:94,top:8,bottom:92},props=advProps();
+ let path=TFT.forwardDashPath(attacker,target,hero,targets,1,bounds);
+ const wall=advWallHit(path.from,path.end,props,2.7);
+ if(Number.isFinite(wall))path=TFT.forwardDashPath(attacker,target,hero,targets,Math.max(0,wall-.006),bounds);
+ path.hits=path.hits.filter(u=>advWallHit(path.from,u,props)===Infinity);
+ const {from,end,hits,distance}=path,oldTransform=attacker.node?.style.transform;
+ faceDirection(attacker,end.x-from.x);
+ attacker.x=end.x;attacker.y=end.y;attacker.walking=false;position(attacker);
+ if(!backgroundSession&&distance>.01){
+  const spec=VFX?.getSpec(HEROES[attacker.id],'dash',costumeFxFor(attacker),actorCostume(attacker)?.id||'');
+  if(spec)renderVfxRegion(spec,from,end);
+  if(oldTransform&&attacker.node?.animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+   attacker.node.animate([{transform:oldTransform},{transform:attacker.node.style.transform}],{duration:155,easing:'ease-out'});
+ }
+ for(const u of hits){
+  if((!trialContext&&!combat)||attacker.hp<=0||attacker.alive===false)break;
+  tftDamage(attacker,u,attacker.atk*hero.skillPower,0,false,false,'skillHit',false,true);
+ }
+ return true;
+}
 function tftSkill(attacker,target){
  const hero=combatHero(attacker),effect=hero.effect;
  const foes=()=>attacker.side==='ally'?enemies.filter(x=>x.hp>0):fighters.filter(x=>x.alive);
@@ -2541,6 +2566,7 @@ function tftSkill(attacker,target){
    attacker.shield=(attacker.shield||0)+gain;attacker.shieldSource=attacker.id;
     shieldEffect(attacker);unitFx(attacker,'โล่ +'+fmt(gain),'shield');
    break;
+  case 'forwardDash':return performForwardDash(attacker,target,hero,foes());
   case 'dash':{
    const victim=TFT.dashVictim(attacker,foes(),stageClock,combatHero);if(!victim)return true;
    if(hero.passive?.lockTarget)attacker.lockedTarget=victim;
@@ -3038,7 +3064,7 @@ function resetTrial(){
    trial.fighters.push(trialUnit(other,'ally',x,82,Math.round(max*(h.support?ratio:1)),max,HEROES[other].name));
   }
  }
- const cells=h.passive?.tigerFormSeconds?[[50,42],[50,38],[56,42],[44,42],[50,25]]:h.effect==='totsuka'?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.debuff?.healDown?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.normalSpread?[[50,42],[50,35],[55,39],[45,39],[80,20]]:h.cleave?[[50,42],[50,27],[66,37],[25,25],[80,20]]:(h.effect==='pierce'||h.effect==='firetrail')?[[50,42],[50,25],[50,10],[24,30],[76,30]]:[[50,38],[33,32],[67,32],[18,15],[82,15]];
+ const cells=h.passive?.tigerFormSeconds?[[50,42],[50,38],[56,42],[44,42],[50,25]]:h.effect==='totsuka'?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.debuff?.healDown?[[50,42],[50,34],[59,42],[41,42],[50,25]]:h.effect==='forwardDash'?[[50,42],[50,36],[55,34],[32,31],[70,31]]:h.normalSpread?[[50,42],[50,35],[55,39],[45,39],[80,20]]:h.cleave?[[50,42],[50,27],[66,37],[25,25],[80,20]]:(h.effect==='pierce'||h.effect==='firetrail')?[[50,42],[50,25],[50,10],[24,30],[76,30]]:[[50,38],[33,32],[67,32],[18,15],[82,15]];
  for(let i=0;i<count;i++){const [x,y]=cells[i];const dummy=trialUnit('__dummy','enemy',x,y,['madara','dragonNova','fuga'].includes(h.effect)?100000:bossTrial?12000:3000,['madara','dragonNova','fuga'].includes(h.effect)?100000:bossTrial?12000:3000,bossTrial?'👑 หุ่นบอส':'หุ่น '+(i+1));dummy.boss=bossTrial;dummy.trialArmor=bossTrial?{physicalDefense:40,magicDefense:36}:{physicalDefense:25,magicDefense:25};trial.enemies.push(dummy)}
  $('trialSkillName').innerHTML=rarityBadge(h)+' '+escapeText(h.skill)+(trial.costume?' <span class="costume-rarity '+(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.rarity==='LEGENDARY'?'legendary':'epic')+'">'+escapeText(CORE.costumeDefs(HEROES,id).find(c=>c.id===trial.costume)?.name||trial.costume)+'</span>':'');
  $('trialStats').textContent='HP '+fmt(st.hp)+' · '+attackTypeLabel(trial.hero)+' '+fmt(trial.hero.atk)+' · '+(h.globalRange?'ทั่วสนาม':h.range+' ช่อง');
