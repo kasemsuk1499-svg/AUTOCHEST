@@ -508,14 +508,16 @@
  const ENDGAME_MOB_HP_CAP=60000,ENDGAME_MOB_ATK_CAP=1500;
  // Preserve Valle's 120-level extension and all existing floors.
  // Celestial beasts #6/#7 append floors 20–21 (stages 96–105).
- const ENEMY_LEVEL_CAP=140,ENEMY_LEVEL_TIERS=Object.freeze([
+ // Extend the current highest floor (116–120) to Lv.160 without changing stages 1–115.
+ const ENEMY_LEVEL_CAP=160,ENEMY_LEVEL_TIERS=Object.freeze([
   {start:81,end:85,bonus:20},
-  {start:96,end:105,bonus:20}
+  {start:96,end:105,bonus:20},
+  {start:116,end:120,bonus:20}
  ]);
  const enemyLevel=stage=>{
   const n=Math.floor(number(stage,1));
   const previous=Math.round(1+(MAX_LEVEL-1)*clamp((n-1)/(ENDGAME_CAP_STAGE-1),0,1));
-  return previous+ENEMY_LEVEL_TIERS.reduce((sum,t)=>sum+Math.round(t.bonus*clamp((n-t.start+1)/(t.end-t.start+1),0,1)),0);
+  return Math.min(ENEMY_LEVEL_CAP,previous+ENEMY_LEVEL_TIERS.reduce((sum,t)=>sum+Math.round(t.bonus*clamp((n-t.start+1)/(t.end-t.start+1),0,1)),0));
  };
  function monster(stage,boss=false){
   const n=clamp(Math.floor(number(stage,1))-1,0,ENDGAME_CAP_STAGE-1);
